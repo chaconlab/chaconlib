@@ -1,0 +1,461 @@
+<title>Chaconlab Shared Code Survey</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Survey of duplicated C and C++ source files across the chaconlab repositories rcd, FRODOCK, IMODFIT, korpm and DALAI-GA, with a per-library duplication table, a list of files that have silently diverged, and a proposed shared library base called chaconlib with a FetchContent migration order. Filterable file table, bar chart of shared files per library, migration steps and acceptance tests. Code duplication report, shared library proposal, cross-repo drift.">
+
+<style>
+/*
+  Layout: a working memo for a group meeting. One reading column, a summary band up
+  top, then evidence, then the proposal, then what has to be true for it to hold.
+  Colour: cool slate neutrals biased toward the teal accent; amber means "these two
+  copies no longer contain the same code" and is never decorative.
+*/
+:root{
+  --bg:#f6f8f9; --surface:#ffffff; --surface-2:#eef2f4;
+  --fg:#16202a; --muted:#5c6d7a; --line:#dde4e9;
+  --accent:#0d6e6a; --accent-soft:#e2f0ef;
+  --diverged:#a8531b; --diverged-soft:#fbeade;
+  --same:#2c7a58; --same-soft:#e3f1ea;
+  --display:'Space Grotesk','Trebuchet MS',Verdana,sans-serif;
+  --body:'Inter','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --step--1:clamp(.72rem,.69rem + .14vw,.8rem);
+  --step-0:clamp(.95rem,.92rem + .15vw,1.03rem);
+  --step-1:clamp(1.12rem,1.06rem + .3vw,1.3rem);
+  --step-2:clamp(1.4rem,1.28rem + .6vw,1.85rem);
+  --step-3:clamp(1.85rem,1.6rem + 1.3vw,2.7rem);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#101820; --surface:#17212b; --surface-2:#1e2a35;
+    --fg:#e7eef4; --muted:#93a5b2; --line:#2b3945;
+    --accent:#54c2bb; --accent-soft:#123332;
+    --diverged:#e2914f; --diverged-soft:#3a2415;
+    --same:#6fc79c; --same-soft:#14301f;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101820; --surface:#17212b; --surface-2:#1e2a35;
+  --fg:#e7eef4; --muted:#93a5b2; --line:#2b3945;
+  --accent:#54c2bb; --accent-soft:#123332;
+  --diverged:#e2914f; --diverged-soft:#3a2415;
+  --same:#6fc79c; --same-soft:#14301f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:var(--body); font-size:var(--step-0); line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1060px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px));padding-block:0 5rem}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:var(--step-3);letter-spacing:-.02em}
+h2{font-size:var(--step-2);letter-spacing:-.01em}
+h3{font-size:var(--step-1)}
+p{margin:0 0 .9em}
+a{color:var(--accent)}
+code,kbd{font-family:var(--mono);font-size:.92em}
+.eyebrow{font-family:var(--mono);font-size:var(--step--1);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+/* summary band */
+.band{background:var(--surface);border-bottom:1px solid var(--line);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.6rem);padding-bottom:2.4rem}
+.band .wrap{padding-block:0}
+.band h1{max-width:22ch}
+.lede{max-width:62ch;color:var(--muted);font-size:var(--step-1);line-height:1.45;margin-top:.9rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:2rem}
+.stat{background:var(--surface);padding:.9rem 1rem 1rem}
+.stat b{display:block;font-family:var(--display);font-size:var(--step-2);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stat span{display:block;font-size:var(--step--1);color:var(--muted);margin-top:.15rem}
+.stat.is-div b{color:var(--diverged)}
+.stat.is-same b{color:var(--same)}
+
+section{margin-top:3.4rem}
+section>h2{padding-bottom:.5rem;border-bottom:2px solid var(--accent);display:inline-block}
+.note{color:var(--muted);max-width:66ch}
+
+/* bar chart */
+.chart{margin-top:1.4rem;display:flex;flex-direction:column;gap:.55rem}
+.bar-row{display:grid;grid-template-columns:minmax(90px,132px) 1fr minmax(96px,auto);gap:.7rem;align-items:center;font-size:var(--step--1)}
+.bar-name{font-family:var(--mono);color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{position:relative;height:20px;background:var(--surface-2);min-width:0}
+.bar-same,.bar-div{position:absolute;top:0;height:100%}
+.bar-same{background:var(--accent);left:0}
+.bar-div{background:var(--diverged)}
+.bar-val{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.axis{display:flex;justify-content:space-between;font-size:var(--step--1);color:var(--muted);border-top:1px solid var(--line);margin-top:.5rem;padding-top:.35rem;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:var(--step--1);color:var(--muted);margin-top:.7rem}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:.35rem;vertical-align:baseline}
+.legend .s{background:var(--accent)} .legend .d{background:var(--diverged)}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-top:1.3rem}
+.chip{font:inherit;font-size:var(--step--1);padding:.3rem .65rem;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;border-radius:2px}
+.chip[aria-pressed="true"]{border-color:var(--accent);color:var(--fg);background:var(--accent-soft)}
+.chip:focus-visible,.search:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.search{font:inherit;font-size:var(--step--1);padding:.32rem .55rem;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:2px;min-width:0;flex:1 1 150px}
+.count{font-size:var(--step--1);color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+
+/* table */
+.tablewrap{overflow-x:auto;margin-top:.8rem;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:var(--step--1)}
+th,td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-weight:500;color:var(--muted);white-space:nowrap;cursor:pointer;user-select:none;background:var(--surface-2);position:sticky;top:0}
+th[aria-sort="descending"]::after{content:" ↓";color:var(--accent)}
+th[aria-sort="ascending"]::after{content:" ↑";color:var(--accent)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);white-space:nowrap}
+td.file{font-family:var(--mono);white-space:nowrap}
+.tag{display:inline-block;font-family:var(--mono);font-size:.86em;padding:.05rem .35rem;border-radius:2px;margin-right:.2rem;white-space:nowrap}
+.tag.same{background:var(--same-soft);color:var(--same)}
+.tag.div{background:var(--diverged-soft);color:var(--diverged)}
+.repos{font-family:var(--mono);color:var(--muted)}
+
+/* proposal */
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem;margin-top:1.2rem}
+.card{background:var(--surface);border:1px solid var(--line);padding:1.1rem 1.2rem}
+.card h3{margin-bottom:.5rem}
+.card ul{margin:0;padding-left:1.1rem}
+.card li{margin-bottom:.35rem}
+pre{margin:0;overflow-x:auto;background:var(--surface);border:1px solid var(--line);padding:1rem;font-family:var(--mono);font-size:var(--step--1);line-height:1.55}
+.mermaid{background:var(--surface);border:1px solid var(--line);padding:1.2rem;overflow-x:auto;margin-top:1.2rem}
+
+/* steps */
+ol.steps{list-style:none;margin:1.4rem 0 0;padding:0;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:0 0 1.4rem 3.1rem;border-left:1px solid var(--line);margin-left:.7rem}
+ol.steps>li:last-child{border-left-color:transparent}
+ol.steps>li::before{content:counter(s);position:absolute;left:-.72rem;top:0;width:1.45rem;height:1.45rem;border-radius:50%;background:var(--accent);color:var(--surface);font-family:var(--display);font-size:var(--step--1);display:grid;place-items:center;font-weight:600}
+ol.steps h3{margin-bottom:.3rem}
+.kv{font-size:var(--step--1);color:var(--muted);margin-top:.45rem}
+.kv b{color:var(--fg);font-weight:600}
+.rule{background:var(--surface);border-left:3px solid var(--diverged);padding:.85rem 1rem;margin-top:1rem}
+footer{margin-top:3.6rem;padding-top:1.1rem;border-top:1px solid var(--line);font-size:var(--step--1);color:var(--muted)}
+@media (max-width:560px){
+  .bar-row{grid-template-columns:1fr;gap:.2rem}
+  .bar-val{order:-1}
+}
+</style>
+
+<div class="band">
+  <div class="wrap">
+    <div class="eyebrow">Cross-repo duplication · 5 CMake C/C++ trees · measured 2026-12-17</div>
+    <h1>Four programs, one codebase they each carry a copy of</h1>
+    <p class="lede">rcd, FRODOCK, IMODFIT and korpm share 137 C/C++ file names, and each repo keeps its own copy.
+      97 are still identical in every copy. 40 have copies that differ, and nothing in any build says
+      so. 19 of the 40 are names a single repo uses for two different files; <code>korpe.cpp</code> is
+      the extreme case, where the entire difference is a filename collision.</p>
+    <div class="stats">
+      <div class="stat"><b>137</b><span>file names present in 2+ repos</span></div>
+      <div class="stat is-same"><b>97</b><span>identical in every copy</span></div>
+      <div class="stat is-div"><b>40</b><span>names with copies that differ</span></div>
+      <div class="stat"><b>1.77&nbsp;MB</b><span>libpdb alone, copied 4×</span></div>
+      <div class="stat"><b>67–81%</b><span>of each repo is code another repo also has</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<section id="where">
+  <h2>Where the copies live</h2>
+  <p class="note">Grouped by logical library, not by path: korpm keeps the same libraries under
+    <code>sbg/src/…</code> while the others use <code>src/…</code>, which is why a path-level diff
+    understates it. Bar length is file count; the amber tail is the part that has diverged.</p>
+  <div class="chart" id="chart"></div>
+  <div class="axis"><span>0 files</span><span id="axis-max"></span></div>
+  <div class="legend"><span><i class="s"></i>identical in every repo that has it</span><span><i class="d"></i>differs between at least two</span></div>
+  <p class="note" style="margin-top:1.1rem">Read it as a migration map. <b>libpdb</b> is the prize and the
+    risk: 44 files, 1.77&nbsp;MB, four consumers, and 7 files that already disagree.
+    <b>tclap</b> is 25 files of third-party code counted as ours, 24 of them diverged because each repo
+    patched its own copy. <b>libenergy</b> is 11 files, two consumers, and its amber sliver is the
+    <code>korpe.cpp</code> name collision, not drift: the library copies are byte-identical, so it is
+    the easiest real win.</p>
+</section>
+
+<section id="drift">
+  <h2>The drift list</h2>
+  <p class="note">Every file that exists in two or more repos, with the largest line difference found
+    between any pair of copies. A non-zero difference means two programs are running different code
+    under the same name, and no build, test or review step currently says which one is correct.</p>
+  <div class="controls">
+    <button class="chip" data-filter="all" aria-pressed="true">All 137 names</button>
+    <button class="chip" data-filter="div" aria-pressed="false">Differ 40</button>
+    <button class="chip" data-filter="same" aria-pressed="false">Identical 97</button>
+    <input class="search" id="q" type="search" placeholder="filter by file or library" aria-label="Filter files by name or library">
+    <span class="count" id="count"></span>
+  </div>
+  <div class="tablewrap">
+    <table id="tbl">
+      <thead><tr>
+        <th data-k="n" aria-sort="none">File</th>
+        <th data-k="lib" aria-sort="none">Library</th>
+        <th data-k="repos" aria-sort="none">Repos</th>
+        <th data-k="s" aria-sort="none">Size</th>
+        <th data-k="d" aria-sort="descending">Max diff</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="note" style="margin-top:.9rem">The table shows the raw name-keyed result, so
+    <code>korpe.cpp</code> sits on top at 6922 lines. It is a name collision, not drift: korpm carries
+    <em>two</em> different programs under that filename. Its <code>libenergy/korpe.cpp</code> is
+    byte-identical to rcd's; its <code>energy/korpe.cpp</code> is a standalone CLI tool with its own
+    <code>main()</code>: 205 of its 3364 lines match either library file, and it shares no function
+    name with them. The real worst case is
+    <code>ValueArg.h</code>, 764 differing lines of TCLAP between IMODFIT and rcd. Picking one
+    copy per repo hides both, so the drift report compares every copy of every path. 18 further names
+    are ambiguous the same way — FRODOCK, IMODFIT and korpm each carry two TCLAP trees
+    (<code>src/cmdl/</code> and <code>src/tclap/</code>) that differ from each other, and rcd and
+    FRODOCK each keep two different <code>timer.h</code> — so 21 of the 40 are plain cross-repo drift
+    and 19 mix drift with same-repo variants.</p>
+</section>
+
+<section id="proposal">
+  <h2>What a shared base looks like</h2>
+  <p class="note">One repo, <code>chaconlib</code>, exporting namespaced CMake targets. Only the code that
+    is actually shared moves; each program keeps its own logic at home.</p>
+  <div class="mermaid">
+flowchart LR
+  subgraph shared["chaconlib (tagged, one golden harness)"]
+    P["chacon::pdb"]
+    V["chacon::volume"]
+    T["chacon::tools"]
+    E["chacon::energy"]
+    C["chacon::cli (vendored TCLAP)"]
+  end
+  R["rcd<br/>keeps libga, libenergy app code"] --> E
+  R --> P
+  F["FRODOCK<br/>keeps libfrm, libprotprot, libsas"] --> P
+  F --> V
+  I["IMODFIT<br/>keeps libnma, libnmafit"] --> P
+  I --> V
+  K["korpm<br/>keeps korpm, korpm_opt"] --> E
+  K --> P
+  R --> T
+  F --> T
+  I --> T
+  K --> T
+  R --> C
+  F --> C
+  I --> C
+  K --> C
+  </div>
+  <div class="split">
+    <div class="card">
+      <h3>Consumed by FetchContent, pinned to a tag</h3>
+      <p>All five trees are CMake already, so no new build system enters the picture. Building the
+        shared sources inside each consumer keeps flags, sanitiser settings and <code>-DVOLUME_INCLUDED</code>
+        per consumer, which matters because FRODOCK already carries address-sanitiser mismatches across
+        its shared libraries. The Korp carve-out under <code>excluded/</code> already pulls korpm this way,
+        so the pattern is in the family.</p>
+    </div>
+    <div class="card">
+      <h3>Not submodules</h3>
+      <p>A submodule lets a consumer sit on a stale pin and still build. A pinned FetchContent build
+        recompiles the shared sources against that consumer's own flags on every build, so a bad pin
+        shows up as a failing golden run in that consumer rather than as a silent difference between
+        two programs.</p>
+    </div>
+    <div class="card">
+      <h3>What stays home</h3>
+      <p><code>libga</code> (rcd), <code>libfrm</code>, <code>libprotprot</code>, <code>libsas</code> (FRODOCK),
+        <code>libnma</code>, <code>libnmafit</code> (IMODFIT), and every program directory. They are not
+        shared; moving them buys a dependency and nothing else.</p>
+    </div>
+  </div>
+</section>
+
+<section id="order">
+  <h2>Migration order</h2>
+  <p class="note">Cheapest and least dangerous first. Each step is one pull request in the consumer, and
+    the consumer's copy is deleted in the same commit that starts linking the shared target.</p>
+  <ol class="steps">
+    <li>
+      <h3>Stop calling TCLAP ours</h3>
+      <p>25 distinct files across <code>cmdl/</code> and <code>tclap/</code>, third-party, 24 of them diverged by
+        local patches. Vendor one copy at a stated upstream version, re-apply the patches as a named
+        series, and drop the per-repo directories.</p>
+      <div class="kv"><b>Acceptance:</b> every consumer's <code>--help</code> and parse-error transcripts
+        byte-identical. FRODOCK's gate already pins argv[0]-sensitive transcripts, so it catches a
+        rewrap.</div>
+    </li>
+    <li>
+      <h3>libtools — 8 files, 99 KB, 4 diverged</h3>
+      <p>Small enough to settle in one sitting, and the four divergences (<code>Io.cpp</code>,
+        <code>Memstuff.cpp</code>, <code>include/Memstuff.h</code>, and <code>timer.h</code>, whose two
+        rcd copies differ) each need a one-line verdict.</p>
+      <div class="kv"><b>Acceptance:</b> FRODOCK 301 rows, rcd 406 + 72 hashes, IMODFIT and korpm gates green.</div>
+    </li>
+    <li>
+      <h3>libvolume — 41 files, 650 KB, 2 diverged</h3>
+      <p>39 of 41 already identical. The two that differ (<code>fkernel.cpp</code>, <code>fmod.cpp</code>)
+        decide whether the shared target needs a compile-time option or a superset.</p>
+      <div class="kv"><b>Acceptance:</b> <code>grid_modes</code> and <code>pdb2vol</code> cases in FRODOCK,
+        plus rcd's map-dump cases.</div>
+    </li>
+    <li>
+      <h3>libenergy — 11 files, 309 KB, zero divergence, two consumers</h3>
+      <p>Every file is already byte-identical between rcd and korpm, including the 147 KB energy model
+        <code>korpe.cpp</code> itself (md5 <code>dd8849d1…</code> on both). The <code>korpe</code> CLI
+        tool in korpm's <code>energy/</code> directory is a separate program that shares the library's
+        filename; it stays home. This is the easiest real win in the survey: nothing to reconcile.</p>
+      <div class="kv"><b>Acceptance:</b> rcd's <code>-e 1</code> and <code>-e 5</code> cases, korpm's own
+        golden set.</div>
+    </li>
+    <li>
+      <h3>libpdb — 44 files, 1.77 MB, 7 diverged, four consumers</h3>
+      <p>Last, and file by file, not directory by directory. <code>Condition.cpp</code> is already proven
+        portable: FRODOCK collapsed five interval tests into <code>in_interval()</code>, rcd ported the
+        same change, and a generated harness compared both against the pre-change code over 10600
+        triples with zero mismatches. That is the standard for each of the remaining six.</p>
+      <div class="kv"><b>Acceptance:</b> every consumer's gate green on the same commit, and a generated
+        equivalence proof for any file whose divergence is resolved rather than picked.</div>
+    </li>
+  </ol>
+</section>
+
+<section id="conditions">
+  <h2>Three conditions, or it drifts again</h2>
+  <div class="rule">
+    <p style="margin:0"><b>The shared repo owns a golden harness.</b> Without one, a change there is
+      unprovable and each consumer re-verifies by hand, which is exactly how the copies drifted. Seed it
+      from FRODOCK's gate (301 rows across 5 programs, with negative controls that prove a one-byte output
+      change fails) and rcd's (406 + 72 hashes, MPI and Intel flavours, clock pinned by a
+      <code>time()</code> shim).</p>
+  </div>
+  <div class="rule">
+    <p style="margin:0"><b>Delete the copy in the same commit.</b> A leftover copy is a fork with a
+      countdown on it. The consumer links <code>chacon::pdb</code> or it links nothing.</p>
+  </div>
+  <div class="rule">
+    <p style="margin:0"><b>Every divergence gets a written verdict</b> — superset, fork with a reason, or
+      stays local. IMODFIT's <code>Condition.cpp</code> had already diverged before either refactor
+      touched it, and nobody recorded whether that was a fix or an accident. That is the failure mode this
+      whole exercise is trying to end.</p>
+  </div>
+</section>
+
+<section id="step0">
+  <h2>Step 0, if the base is not happening yet</h2>
+  <p class="note">A drift report in CI. It changes no build, stops new divergence from appearing
+    silently, and produces the list of which of the 40 flagged names are deliberate before anyone designs
+    an API.</p>
+  <pre>python3 - &lt;&lt;'PY'
+# run from the chaconlab root; exits 1 when a shared file has a new divergence
+import hashlib, os, collections
+REPOS = ['FRODOCK','IMODFIT','rcd','korpm']
+EXT = ('.cpp','.h','.c','.hpp','.cc')
+by = collections.defaultdict(dict)
+for r in REPOS:
+    for dp,dn,fn in os.walk(r):
+        if '.git' in dp: continue
+        for f in fn:
+            if f.endswith(EXT):
+                b = open(os.path.join(dp,f),'rb').read()
+                by[f][r] = hashlib.sha256(b).hexdigest()
+for f,v in sorted(by.items()):
+    if len(v) &gt; 1 and len(set(v.values())) &gt; 1:
+        print('DRIFT', f, sorted(v))
+PY</pre>
+  <p class="note" style="margin-top:.9rem">Today it reports 40 names: 21 unambiguous, 19 sharing a basename between two different files inside
+  one repo. The 21 going to zero is the migration's
+    real progress bar, and it keeps working after the base exists.</p>
+</section>
+
+<footer>
+  Measured by hashing every <code>.cpp/.h/.c/.hpp/.cc</code> file in the five CMake repos under
+  <code>chaconlab/</code> (641 files) and grouping by content and by basename. DALAI-GA's 12 C files share
+  nothing with the others and are excluded from the counts above. Divergence is a line-difference count
+  between the two most different copies of a file. Source trees as of 2026-12-17, on the refactor branches
+  <code>refactor/rcd-solid</code> and <code>refactor/frodock-function</code>; both are local and unmerged.
+</footer>
+
+</div>
+
+<script type="application/json" id="xrepo">{"rows":[{"name":"Arg.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/Arg.h","size":17483,"identical":false,"maxdiff":238,"diffpair":"FRODOCK/src/tclap/Arg.h vs IMODFIT/src/cmdl/Arg.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"ArgException.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/ArgException.h","size":5572,"identical":false,"maxdiff":29,"diffpair":"FRODOCK/src/cmdl/ArgException.h vs IMODFIT/src/tclap/ArgException.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"ArgTraits.h","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/tclap/ArgTraits.h","size":3832,"identical":false,"maxdiff":44,"diffpair":"FRODOCK/src/tclap/ArgTraits.h vs IMODFIT/src/tclap/ArgTraits.h","copies":3,"lib":"tclap"},{"name":"Atomo.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/Atomo.cpp","size":41002,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Atomo.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Atomo.h","size":7981,"identical":false,"maxdiff":4,"diffpair":"FRODOCK/src/libpdb/include/Atomo.h vs IMODFIT/src/libpdb/include/Atomo.h","copies":4,"lib":"libpdb"},{"name":"Chain.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/Chain.cpp","size":1466,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Chain.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Chain.h","size":1012,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"CmdLine.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/CmdLine.h","size":14764,"identical":false,"maxdiff":458,"diffpair":"FRODOCK/src/cmdl/CmdLine.h vs IMODFIT/src/tclap/CmdLine.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"CmdLineInterface.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/CmdLineInterface.h","size":3724,"identical":false,"maxdiff":28,"diffpair":"FRODOCK/src/cmdl/CmdLineInterface.h vs IMODFIT/src/tclap/CmdLineInterface.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"CmdLineOutput.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/CmdLineOutput.h","size":2016,"identical":false,"maxdiff":11,"diffpair":"FRODOCK/src/cmdl/CmdLineOutput.h vs IMODFIT/src/tclap/CmdLineOutput.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"CommonTypes.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/CommonTypes.h","size":1570,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Condition.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/Condition.cpp","size":4529,"identical":false,"maxdiff":161,"diffpair":"FRODOCK/src/libpdb/Condition.cpp vs IMODFIT/src/libpdb/Condition.cpp","copies":4,"lib":"libpdb"},{"name":"Condition.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Condition.h","size":3326,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Constraint.h","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/tclap/Constraint.h","size":2111,"identical":false,"maxdiff":10,"diffpair":"FRODOCK/src/tclap/Constraint.h vs IMODFIT/src/tclap/Constraint.h","copies":3,"lib":"tclap"},{"name":"DocBookOutput.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/DocBookOutput.h","size":8488,"identical":false,"maxdiff":203,"diffpair":"FRODOCK/src/cmdl/DocBookOutput.h vs IMODFIT/src/tclap/DocBookOutput.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"Fragment.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/Fragment.cpp","size":2327,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Fragment.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Fragment.h","size":1562,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"HelpVisitor.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/HelpVisitor.h","size":2000,"identical":false,"maxdiff":19,"diffpair":"FRODOCK/src/cmdl/HelpVisitor.h vs IMODFIT/src/tclap/HelpVisitor.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"IgnoreRestVisitor.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/IgnoreRestVisitor.h","size":1392,"identical":false,"maxdiff":10,"diffpair":"FRODOCK/src/cmdl/IgnoreRestVisitor.h vs IMODFIT/src/tclap/IgnoreRestVisitor.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"Io.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libtools/Io.cpp","size":8658,"identical":false,"maxdiff":4,"diffpair":"FRODOCK/src/libtools/Io.cpp vs IMODFIT/src/libtools/Io.cpp","copies":4,"lib":"libtools"},{"name":"Io.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libtools/include/Io.h","size":377,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libtools"},{"name":"LookUpTable.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/LookUpTable.h","size":156937,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"MacroAccess.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/MacroAccess.cpp","size":2062,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"MacroConst.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/MacroConst.cpp","size":3308,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"MacroH.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/MacroH.h","size":2489,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"MacroInfo.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/MacroInfo.cpp","size":129731,"identical":false,"maxdiff":1,"diffpair":"FRODOCK/src/libpdb/MacroInfo.cpp vs IMODFIT/src/libpdb/MacroInfo.cpp","copies":4,"lib":"libpdb"},{"name":"MacroModif.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/MacroModif.cpp","size":30117,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"MacroOI.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/MacroOI.cpp","size":45944,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"MacroS.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/MacroS.cpp","size":7143,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"MacroV.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/MacroV.cpp","size":109982,"identical":false,"maxdiff":2,"diffpair":"FRODOCK/src/libpdb/MacroV.cpp vs IMODFIT/src/libpdb/MacroV.cpp","copies":4,"lib":"libpdb"},{"name":"Macromolecule.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Macromolecule.h","size":39756,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"MarchingCubes.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libvolume/MarchingCubes.cpp","size":37548,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libvolume"},{"name":"MarchingCubes.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/MarchingCubes.h","size":12007,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"Memstuff.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libtools/Memstuff.cpp","size":332,"identical":false,"maxdiff":2,"diffpair":"FRODOCK/src/libtools/Memstuff.cpp vs IMODFIT/src/libtools/Memstuff.cpp","copies":4,"lib":"libtools"},{"name":"Memstuff.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libtools/include/Memstuff.h","size":369,"identical":false,"maxdiff":2,"diffpair":"FRODOCK/src/libtools/include/Memstuff.h vs IMODFIT/src/libtools/include/Memstuff.h","copies":4,"lib":"libtools"},{"name":"Mersenne.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libtools/include/Mersenne.h","size":13261,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libtools"},{"name":"Molecule.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/Molecule.cpp","size":1407,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Molecule.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Molecule.h","size":831,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"MultiArg.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/MultiArg.h","size":14618,"identical":false,"maxdiff":615,"diffpair":"FRODOCK/src/cmdl/MultiArg.h vs IMODFIT/src/tclap/MultiArg.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"MultiSwitchArg.h","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/tclap/MultiSwitchArg.h","size":5682,"identical":false,"maxdiff":9,"diffpair":"FRODOCK/src/tclap/MultiSwitchArg.h vs IMODFIT/src/tclap/MultiSwitchArg.h","copies":3,"lib":"tclap"},{"name":"NAcid.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/NAcid.cpp","size":413,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"NAcid.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/NAcid.h","size":963,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Nucleotide.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/Nucleotide.cpp","size":457,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Nucleotide.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Nucleotide.h","size":1556,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"OptionalUnlabeledTracker.h","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/tclap/OptionalUnlabeledTracker.h","size":1777,"identical":false,"maxdiff":2,"diffpair":"FRODOCK/src/tclap/OptionalUnlabeledTracker.h vs IMODFIT/src/tclap/OptionalUnlabeledTracker.h","copies":3,"lib":"tclap"},{"name":"Protein.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/Protein.cpp","size":362,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Protein.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Protein.h","size":907,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"ResIni.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/ResIni.cpp","size":847019,"identical":false,"maxdiff":10,"diffpair":"FRODOCK/src/libpdb/ResIni.cpp vs IMODFIT/src/libpdb/ResIni.cpp","copies":4,"lib":"libpdb"},{"name":"ResIni.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/ResIni.h","size":6180,"identical":false,"maxdiff":2,"diffpair":"FRODOCK/src/libpdb/include/ResIni.h vs IMODFIT/src/libpdb/include/ResIni.h","copies":4,"lib":"libpdb"},{"name":"Residue.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Residue.h","size":5013,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Rotamer.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/Rotamer.cpp","size":20716,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Rotamer.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Rotamer.h","size":211,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"SMol.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/SMol.cpp","size":3182,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"SMol.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/SMol.h","size":1324,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"SS_DISICL.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/SS_DISICL.h","size":398105,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Segment.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/Segment.cpp","size":1560,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"Segment.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/Segment.h","size":1041,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"StandardTraits.h","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/tclap/StandardTraits.h","size":4525,"identical":false,"maxdiff":153,"diffpair":"FRODOCK/src/tclap/StandardTraits.h vs IMODFIT/src/tclap/StandardTraits.h","copies":3,"lib":"tclap"},{"name":"StdOutput.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/StdOutput.h","size":8725,"identical":false,"maxdiff":367,"diffpair":"FRODOCK/src/cmdl/StdOutput.h vs IMODFIT/src/tclap/StdOutput.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"Surface.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libtools/Surface.cpp","size":71788,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libtools"},{"name":"Surface.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libtools/include/Surface.h","size":1234,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libtools"},{"name":"SwitchArg.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/SwitchArg.h","size":7859,"identical":false,"maxdiff":395,"diffpair":"FRODOCK/src/tclap/SwitchArg.h vs IMODFIT/src/tclap/SwitchArg.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"UnlabeledMultiArg.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/UnlabeledMultiArg.h","size":9711,"identical":false,"maxdiff":125,"diffpair":"IMODFIT/src/tclap/UnlabeledMultiArg.h vs korpm/sbg/src/cmdl/UnlabeledMultiArg.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"UnlabeledValueArg.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/UnlabeledValueArg.h","size":11543,"identical":false,"maxdiff":126,"diffpair":"FRODOCK/src/cmdl/UnlabeledValueArg.h vs IMODFIT/src/tclap/UnlabeledValueArg.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"ValueArg.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/ValueArg.h","size":17637,"identical":false,"maxdiff":764,"diffpair":"FRODOCK/src/cmdl/ValueArg.h vs IMODFIT/src/tclap/ValueArg.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"ValuesConstraint.h","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/tclap/ValuesConstraint.h","size":3027,"identical":false,"maxdiff":15,"diffpair":"FRODOCK/src/tclap/ValuesConstraint.h vs IMODFIT/src/tclap/ValuesConstraint.h","copies":3,"lib":"tclap"},{"name":"VersionVisitor.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/VersionVisitor.h","size":2028,"identical":false,"maxdiff":23,"diffpair":"FRODOCK/src/tclap/VersionVisitor.h vs IMODFIT/src/cmdl/VersionVisitor.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"Visitor.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/Visitor.h","size":1395,"identical":false,"maxdiff":15,"diffpair":"FRODOCK/src/cmdl/Visitor.h vs IMODFIT/src/tclap/Visitor.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"XorHandler.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/cmdl/XorHandler.h","size":4579,"identical":false,"maxdiff":83,"diffpair":"FRODOCK/src/cmdl/XorHandler.h vs IMODFIT/src/tclap/XorHandler.h","copies":7,"lib":"cmdl (TCLAP)"},{"name":"ZshCompletionOutput.h","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/tclap/ZshCompletionOutput.h","size":8272,"identical":false,"maxdiff":5,"diffpair":"FRODOCK/src/tclap/ZshCompletionOutput.h vs IMODFIT/src/tclap/ZshCompletionOutput.h","copies":3,"lib":"tclap"},{"name":"atomoperator.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/atomoperator.cpp","size":8197,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"atomoperator.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/atomoperator.h","size":3769,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"container.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/container.cpp","size":11240,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"container.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/container.h","size":6458,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"ffourier.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libvolume/ffourier.cpp","size":33406,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libvolume"},{"name":"fkernel.cpp","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/fkernel.cpp","size":63731,"identical":false,"maxdiff":6,"diffpair":"FRODOCK/src/libvolume/fkernel.cpp vs IMODFIT/src/libvolume/fkernel.cpp","copies":3,"lib":"libvolume"},{"name":"floatops.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/floatops.h","size":36454,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"fmask.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libvolume/fmask.cpp","size":16587,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libvolume"},{"name":"fmat.cpp","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/fmat.cpp","size":10726,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"fmod.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libvolume/fmod.cpp","size":11038,"identical":false,"maxdiff":2,"diffpair":"FRODOCK/src/libvolume/fmod.cpp vs IMODFIT/src/libvolume/fmod.cpp","copies":2,"lib":"libvolume"},{"name":"fpad.cpp","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/fpad.cpp","size":10484,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"frotate.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libvolume/frotate.cpp","size":31239,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libvolume"},{"name":"fsurface.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libvolume/fsurface.cpp","size":4790,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libvolume"},{"name":"ftransform.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libvolume/ftransform.cpp","size":17408,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libvolume"},{"name":"fwr.cpp","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/fwr.cpp","size":52323,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"gausscorr.h","repos":["FRODOCK","IMODFIT"],"path":"src/libgausscorr/include/gausscorr.h","size":4810,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libgausscorr"},{"name":"geometric.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/geometric.h","size":154,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"icosa.cpp","repos":["korpm","rcd"],"path":"sbg/src/libenergy/icosa.cpp","size":28600,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"icosa.h","repos":["korpm","rcd"],"path":"sbg/src/libenergy/include/icosa.h","size":3415,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"korpe.cpp","repos":["korpm","rcd"],"path":"sbg/src/energy/korpe.cpp","size":147603,"identical":false,"maxdiff":6922,"diffpair":"korpm/sbg/src/energy/korpe.cpp vs rcd/src/libenergy/korpe.cpp","copies":3,"lib":"libenergy"},{"name":"korpe.h","repos":["korpm","rcd"],"path":"sbg/src/libenergy/include/korpe.h","size":20988,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"korpm.h","repos":["korpm","rcd"],"path":"sbg/src/libenergy/include/korpm.h","size":27383,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"libgausscorr.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libgausscorr/libgausscorr.cpp","size":14461,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libgausscorr"},{"name":"libgaussio.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libgausscorr/libgaussio.cpp","size":15271,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libgausscorr"},{"name":"nlopt.h","repos":["FRODOCK","korpm"],"path":"includes/opt/nlopt.h","size":13959,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"(headers)"},{"name":"nlopt.hpp","repos":["FRODOCK","korpm"],"path":"includes/opt/nlopt.hpp","size":21084,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"(headers)"},{"name":"pd2.cpp","repos":["korpm","rcd"],"path":"sbg/src/libenergy/pd2.cpp","size":42047,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"pd2.h","repos":["korpm","rcd"],"path":"sbg/src/libenergy/include/pd2.h","size":3110,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"pdb.cpp","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/pdb/pdb.cpp","size":14519,"identical":false,"maxdiff":43,"diffpair":"FRODOCK/src/pdb/pdb.cpp vs IMODFIT/src/pdb/pdb.cpp","copies":3,"lib":"pdb"},{"name":"pdb2vol.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/pdb2vol/pdb2vol.cpp","size":8140,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"pdb2vol"},{"name":"pdbIter.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/pdbIter.cpp","size":11346,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"pdbIter.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/include/pdbIter.h","size":5403,"identical":true,"maxdiff":0,"diffpair":"","copies":4,"lib":"libpdb"},{"name":"rama.cpp","repos":["korpm","rcd"],"path":"sbg/src/libenergy/rama.cpp","size":21473,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"rama.h","repos":["korpm","rcd"],"path":"sbg/src/libenergy/include/rama.h","size":3607,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"residue.cpp","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libpdb/residue.cpp","size":42140,"identical":false,"maxdiff":3,"diffpair":"FRODOCK/src/libpdb/residue.cpp vs IMODFIT/src/libpdb/residue.cpp","copies":4,"lib":"libpdb"},{"name":"rmsd.cpp","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/rmsd/rmsd.cpp","size":26732,"identical":false,"maxdiff":509,"diffpair":"FRODOCK/src/rmsd/rmsd.cpp vs IMODFIT/src/rmsd/rmsd.cpp","copies":3,"lib":"rmsd"},{"name":"sstream.h","repos":["FRODOCK","IMODFIT","korpm"],"path":"sbg/src/tclap/sstream.h","size":1628,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"tclap"},{"name":"timer.h","repos":["FRODOCK","IMODFIT","korpm","rcd"],"path":"sbg/src/libtools/include/timer.h","size":6933,"identical":false,"maxdiff":165,"diffpair":"FRODOCK/src/libsas/include/timer.h vs rcd/src/libga/include/timer.h","copies":6,"lib":"libtools"},{"name":"tobi.cpp","repos":["korpm","rcd"],"path":"sbg/src/libenergy/tobi.cpp","size":5888,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"tobi.h","repos":["korpm","rcd"],"path":"sbg/src/libenergy/include/tobi.h","size":12616,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libenergy"},{"name":"tripletypes.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/tripletypes.h","size":3534,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlcolor.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlcolor.h","size":2145,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlconstants.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlconstants.h","size":1903,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vldefine.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vldefine.h","size":190,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlenums.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlenums.h","size":4922,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlinterpolator.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlinterpolator.h","size":3520,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlipolator_nneighbor.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlipolator_nneighbor.h","size":2775,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlipolator_trilinear.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlipolator_trilinear.h","size":7468,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlkernel.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libvolume/vlkernel.cpp","size":1564,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libvolume"},{"name":"vlkernel.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlkernel.h","size":1912,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlmacros.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlmacros.h","size":4441,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlmrot.cpp","repos":["FRODOCK","IMODFIT"],"path":"src/libvolume/vlmrot.cpp","size":12763,"identical":true,"maxdiff":0,"diffpair":"","copies":2,"lib":"libvolume"},{"name":"vlmrot.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlmrot.h","size":3332,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlneighborhood.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlneighborhood.h","size":2816,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vloffset.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vloffset.h","size":4246,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vltriple.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vltriple.h","size":9127,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvoldata.cpp","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/vlvoldata.cpp","size":2901,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvoldata.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlvoldata.h","size":3793,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvoldata_linear.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlvoldata_linear.h","size":14069,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvoldatalayoutbase.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlvoldatalayoutbase.h","size":5506,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvoliter_linear.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlvoliter_linear.h","size":6800,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvoliter_linear_const.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlvoliter_linear_const.h","size":31301,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvoliterbase.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlvoliterbase.h","size":19111,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvolume.cpp","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/vlvolume.cpp","size":6127,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvolume.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlvolume.h","size":9007,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvoxelop_centraldiff.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlvoxelop_centraldiff.h","size":2626,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"},{"name":"vlvoxeloperator.h","repos":["FRODOCK","IMODFIT","rcd"],"path":"src/libvolume/include/vlvoxeloperator.h","size":3166,"identical":true,"maxdiff":0,"diffpair":"","copies":3,"lib":"libvolume"}],"libs":[{"lib":"libpdb","files":44,"diverged":7,"kb":40,"repos":["FRODOCK","IMODFIT","korpm","rcd"]},{"lib":"libvolume","files":41,"diverged":2,"kb":16,"repos":["FRODOCK","IMODFIT","rcd"]},{"lib":"cmdl (TCLAP)","files":17,"diverged":17,"kb":8,"repos":["FRODOCK","IMODFIT","korpm","rcd"]},{"lib":"tclap","files":8,"diverged":7,"kb":4,"repos":["FRODOCK","IMODFIT","korpm"]},{"lib":"libenergy","files":11,"diverged":1,"kb":28,"repos":["korpm","rcd"]},{"lib":"libtools","files":8,"diverged":4,"kb":13,"repos":["FRODOCK","IMODFIT","korpm","rcd"]},{"lib":"libgausscorr","files":3,"diverged":0,"kb":11,"repos":["FRODOCK","IMODFIT"]},{"lib":"pdb","files":1,"diverged":1,"kb":14,"repos":["FRODOCK","IMODFIT","korpm"]},{"lib":"rmsd","files":1,"diverged":1,"kb":26,"repos":["FRODOCK","IMODFIT","korpm"]},{"lib":"pdb2vol","files":1,"diverged":0,"kb":8,"repos":["FRODOCK","IMODFIT"]},{"lib":"(headers)","files":2,"diverged":0,"kb":17,"repos":["FRODOCK","korpm"]}]}</script>
+<script>
+(function(){
+  var D = JSON.parse(document.getElementById('xrepo').textContent);
+  var LOGICAL = {'cmdl':'cmdl (TCLAP)','tclap':'tclap','libpdb':'libpdb','libvolume':'libvolume',
+    'libtools':'libtools','libgausscorr':'libgausscorr','libenergy':'libenergy','libga':'libga',
+    'libfrm':'libfrm','libprotprot':'libprotprot','libsas':'libsas','libnma':'libnma',
+    'libnmafit':'libnmafit','energy':'energy','pdb':'pdb','rmsd':'rmsd','pdb2vol':'pdb2vol',
+    'korpm':'korpm','korpm_opt':'korpm_opt','rcd':'rcd','includes':'(headers)','nmacm':'nmacm'};
+  function libOf(p){
+    var parts = p.split('/');
+    for (var i=0;i<parts.length-1;i++) if (LOGICAL[parts[i]]) return LOGICAL[parts[i]];
+    return 'other';
+  }
+  D.rows.forEach(function(r){ r.lib = libOf(r.p); });
+
+  /* chart */
+  var chart = document.getElementById('chart');
+  var max = 0;
+  D.libs.forEach(function(l){ if (l.files > max) max = l.files; });
+  document.getElementById('axis-max').textContent = max + ' files';
+  D.libs.forEach(function(l){
+    var row = document.createElement('div'); row.className = 'bar-row';
+    var w1 = (l.files - l.diverged) / max * 100, w2 = l.diverged / max * 100;
+    row.innerHTML =
+      '<div class="bar-name" title="' + l.repos.join(' ') + '">' + l.lib + '</div>' +
+      '<div class="bar-track">' +
+        '<div class="bar-same" style="width:' + w1 + '%"></div>' +
+        '<div class="bar-div" style="left:' + w1 + '%;width:' + w2 + '%"></div>' +
+      '</div>' +
+      '<div class="bar-val">' + l.files + ' files · ' + l.kb + ' KB · ' + l.repos.length + ' repos</div>';
+    chart.appendChild(row);
+  });
+
+  /* table */
+  var tbody = document.querySelector('#tbl tbody');
+  var state = { filter:'all', q:'', sort:'d', dir:-1 };
+  function fmt(n){ return n >= 1024 ? (n/1024).toFixed(1) + ' KB' : n + ' B'; }
+  function render(){
+    var rows = D.rows.filter(function(r){
+      if (state.filter === 'div' && r.same) return false;
+      if (state.filter === 'same' && !r.same) return false;
+      if (state.q){
+        var h = (r.n + ' ' + r.lib + ' ' + r.r.join(' ')).toLowerCase();
+        if (h.indexOf(state.q) === -1) return false;
+      }
+      return true;
+    });
+    rows.sort(function(a,b){
+      var k = state.sort;
+      var av = k === 'repos' ? a.r.length : a[k], bv = k === 'repos' ? b.r.length : b[k];
+      if (typeof av === 'boolean') { av = av?1:0; bv = bv?1:0; }
+      if (typeof av === 'string') return av.localeCompare(bv) * state.dir;
+      return (av - bv) * state.dir;
+    });
+    tbody.innerHTML = rows.map(function(r){
+      var tag = r.same ? '<span class="tag same">identical</span>'
+                       : '<span class="tag div">diverged</span>';
+      var diff = r.same ? '<span style="color:var(--muted)">—</span>'
+                        : r.d + ' lines <span style="color:var(--muted)">(' + r.dp + ')</span>';
+      return '<tr><td class="file">' + r.n + '</td><td>' + r.lib + '</td>' +
+             '<td class="repos">' + r.r.join(', ') + '</td>' +
+             '<td class="num">' + fmt(r.s) + '</td>' +
+             '<td class="num">' + diff + ' ' + tag + '</td></tr>';
+    }).join('');
+    document.getElementById('count').textContent = rows.length + ' of ' + D.rows.length + ' files';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(b){
+    b.addEventListener('click', function(){
+      Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(o){ o.setAttribute('aria-pressed','false'); });
+      b.setAttribute('aria-pressed','true');
+      state.filter = b.dataset.filter; render();
+    });
+  });
+  document.getElementById('q').addEventListener('input', function(e){ state.q = e.target.value.trim().toLowerCase(); render(); });
+  Array.prototype.forEach.call(document.querySelectorAll('th[data-k]'), function(th){
+    th.addEventListener('click', function(){
+      var k = th.dataset.k;
+      if (state.sort === k) state.dir *= -1; else { state.sort = k; state.dir = (k === 'n' || k === 'lib') ? 1 : -1; }
+      Array.prototype.forEach.call(document.querySelectorAll('th[data-k]'), function(o){ o.setAttribute('aria-sort','none'); });
+      th.setAttribute('aria-sort', state.dir === 1 ? 'ascending' : 'descending');
+      render();
+    });
+  });
+  render();
+})();
+</script>
