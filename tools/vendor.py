@@ -23,13 +23,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 THIRD_PARTY = ROOT / 'third_party'
 
 # name: version, sha256 of the release tarball, tarball URL ({v} = version), paths kept
-# (relative to the top directory of the tarball; a directory keeps everything under it).
+# (relative to the top directory of the tarball; a directory keeps everything under it) and
+# file names dropped from them (upstream build files: chaconlib builds only with CMake).
 VENDORED = {
     'tclap': {
         'version': '1.2.5',
         'sha256': 'bb649f76dae35e8d0dcba4b52acfd4e062d787e6a81b43f7a4b01275153165a6',
         'url': 'https://downloads.sourceforge.net/project/tclap/tclap-{v}.tar.gz',
         'keep': ['include/tclap', 'COPYING', 'AUTHORS', 'README'],
+        'drop': ['Makefile.am', 'Makefile.in'],
     },
     'gemmi': {
         'version': '0.7.5',
@@ -53,7 +55,7 @@ def fetch(url, sha256):
     return data
 
 
-def extract(data, keep, dest):
+def extract(data, keep, dest, drop=()):
     with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as tar:
         members = [m for m in tar.getmembers() if m.isfile()]
         top = members[0].name.split('/')[0]
@@ -61,6 +63,8 @@ def extract(data, keep, dest):
         for m in members:
             rel = m.name[len(top) + 1:]
             if not any(rel == k or rel.startswith(k + '/') for k in keep):
+                continue
+            if pathlib.PurePosixPath(rel).name in drop:
                 continue
             if rel.startswith('/') or '..' in pathlib.PurePosixPath(rel).parts:
                 sys.exit(f'refusing unsafe path in tarball: {m.name}')
@@ -89,7 +93,7 @@ def main():
     tmp = THIRD_PARTY / f'.{name}.new'
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
-    kept = extract(data, spec['keep'], tmp)
+    kept = extract(data, spec['keep'], tmp, spec.get('drop', ()))
     shutil.rmtree(dest, ignore_errors=True)
     tmp.rename(dest)
     print(f'third_party/{name}: {name} {spec["version"]}, {kept} files from {url}')
