@@ -34,7 +34,7 @@ What makes this work:
 
 | Repo | Role | Contents |
 |---|---|---|
-| `chaconlib` | software factory: every library any family uses | cross-family: `chacon::cli` (`src/cli` on top of upstream TCLAP, downloaded; replaces every `cmdl/` and `tclap/` copy), `chacon::tools`, `chacon::pdb`, `chacon::volume`, `chacon::energy`; NMA family: `chacon::nma`, `chacon::nmafit`; FRODOCK family: `chacon::frm`, `chacon::frodock`, `chacon::frodockcluster`, `chacon::protprot`, `chacon::sas`, `chacon::bessel`; ADP: `chacon::adp`; rcd: `chacon::ga`, `chacon::rasp`, `chacon::rasp2`; sources of the programs several repos build (`apps/`): `nmafit`, `pdb`, `rmsd`, `pdb2vol`, `voltool` |
+| `chaconlib` | software factory: every library any family uses | cross-family: `chacon::cli` (`src/cli` on top of upstream TCLAP, in `third_party/tclap`; replaces every `cmdl/` and `tclap/` copy), `chacon::tools`, `chacon::pdb`, `chacon::volume`, `chacon::energy`; NMA family: `chacon::nma`, `chacon::nmafit`; FRODOCK family: `chacon::frm`, `chacon::frodock`, `chacon::frodockcluster`, `chacon::protprot`, `chacon::sas`, `chacon::bessel`; ADP: `chacon::adp`; rcd: `chacon::ga`, `chacon::rasp`, `chacon::rasp2`; sources of the programs several repos build (`apps/`): `nmafit`, `pdb`, `rmsd`, `pdb2vol`, `voltool` |
 | `IMOD` | NMA in internal coordinates (core) | `imode`, `imc`, `imove`, `imodview`, `defprot`, `ilmode`, `inma`, `confsearch` (`isearch`), and iMORPH (`imorph`, from chaconlib's `apps/nmafit`) |
 | `IMODFIT` | IMOD plus volume fitting | builds `imodfit` from chaconlib's `apps/nmafit/nmafit.cpp` with `-DFITTING`; `pdb2vol` and `voltool` (`apps/`); `montool` |
 | `NMA` | NMA in Cartesian coordinates, kept apart from IMOD | `nmacm`, `nmatool`, `pcatool`, `nmadl`, `nmadl0`, `diag` |

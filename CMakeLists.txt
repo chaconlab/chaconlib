@@ -34,11 +34,11 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ChaconLib.cmake")
 # ---------------------------------------------------------------------------
 set(CHACONLIB_DEFAULT_OPTIONS -O2 CACHE STRING "Compile options of the default chacon::<component> targets")
 
-# Header-only: the command-line parser. TCLAP itself is downloaded
+# Header-only: the command-line parser. TCLAP itself is in third_party/tclap
 # (cmake/Dependencies.cmake); src/cli/CmdLine.h adds chacon::CmdLine on top.
 add_library(chacon_cli INTERFACE)
 target_include_directories(chacon_cli INTERFACE "${CHACONLIB_SRC}" "${CHACONLIB_INCLUDES}")
-target_include_directories(chacon_cli SYSTEM INTERFACE "${tclap_SOURCE_DIR}/include")
+target_include_directories(chacon_cli SYSTEM INTERFACE "${CHACONLIB_TCLAP_INCLUDE_DIR}")
 add_library(chacon::cli ALIAS chacon_cli)
 
 find_path(CHACONLIB_FFTW3_INCLUDE_DIR fftw3.h)
@@ -113,6 +113,9 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   if(NOT CHACONLIB_ARMADILLO_INCLUDE_DIR)
     list(REMOVE_ITEM _all chacon_korp)
     message(STATUS "chaconlib_check: armadillo not found, skipping korp")
+  endif()
+  if(TARGET chacon_gemmi)
+    list(APPEND _all chacon_gemmi)
   endif()
   add_custom_target(chaconlib_check DEPENDS ${_all})
 endif()

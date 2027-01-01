@@ -42,7 +42,8 @@ the union of the fixes.
 
 **Since 2026-12-29 there is one parser.** `cmdl/` turned out to be TCLAP 1.0.5 (2005) with a
 small patch, and `tclap/` was identical to the 1.2.5 release, not 1.4. Both copies were removed:
-TCLAP 1.2.5 is downloaded (`cmake/Dependencies.cmake`) and `src/cli/CmdLine.h` keeps the patch
+TCLAP 1.2.5 is used unmodified (in `third_party/tclap` since 2027-01-02, downloaded at configure
+time before that) and `src/cli/CmdLine.h` keeps the patch
 as a derived class. `--help`, `--version`, `-v` and exit statuses of every program are
 unchanged. One message differs: a missing argument now gives "Required arguments missing: pdb,
 map" instead of "One or more required arguments missing!". 1.2.5 is the newest stable release;

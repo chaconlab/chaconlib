@@ -1,30 +1,72 @@
 # ---------------------------------------------------------------------------
-# Dependencies.cmake: third-party libraries that chaconlib downloads instead of
-# keeping a copy in the repository. One version and one hash per library, here
-# and nowhere else.
+# Dependencies.cmake: the third-party libraries chaconlib carries in third_party/.
+# Nothing is downloaded at configure time, so a build needs no network.
 #
-# To update one: change its version and hash, then run the golden tests of the
-# programs that use it. `python3 tools/check_updates.py` reports newer releases
-# and prints the hash to write.
-#
-# Without network access (cluster nodes), point CMake to an unpacked copy:
-#   cmake ... -DFETCHCONTENT_SOURCE_DIR_TCLAP=/path/to/tclap-<version>
+# Each copy is an exact subset of an upstream release tarball, made by
+# tools/vendor.py, which pins the version and the SHA256 of the tarball. To
+# update one: `python3 tools/check_updates.py` reports a newer release, then
+# `python3 tools/vendor.py <name> <version> <sha256>` replaces the copy. Run the
+# golden tests of the programs that use it before moving their chaconlib pin.
 # ---------------------------------------------------------------------------
-include(FetchContent)
-if(POLICY CMP0135)
-  cmake_policy(SET CMP0135 NEW) # timestamps of unpacked files: time of extraction
+set(CHACONLIB_THIRD_PARTY "${CMAKE_CURRENT_LIST_DIR}/../third_party")
+get_filename_component(CHACONLIB_THIRD_PARTY "${CHACONLIB_THIRD_PARTY}" ABSOLUTE)
+
+# TCLAP 1.2.5: command-line parser, header only, MIT. Used through chacon::cli.
+set(CHACONLIB_TCLAP_INCLUDE_DIR "${CHACONLIB_THIRD_PARTY}/tclap/include")
+if(NOT EXISTS "${CHACONLIB_TCLAP_INCLUDE_DIR}/tclap/CmdLine.h")
+  message(FATAL_ERROR "chaconlib: no tclap/CmdLine.h in '${CHACONLIB_TCLAP_INCLUDE_DIR}'")
 endif()
 
-# TCLAP: command-line parser, header only, MIT. The first mirror that answers is
-# used; the hash is that of the release tarball, the same in all of them.
-set(CHACONLIB_TCLAP_VERSION 1.2.5)
-set(CHACONLIB_TCLAP_SHA256 bb649f76dae35e8d0dcba4b52acfd4e062d787e6a81b43f7a4b01275153165a6)
-FetchContent_Declare(tclap
-  URL "https://downloads.sourceforge.net/project/tclap/tclap-${CHACONLIB_TCLAP_VERSION}.tar.gz"
-      "https://deb.debian.org/debian/pool/main/t/tclap/tclap_${CHACONLIB_TCLAP_VERSION}.orig.tar.gz"
-  URL_HASH SHA256=${CHACONLIB_TCLAP_SHA256})
-# The tarball has no CMakeLists.txt, so this only downloads and unpacks it.
-FetchContent_MakeAvailable(tclap)
-if(NOT EXISTS "${tclap_SOURCE_DIR}/include/tclap/CmdLine.h")
-  message(FATAL_ERROR "chaconlib: no include/tclap/CmdLine.h in '${tclap_SOURCE_DIR}'")
+# gemmi 0.7.5: macromolecular structure I/O (PDB, mmCIF, gzip), MPL-2.0.
+# chacon::gemmi is upstream's gemmi_cpp library built from the same sources. It is
+# EXCLUDE_FROM_ALL like every component: it is compiled only by a target that
+# links it. Its interface asks for C++14, which a consumer linking it inherits.
+#
+# gzip reading needs zlib: the system zlib when CMake finds it, otherwise the
+# copy gemmi ships (C sources, so a C compiler is enabled for it). With neither,
+# chacon::gemmi is not defined and the rest of chaconlib is unaffected.
+set(_gemmi "${CHACONLIB_THIRD_PARTY}/gemmi")
+find_package(ZLIB QUIET)
+set(_gemmi_zlib)
+if(NOT ZLIB_FOUND)
+  include(CheckLanguage)
+  check_language(C)
+  if(CMAKE_C_COMPILER)
+    enable_language(C)
+    set(_gemmi_zlib adler32 crc32 gzlib gzread inflate inftrees inffast zutil)
+    list(TRANSFORM _gemmi_zlib PREPEND "${_gemmi}/third_party/zlib/")
+    list(TRANSFORM _gemmi_zlib APPEND ".c")
+  endif()
+endif()
+
+if(ZLIB_FOUND OR _gemmi_zlib)
+  set(_gemmi_src
+    ace_cc ace_graph acedrg_tables align assembly calculate ccp4 crd ddl eig3
+    flat fprime gz intensit json mmcif mmread_gz monlib mtz mtz2cif pdb polyheur
+    read_cif resinfo riding_h select sprintf dssp symmetry to_json to_mmcif
+    to_pdb topo xds_ascii)
+  list(TRANSFORM _gemmi_src PREPEND "${_gemmi}/src/")
+  list(TRANSFORM _gemmi_src APPEND ".cpp")
+  add_library(chacon_gemmi STATIC EXCLUDE_FROM_ALL ${_gemmi_src} ${_gemmi_zlib})
+  add_library(chacon::gemmi ALIAS chacon_gemmi)
+  target_include_directories(chacon_gemmi SYSTEM PUBLIC "${_gemmi}/include")
+  target_include_directories(chacon_gemmi PRIVATE "${_gemmi}/third_party")
+  target_compile_features(chacon_gemmi PUBLIC cxx_std_14)
+  target_compile_definitions(chacon_gemmi PRIVATE GEMMI_BUILD)
+  set_property(TARGET chacon_gemmi PROPERTY POSITION_INDEPENDENT_CODE ON)
+  if(ZLIB_FOUND)
+    target_link_libraries(chacon_gemmi PRIVATE ZLIB::ZLIB)
+  else()
+    # The same definitions upstream uses for its bundled zlib (reading only).
+    target_compile_definitions(chacon_gemmi PRIVATE NO_GZCOMPRESS=1 DYNAMIC_CRC_TABLE=1)
+    if(UNIX)
+      target_compile_definitions(chacon_gemmi PRIVATE Z_HAVE_UNISTD_H=1)
+    endif()
+    target_include_directories(chacon_gemmi PRIVATE "${_gemmi}/third_party/zlib")
+  endif()
+  if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    target_compile_options(chacon_gemmi PRIVATE -O2) # upstream defaults to Release
+  endif()
+else()
+  message(STATUS "chaconlib: no zlib and no C compiler, chacon::gemmi not defined")
 endif()

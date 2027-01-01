@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Compare the versions pinned in cmake/Dependencies.cmake with the newest stable
-release upstream. For a newer one, print the lines to write in that file.
+"""Compare the versions of third_party/ (pinned in tools/vendor.py) with the newest
+stable release upstream. For a newer one, print the vendor.py command that moves to it.
 
 Exits 1 when an update is available, 0 when everything is current, 2 when a version
 could not be checked. It changes nothing: after an update, run the golden tests.
@@ -12,12 +12,14 @@ import subprocess
 import sys
 import urllib.request
 
-DEPS = pathlib.Path(__file__).resolve().parent.parent / 'cmake' / 'Dependencies.cmake'
+sys.dont_write_bytecode = True  # no tools/__pycache__ in the tree
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from vendor import VENDORED  # noqa: E402
 
-# name: (git repository, pattern of a stable release tag, release tarball)
+# name: (git repository, pattern of a stable release tag); the tarball URL is in vendor.py
 UPSTREAM = {
-    'TCLAP': ('https://git.code.sf.net/p/tclap/code', r'v?(\d+\.\d+\.\d+)',
-              'https://downloads.sourceforge.net/project/tclap/tclap-{}.tar.gz'),
+    'tclap': ('https://git.code.sf.net/p/tclap/code', r'v?(\d+\.\d+\.\d+)'),
+    'gemmi': ('https://github.com/project-gemmi/gemmi.git', r'v(\d+\.\d+\.\d+)'),
 }
 
 
@@ -34,22 +36,22 @@ def latest(repo, pattern):
 
 def main():
     status = 0
-    pins = dict(re.findall(r'set\(CHACONLIB_(\w+)_VERSION (\S+)\)', DEPS.read_text()))
-    for name, pinned in pins.items():
+    for name, spec in VENDORED.items():
+        pinned = spec['version']
         try:
-            repo, pattern, url = UPSTREAM[name]
+            repo, pattern = UPSTREAM[name]
             new = latest(repo, pattern)
             if as_tuple(new) <= as_tuple(pinned):
                 print(f'{name} {pinned}: current')
                 continue
-            with urllib.request.urlopen(url.format(new), timeout=60) as r:
+            with urllib.request.urlopen(spec['url'].format(v=new), timeout=60) as r:
                 sha = hashlib.sha256(r.read()).hexdigest()
         except (KeyError, ValueError, OSError, subprocess.SubprocessError) as e:
             print(f'{name} {pinned}: not checked ({e!r})', file=sys.stderr)
             status = 2
             continue
         print(f'{name} {pinned}: {new} is available\n'
-              f'  set(CHACONLIB_{name}_VERSION {new})\n  set(CHACONLIB_{name}_SHA256 {sha})')
+              f'  python3 tools/vendor.py {name} {new} {sha}')
         status = status or 1
     return status
 

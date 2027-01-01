@@ -53,10 +53,24 @@ builds it, so it never came here.
 | `src/cmdl/` | the lab's long-standing TCLAP 1.0.5 fork, with the patch that `src/cli/CmdLine.h` now carries as a derived class | 2026-12-29 |
 | `src/tclap/` | a copy of the upstream TCLAP 1.2.5 release (it was 1.2.5, not the 1.4 the tree claimed) | 2026-12-29 |
 
-Both had come in with the libraries on 2026-12-21 as two components. They are replaced by one download declared in
-`cmake/Dependencies.cmake`: TCLAP 1.2.5, version and SHA256 pinned, fetched at configure time.
-`tools/check_updates.py` reports newer upstream releases and prints the two lines to change.
-Nothing else is vendored: FFTW3, LAPACK/BLAS, ARPACK, NLopt and Armadillo stay installed packages
+Both had come in with the libraries on 2026-12-21 as two components. They were replaced by one
+download declared in `cmake/Dependencies.cmake`: TCLAP 1.2.5, version and SHA256 pinned, fetched
+at configure time.
+
+### Third-party code vendored (2027-01-02)
+
+The download was replaced by copies in `third_party/`, so a build needs no network:
+
+| What | Used by | Contents |
+|---|---|---|
+| `third_party/tclap` | `chacon::cli` | TCLAP 1.2.5: `include/tclap` and the licence files of the release tarball, identical to the headers the download gave |
+| `third_party/gemmi` | `chacon::gemmi` (no consumer yet) | gemmi 0.7.5: `include/`, `src/`, the licence, and the three pieces of its `third_party/` the library uses (`sajson.h`, `stb_sprintf.h`, `zlib/`) |
+
+`tools/vendor.py` makes each directory from the release tarball after checking its SHA256, and
+holds the pinned versions; `tools/check_updates.py` reads them from there and prints the
+`vendor.py` command for a newer release. gemmi is there for mmCIF and gzip support in `libpdb`;
+the 2027-01-01 profile showed PDB reading and writing at 3% or less of every program's run, so it
+is not a speed change. FFTW3, LAPACK/BLAS, ARPACK, NLopt and Armadillo stay installed packages
 that the CMake of the repository which needs them finds.
 
 ### Dead sources removed (2026-12-30)
@@ -84,7 +98,9 @@ INTERFACE target and a set of `STATIC` libraries, every one of them `EXCLUDE_FRO
 consumer compiles only what it links:
 
 - `chacon::cli` (`chacon_cli`, INTERFACE): header only. Adds `src/cli/CmdLine.h` over the
-  downloaded TCLAP headers.
+  TCLAP headers in `third_party/tclap`.
+- `chacon::gemmi` (`chacon_gemmi`, static): upstream's `gemmi_cpp` built from
+  `third_party/gemmi`, with the system zlib or gemmi's bundled copy. Its interface asks for C++14.
 - `chacon::<name>` for each component, made by the `chacon_default()` helper out of
   `${CHACONLIB_SRC}/<component>` with `CHACONLIB_DEFAULT_OPTIONS` (default `-O2`).
 - `chacon::pdb_volume`: `libpdb` a second time with `-DVOLUME_INCLUDED`, because the family has
@@ -126,6 +142,7 @@ Only what this repository's own history shows.
 | Duplicated constant | 2026-12-29 | `fill_bfs_table` takes `BFS_VL` instead of defining its own copy of `0.02` |
 | One command-line parser | 2026-12-29 | `cmdl/` and `tclap/` deleted, TCLAP 1.2.5 downloaded, `chacon::CmdLine` keeps the usage format, `-v` and the fixed program name |
 | Fewer allocations in `hessianMFAx` | 2027-01-02 | `libnma`: each 6x6 `Uab` element is one block from a pool instead of 7 `malloc` calls, and a deleted column's blocks are reused. On imode with 1N18 the ~73M `malloc`/`free` calls it made (27% of the callgrind instructions) are gone, and the run is 8% faster (12% on 1oel); IMOD and IMODFIT goldens byte-identical |
+| Third-party code vendored | 2027-01-02 | TCLAP and gemmi in `third_party/`, see above; TCLAP headers unchanged |
 | Dead sources deleted | 2026-12-30 | see the table above |
 | Accessor added | 2026-12-28 | `libfrm`: `vlDCoef::data()` returns the coefficient buffer, which `frodrug` needs to upload it. Additive |
 | Compile fix, same behaviour | 2026-12-21 | `libkorp`: `icont <= 0` on a pointer became `icont == NULL`, the same test, so the file compiles with GCC 11 and later |

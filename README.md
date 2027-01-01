@@ -24,11 +24,11 @@ nothing is installed and no program is produced. `chaconlib_check` compiles ever
 the default flags, and leaves out with a notice the ones whose third-party headers are missing, so
 read its configure output for which components it actually built.
 
-TCLAP, the command-line parser `chacon::cli` is built on, is downloaded at configure time, so the
-first `cmake -S . -B build` needs network. See "Other flavors" for the offline form.
+The third-party libraries chaconlib uses (TCLAP and gemmi) are in `third_party/`, so building this
+tree needs no network.
 
 Programs do not build chaconlib on their own: they fetch it inside their own configure. That
-download needs network the first time in the consumer too, and an existing checkout replaces it
+download needs network the first time, and an existing checkout replaces it
 with `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=<path>`.
 
 ## Requirements
@@ -36,8 +36,9 @@ with `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=<path>`.
 | Dependency | Needed for | Notes |
 |---|---|---|
 | CMake 3.16 or later | the whole tree | `cmake_minimum_required(VERSION 3.16)` |
-| A C++ compiler | the whole tree | `project(chaconlib LANGUAGES CXX)`; the tree holds no `.c` files |
-| TCLAP 1.2.5 | `chacon::cli`, and every program that links it | header only, downloaded by `cmake/Dependencies.cmake` with the version and the SHA256 of the release tarball pinned |
+| A C++ compiler | the whole tree | `project(chaconlib LANGUAGES CXX)` |
+| TCLAP 1.2.5 | `chacon::cli`, and every program that links it | header only, in `third_party/tclap` |
+| gemmi 0.7.5 | `chacon::gemmi` (PDB, mmCIF and gzip reading and writing) | in `third_party/gemmi`, built from source. Its interface asks for C++14. gzip needs zlib: the system one when CMake finds it, otherwise the copy in `third_party/gemmi/third_party/zlib`, which needs a C compiler (enabled only in that case). With neither, `chacon::gemmi` is not defined |
 | FFTW3 single precision (`fftw3.h`, `libfftw3f`) | `chacon::volume`, and `chacon::pdb_volume`, `frm`, `nmafit`, `ga`, `adp`, `protprot` and `frodock`, which link it | found by `find_path`/`find_library`; when either is missing those components are dropped from `chaconlib_check` with a notice |
 | Armadillo 7.960 to 9.x | `chacon::korp` | found by `find_path`; dropped from `chaconlib_check` when missing. `korp_gmm.cpp` needs `gmm_full` (added in 7.960) and the `sort_index(X, 0/1)` form removed in 10. Built and checked with 9.900.5 |
 | LAPACK/BLAS, ARPACK, NLopt | not needed to build this tree | `libnma` declares the ARPACK entry points by hand in `libnma/include/nma.h` and `libadp` only names NLopt in a comment, so neither header is required here. The consumer that links `chacon::nma` or `chacon::adp` finds and links them |
@@ -47,7 +48,6 @@ with `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=<path>`.
 | Option | Default | Effect |
 |---|---|---|
 | `CHACONLIB_DEFAULT_OPTIONS` | `-O2` | compile options of the default `chacon::<component>` targets |
-| `FETCHCONTENT_SOURCE_DIR_TCLAP` | unset | path to an unpacked TCLAP, used instead of the download |
 
 There is no `CHACONLIB_INTEL`, no `CHACONLIB_USE_ENV_FLAGS` and no `CHACONLIB_BIN_DIR`. chaconlib
 owns no program and no flags of its own to protect: every existing consumer compiles the
@@ -56,12 +56,6 @@ the Intel flavor with `-fp-model=precise`, the compiler identity check after `pr
 redirectable output directory) live in that consumer's `CMakeLists.txt`.
 
 ## Other flavors
-
-Offline, or against a TCLAP copy you already have:
-
-```bash
-cmake -S . -B build -DFETCHCONTENT_SOURCE_DIR_TCLAP=/path/to/tclap-1.2.5
-```
 
 FFTW3 and Armadillo outside the default prefixes:
 
@@ -102,8 +96,9 @@ hashes, IMODFIT 10, NMA 4, rcd 406, ADP_EM 522, Korp 12, korpm 26, clust 6.
 
 | Directory | Default target | What it is | Used by |
 |---|---|---|---|
-| `src/cli` | `chacon::cli` | command line: `chacon::CmdLine` on top of TCLAP, which is downloaded (header only) | all |
+| `src/cli` | `chacon::cli` | command line: `chacon::CmdLine` on top of TCLAP (`third_party/tclap`, header only) | all |
 | `src/libtools` | `chacon::tools` | I/O, memory helpers, timers, Mersenne Twister | all |
+| `third_party/gemmi` | `chacon::gemmi` | gemmi 0.7.5: PDB, mmCIF and gzip reading and writing (upstream's `gemmi_cpp`) | none yet |
 | `src/libpdb` | `chacon::pdb`, `chacon::pdb_volume` | PDB parser and macromolecule model | all |
 | `src/libvolume` | `chacon::volume` | density maps (needs FFTW3F) | FRODOCK, IMOD, IMODFIT, rcd, ADP_EM |
 | `src/libenergy` | `chacon::energy` | KORP and other energy models | korpm, rcd, IMOD |
@@ -184,26 +179,28 @@ See `cmake/ChaconLib.cmake`.
 
 ## Third-party code
 
-Third-party libraries are not copied into the repositories. How each one arrives:
+How each third-party library arrives:
 
 | Library | How | Where the version is fixed |
 |---|---|---|
-| TCLAP | downloaded at configure time, version and SHA256 pinned | `cmake/Dependencies.cmake` |
+| TCLAP 1.2.5, gemmi 0.7.5 | copied into `third_party/<name>/`: an exact subset of the upstream release tarball | `tools/vendor.py` (version and SHA256 of the tarball) |
 | FFTW3, LAPACK/BLAS, ARPACK, NLopt, Armadillo | installed package (`apt`, conda-forge, MKL), found by CMake | the environment you build in |
 
-A small header-only or source library goes in `Dependencies.cmake`; a compiled one with system
-packages stays a package. To update a downloaded one:
+`cmake/Dependencies.cmake` turns the copies into targets. Do not edit files under `third_party/`
+by hand: `tools/vendor.py` re-creates each directory from the tarball, so a local change would be
+lost at the next update. To update one:
 
 ```bash
-python3 tools/check_updates.py     # newer stable release? prints the two lines to change
+python3 tools/check_updates.py                  # newer stable release? prints the command to run
+python3 tools/vendor.py <name> <version> <sha256>
 ```
 
-Change those two lines, run the golden tests of the programs, then move the chaconlib pin of each
-program repository. A wrong or altered download stops the configuration with a hash error.
+Then write the new version and hash in `VENDORED` in `tools/vendor.py` (the script prints them),
+run the golden tests of the programs, and move the chaconlib pin of each program repository. A
+tarball whose SHA256 does not match stops `vendor.py` before anything is replaced.
 
-No network on the machine that builds: unpack the tarball there and add
-`-DFETCHCONTENT_SOURCE_DIR_TCLAP=/path/to/tclap-<version>` (and
-`-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=...`).
+Programs fetch chaconlib itself at configure time; with no network on the machine that builds,
+point them at a checkout with `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=...`.
 
 These stay in the tree because no maintained package gives the same code, and replacing them
 could change results: RASP (`librasp`, `librasp2`), the spherical-harmonics code in `libfrm`,
