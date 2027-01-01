@@ -15,10 +15,10 @@ runs come out unchanged.
 
 | | |
 |---|---|
-| Original state | `52063d8` (2026-12-18), the first commit: `SHARED_CODE_SURVEY.md`, its HTML form and `tools/drift_report.py`. No library code. There is no upstream import and no pre-refactor commit: the repository is new. |
+| Original state | the first commit (2026-12-18): `SHARED_CODE_SURVEY.md`, its HTML form and `tools/drift_report.py`. No library code. There is no upstream import and no pre-refactor commit: the repository is new. |
 | Build before | none. The code this repository now holds was compiled inside each consumer's own build, from the Eclipse-generated makefiles those repositories used until CMake replaced them on 2026-12-04. |
-| Version now | `main`. On 2027-01-01 the history was squashed into one commit, `b50a8ba`. Its code is that of `0a887a0`; the commits after `0a887a0` changed only documentation and removed the dangling `includes/libgausscorr` link. The commit hashes cited elsewhere in this file predate the squash and no longer resolve. |
-| chaconlib pin | this repository is the pin. Every consumer pins `b50a8ba`; it is the value of `*_CHACONLIB_TAG` in IMOD, IMODFIT, NMA, FRODOCK, FRODOCK_tools, Korp, korpm, rcd, clust and ADP_EM, re-pinned from `0a887a0` when their histories were squashed on 2027-01-01. |
+| Version now | `main`. On 2027-01-01 the history was squashed into one commit, `b50a8ba`, so the commits this record describes are no longer in git; they are identified below by date and content. The code of `b50a8ba` is that of the last fix of 2026-12-30 (the revert of the HIS atom table change); the commits after it changed only documentation and removed the dangling `includes/libgausscorr` link. |
+| chaconlib pin | this repository is the pin. Every consumer pins `b50a8ba`; it is the value of `*_CHACONLIB_TAG` in IMOD, IMODFIT, NMA, FRODOCK, FRODOCK_tools, Korp, korpm, rcd, clust and ADP_EM, re-pinned to it from the last pre-squash commit with the same code when their histories were squashed on 2027-01-01. |
 
 ## What moved in
 
@@ -28,38 +28,38 @@ appear below only as decisions recorded here.
 
 ### Libraries and program sources
 
-| What | From | When | Commit |
-|---|---|---|---|
-| `src/libtools`, `src/libpdb`, `src/libvolume`, `src/libenergy`, `src/libgausscorr`, `src/libnma`, `src/libnmafit`, `src/libfrm`, `src/libfrodock`, `src/libfrodockcluster`, `src/libprotprot`, `src/libsas`, `src/libbessel`, `src/libga`, `src/librasp`, `src/librasp2` | the copies the four active consumers each carried (FRODOCK, IMODFIT, korpm, rcd). Single-consumer libraries were taken as they were; where copies had drifted, the chaconlib file is the union of the memory fixes, one written verdict per file in `DIVERGENCES.md`. | 2026-12-21 | `6af9e6c` |
-| `src/libkorp` | the frozen `sbg/src/korp`, without `korp.cpp` and `korp_fram.h`, which form the `korp` program and went to Korp | 2026-12-21 | `6af9e6c` |
-| `apps/pdb/pdb.cpp` | korpm's copy, byte-identical to Korp's; Korp had reached it through korpm, so neither repository now depends on the other | 2026-12-22 | `7cc13f6` |
-| `src/libtools/include/real_timer.h` | korpm's `time.h`, byte-identical | 2026-12-22 | `7cc13f6` |
-| `apps/nmafit/nmafit.cpp` | IMOD, unchanged. IMOD compiles it as `imorph`, IMODFIT as `imodfit` with `-DFITTING` | 2026-12-22 | `d7ea7dd` |
-| `apps/rmsd/rmsd.cpp` | IMOD, unchanged; korpm's copy was already the same file | 2026-12-22 | `d7ea7dd` |
-| `src/libadp` | ADP_EM: `adpem`'s `opt.h` joined with the scoring functions of `adpem_opt`. `adpem_opt`'s per-evaluation rotation leak became a local variable | 2026-12-23 | `714447c` |
-| `src/libtools/include/split.h` | four identical copies (`adpem_opt`, `voltool`, `frodockcheck`, `frodockonstraints`) | 2026-12-23 | `714447c` |
-| `src/libtools/include/indicator.h` | `adpem`'s copy, identical to the two in `libkorp` | 2026-12-23 | `714447c` |
-| `apps/pdb2vol/pdb2vol.cpp` | FRODOCK and IMODFIT, which kept byte-identical copies | 2026-12-23 | `714447c` |
-| `apps/voltool/voltool.cpp` | IMODFIT, source unchanged; IMODFIT and ADP_EM both build it | 2026-12-28 | `d05f7e2` |
+| What | From | When |
+|---|---|---|
+| `src/libtools`, `src/libpdb`, `src/libvolume`, `src/libenergy`, `src/libgausscorr`, `src/libnma`, `src/libnmafit`, `src/libfrm`, `src/libfrodock`, `src/libfrodockcluster`, `src/libprotprot`, `src/libsas`, `src/libbessel`, `src/libga`, `src/librasp`, `src/librasp2` | the copies the four active consumers each carried (FRODOCK, IMODFIT, korpm, rcd). Single-consumer libraries were taken as they were; where copies had drifted, the chaconlib file is the union of the memory fixes, one written verdict per file in `DIVERGENCES.md`. | 2026-12-21 |
+| `src/libkorp` | the frozen `sbg/src/korp`, without `korp.cpp` and `korp_fram.h`, which form the `korp` program and went to Korp | 2026-12-21 |
+| `apps/pdb/pdb.cpp` | korpm's copy, byte-identical to Korp's; Korp had reached it through korpm, so neither repository now depends on the other | 2026-12-22 |
+| `src/libtools/include/real_timer.h` | korpm's `time.h`, byte-identical | 2026-12-22 |
+| `apps/nmafit/nmafit.cpp` | IMOD, unchanged. IMOD compiles it as `imorph`, IMODFIT as `imodfit` with `-DFITTING` | 2026-12-22 |
+| `apps/rmsd/rmsd.cpp` | IMOD, unchanged; korpm's copy was already the same file | 2026-12-22 |
+| `src/libadp` | ADP_EM: `adpem`'s `opt.h` joined with the scoring functions of `adpem_opt`. `adpem_opt`'s per-evaluation rotation leak became a local variable | 2026-12-23 |
+| `src/libtools/include/split.h` | four identical copies (`adpem_opt`, `voltool`, `frodockcheck`, `frodockonstraints`) | 2026-12-23 |
+| `src/libtools/include/indicator.h` | `adpem`'s copy, identical to the two in `libkorp` | 2026-12-23 |
+| `apps/pdb2vol/pdb2vol.cpp` | FRODOCK and IMODFIT, which kept byte-identical copies | 2026-12-23 |
+| `apps/voltool/voltool.cpp` | IMODFIT, source unchanged; IMODFIT and ADP_EM both build it | 2026-12-28 |
 
 FRODOCK keeps its own `pdb.cpp` and `rmsd.cpp`: different versions, so they stayed there.
-`pcatool` went from IMOD to NMA (2026-12-28, recorded in `REPO_DESIGN.md` by `4ffeb7a`); only NMA
+`pcatool` went from IMOD to NMA (2026-12-28, recorded in `REPO_DESIGN.md` the same day); only NMA
 builds it, so it never came here.
 
 ### Third-party code deleted
 
-| What | What it was | When | Commit |
-|---|---|---|---|
-| `src/cmdl/` | the lab's long-standing TCLAP 1.0.5 fork, with the patch that `src/cli/CmdLine.h` now carries as a derived class | 2026-12-29 | `3a40709` |
-| `src/tclap/` | a copy of the upstream TCLAP 1.2.5 release (it was 1.2.5, not the 1.4 the tree claimed) | 2026-12-29 | `3a40709` |
+| What | What it was | When |
+|---|---|---|
+| `src/cmdl/` | the lab's long-standing TCLAP 1.0.5 fork, with the patch that `src/cli/CmdLine.h` now carries as a derived class | 2026-12-29 |
+| `src/tclap/` | a copy of the upstream TCLAP 1.2.5 release (it was 1.2.5, not the 1.4 the tree claimed) | 2026-12-29 |
 
-Both had come in with `6af9e6c` as two components. They are replaced by one download declared in
+Both had come in with the libraries on 2026-12-21 as two components. They are replaced by one download declared in
 `cmake/Dependencies.cmake`: TCLAP 1.2.5, version and SHA256 pinned, fetched at configure time.
 `tools/check_updates.py` reports newer upstream releases and prints the two lines to change.
 Nothing else is vendored: FFTW3, LAPACK/BLAS, ARPACK, NLopt and Armadillo stay installed packages
 that the CMake of the repository which needs them finds.
 
-### Dead sources removed (`173e00d`, 2026-12-30)
+### Dead sources removed (2026-12-30)
 
 Sources and headers that no program linked or included, 4106 lines:
 
@@ -115,19 +115,19 @@ itself only ever applies `CHACONLIB_DEFAULT_OPTIONS`.
 
 Only what this repository's own history shows.
 
-| Kind | Commits | What |
+| Kind | Date | What |
 |---|---|---|
-| Wording renamed | `b027b53`, `ded2388` (2026-12-28) | obscene and rude wording in identifiers, comments, debug file names and one help string. The renamed identifiers are new names; the code is otherwise unchanged |
-| Commented-out code removed | `8dcb916` | every file token-identical once comments are stripped |
-| Unused variables removed | `97218f8` | declarations and dead assignments gcc reports |
-| Type-only twins templated | `ec0dfa1` | 13 pairs that differed only in an element type (and one message) became one forced-inline template each; public signatures unchanged |
-| Long functions split | `a4b9984` | `libga`: `pose()`, `standic()`, `randomizeIC()`, `quatrotate_cg()`, `clash_cg()`, `clash_cg_ibond()` into named helpers; `standic()` uses per-residue tables of the same constants |
-| Long functions split | `49c48ee`, `fa99ecc`, `866bb79`, `055df69` | `libpdb`: `select_Box(Tcoor, float)` delegates to `select_Box(float*, float*)`; `getPtrAtomPropertyBFS` gives up `fill_bfs_table` and `protein_atom_factor`; `seg_props` gives up `count_mobile_dof()` and loses debug prints behind a constant-false flag; `apps/nmafit`: `main()` gives up `computeFinalCaRmsd()` and `reportFinalScore()` |
-| Duplicated constant | `e0d624d` | `fill_bfs_table` takes `BFS_VL` instead of defining its own copy of `0.02` |
-| One command-line parser | `3a40709` | `cmdl/` and `tclap/` deleted, TCLAP 1.2.5 downloaded, `chacon::CmdLine` keeps the usage format, `-v` and the fixed program name |
-| Dead sources deleted | `173e00d` | see the table above |
-| Accessor added | `70f1483` | `libfrm`: `vlDCoef::data()` returns the coefficient buffer, which `frodrug` needs to upload it. Additive |
-| Compile fix, same behaviour | `1c469f8` | `libkorp`: `icont <= 0` on a pointer became `icont == NULL`, the same test, so the file compiles with GCC 11 and later |
+| Wording renamed | 2026-12-28 (two commits) | obscene and rude wording in identifiers, comments, debug file names and one help string. The renamed identifiers are new names; the code is otherwise unchanged |
+| Commented-out code removed | 2026-12-29 | every file token-identical once comments are stripped |
+| Unused variables removed | 2026-12-29 | declarations and dead assignments gcc reports |
+| Type-only twins templated | 2026-12-29 | 13 pairs that differed only in an element type (and one message) became one forced-inline template each; public signatures unchanged |
+| Long functions split | 2026-12-29 | `libga`: `pose()`, `standic()`, `randomizeIC()`, `quatrotate_cg()`, `clash_cg()`, `clash_cg_ibond()` into named helpers; `standic()` uses per-residue tables of the same constants |
+| Long functions split | 2026-12-29 (four commits) | `libpdb`: `select_Box(Tcoor, float)` delegates to `select_Box(float*, float*)`; `getPtrAtomPropertyBFS` gives up `fill_bfs_table` and `protein_atom_factor`; `seg_props` gives up `count_mobile_dof()` and loses debug prints behind a constant-false flag; `apps/nmafit`: `main()` gives up `computeFinalCaRmsd()` and `reportFinalScore()` |
+| Duplicated constant | 2026-12-29 | `fill_bfs_table` takes `BFS_VL` instead of defining its own copy of `0.02` |
+| One command-line parser | 2026-12-29 | `cmdl/` and `tclap/` deleted, TCLAP 1.2.5 downloaded, `chacon::CmdLine` keeps the usage format, `-v` and the fixed program name |
+| Dead sources deleted | 2026-12-30 | see the table above |
+| Accessor added | 2026-12-28 | `libfrm`: `vlDCoef::data()` returns the coefficient buffer, which `frodrug` needs to upload it. Additive |
+| Compile fix, same behaviour | 2026-12-21 | `libkorp`: `icont <= 0` on a pointer became `icont == NULL`, the same test, so the file compiles with GCC 11 and later |
 
 ## Behaviour changes
 
@@ -135,34 +135,34 @@ These are the fixes of crashes, hangs and uninitialised memory that the owner ac
 2026-12-23 on. chaconlib keeps no golden of its own: the new reference for each one is the
 consumer's golden run, and where a fix changed an output the consumer regenerated it.
 
-| Commit | Change | Effect on output |
+| Date | Change | Effect on output |
 |---|---|---|
-| `f9665b5` | `libpdb`: `all_dihedrals()` zeroed only the chi angles each residue has in a `malloc`'ed table | `pdb --dihedral` printed heap garbage in the columns it did not fill. Defined angles unchanged |
-| `6b16e4a` | `libnma`: `mb1` accumulated without being zeroed in `dydqMFAx` and `vwMFAx` | g++ started from zero by chance, icpx did not, so the Intel `imode --save_cart` wrote wrong Cartesian modes. gcc and icpx now agree to 1e-12 |
-| `c959fc8` | `libnma`: `cg_3BBR2` now stops on residues too short for the model | `imove`/`imc -m 1` crashed, `imode -m 1` wrote NaN with exit 0. Complete residues unchanged |
-| `88f39dd` | `libpdb`: names truncated to the 20-character id, `FILE_NAME` 300 to 4352; `libnma`: new `check_ncac`, called by `nmafit` with `-m 0` | long paths corrupted the heap; a ligand with atoms named N, CA or C made `cg_CA` add an empty protein that `writeMPDB` crashed on |
-| `77ac0c1` | `libenergy`: `allmaps` sized by `NAAS` in `gen_allrama` | the cis-Pro slot was written past the end of a 20-entry array |
-| `d678192`, `db59f4f` | `libpdb`: name ids truncated to `Tname`; the extension copy in `readPDB` bounded | stack and heap overflows on long names and on extensions of 10 characters or more |
-| `2603514` | `libpdb`: debug print in `pdbmatrices` removed | it read `resi` before it was assigned. Output unchanged |
-| `89ad0c5` | `apps/nmafit`: the pair list is built before the Hinsen contacts loop (case 2) | the loop ran over an uninitialised count on a 1-element allocation |
-| `0c26074` | `libpdb`: `ppimatrices` takes an optional `natoms_out` | additive; existing callers unchanged |
-| `627b12d` | `libsas`: `index_start` allocated with `ns+1` entries | `preSAS` wrote `index_start[ns]` past a `malloc(sizeof(int)*ns+1)` |
-| `c7ebb32` | `apps/` tools and `libkorp` take paths of any length; `libpdb`/`libvolume` extension copies bounded; `voltool` reads the output extension after the last dot, not the first | paths longer than the 50 to 500 character buffers overflowed them |
-| `498500a` | `libga`: interior Ile and Val use the Ile/Val valence angles instead of the generic CNA/NAC ones | changes the numerical output of the loop builders. rcd's golden was regenerated for it |
-| `1dea626` | `libnma`: `hessianMCAxHD_par` fixed (box limits clamped, `isipas` reset per box, the right column loaded into `Uij[0]`, the last computed row saved, workers joined, at least one thread) | `imode --hessian 22` segfaulted, then hung and disagreed with the serial Hessian. It now matches `--hessian 2` |
-| `57702dd` | `libvolume`: `crop()` stops with an error when no voxel is above the threshold | the corners kept their start values, dimensions went negative and clearing the volume crashed. Non-empty selections unchanged |
-| `79eb2c7` | the review of the tools and file formats: `pdbtool`/`pdb2vol`/`voltool` took file names from fixed positions, so an option before them could overwrite the input; `rmsd` `-b` selected different atoms in the two structures of a Multi-PDB, `--chain` did nothing, `-r -a` printed the wrong mobile residue; `pdbtool --ms` lost its decimals and `--nma` erased the wrong segments; `pdb2vol` now reports a file it could not write; `imorph` deletes the hetero-atoms of the target. Maps larger than 2 GiB, zero start indices in CCP4, per-axis voxel sizes (CCP4, MRC, BRIX), start indices of MRC maps off the grid, long names and `uint32` data in MAT; PQR, SDF and names without extension in `libpdb`; secondary structure files read one residue late. Allocations one element short in `rama` and `sas`, the hydrogens of HIP written over HIS in `ResIni`, a long path in `swapSPmatrix`. FRODOCK clustering always sorted by correlation unless told the data were sorted | the widest single change of the period. MRC maps off the grid change their start indices. Each consumer regenerated the cases its own golden covers |
-| `a972799` | `libnma`: `--hessian 22 --just_matrices` wrote through an unassigned `hess_matrix` from the threads | segfault. Output now identical to `--hessian 2 --just_matrices` |
-| `78249f3` | `libnma`: ARPACK `ncv` clamped to `N`, `exit(1)` on a negative `dsaupd` info | for `N < 100` `dsdrv1_AP_BP_W_mon` and `dsdrv1_A_B_W_mon` (`diag --eigensolver 3` and `4`) ran `dseupd` on garbage, printed inf eigenvalues and exited 0 |
-| `9787fbd`, `a152fa3` | `libpdb`: `writeCharge`, `writeVDW` and `writeELE` delete their volume with `delete`, not `free` | alloc-dealloc mismatch (ASan, `frodockgrid -m 2`). The map written is unchanged; `writeVDW` and `writeELE` have no caller and were only compile-checked |
-| `3974fc5` | `libnma`: `vwMCA3x` gives body 1 the same atom boundary as `dydqMCA3x` | under `di2cartVW` the NH atom (PHI) and the NH,CA atoms (PSI) landed in body 2, so the V/W Cartesian modes of the N,CA,C model differed from the K-matrix path |
+| 2026-12-23 | `libpdb`: `all_dihedrals()` zeroed only the chi angles each residue has in a `malloc`'ed table | `pdb --dihedral` printed heap garbage in the columns it did not fill. Defined angles unchanged |
+| 2026-12-30 | `libnma`: `mb1` accumulated without being zeroed in `dydqMFAx` and `vwMFAx` | g++ started from zero by chance, icpx did not, so the Intel `imode --save_cart` wrote wrong Cartesian modes. gcc and icpx now agree to 1e-12 |
+| 2026-12-30 | `libnma`: `cg_3BBR2` now stops on residues too short for the model | `imove`/`imc -m 1` crashed, `imode -m 1` wrote NaN with exit 0. Complete residues unchanged |
+| 2026-12-30 | `libpdb`: names truncated to the 20-character id, `FILE_NAME` 300 to 4352; `libnma`: new `check_ncac`, called by `nmafit` with `-m 0` | long paths corrupted the heap; a ligand with atoms named N, CA or C made `cg_CA` add an empty protein that `writeMPDB` crashed on |
+| 2026-12-30 | `libenergy`: `allmaps` sized by `NAAS` in `gen_allrama` | the cis-Pro slot was written past the end of a 20-entry array |
+| 2026-12-30 (two commits) | `libpdb`: name ids truncated to `Tname`; the extension copy in `readPDB` bounded | stack and heap overflows on long names and on extensions of 10 characters or more |
+| 2026-12-30 | `libpdb`: debug print in `pdbmatrices` removed | it read `resi` before it was assigned. Output unchanged |
+| 2026-12-30 | `apps/nmafit`: the pair list is built before the Hinsen contacts loop (case 2) | the loop ran over an uninitialised count on a 1-element allocation |
+| 2026-12-30 | `libpdb`: `ppimatrices` takes an optional `natoms_out` | additive; existing callers unchanged |
+| 2026-12-30 | `libsas`: `index_start` allocated with `ns+1` entries | `preSAS` wrote `index_start[ns]` past a `malloc(sizeof(int)*ns+1)` |
+| 2026-12-30 | `apps/` tools and `libkorp` take paths of any length; `libpdb`/`libvolume` extension copies bounded; `voltool` reads the output extension after the last dot, not the first | paths longer than the 50 to 500 character buffers overflowed them |
+| 2026-12-30 | `libga`: interior Ile and Val use the Ile/Val valence angles instead of the generic CNA/NAC ones | changes the numerical output of the loop builders. rcd's golden was regenerated for it |
+| 2026-12-30 | `libnma`: `hessianMCAxHD_par` fixed (box limits clamped, `isipas` reset per box, the right column loaded into `Uij[0]`, the last computed row saved, workers joined, at least one thread) | `imode --hessian 22` segfaulted, then hung and disagreed with the serial Hessian. It now matches `--hessian 2` |
+| 2026-12-30 | `libvolume`: `crop()` stops with an error when no voxel is above the threshold | the corners kept their start values, dimensions went negative and clearing the volume crashed. Non-empty selections unchanged |
+| 2026-12-30 | the review of the tools and file formats: `pdbtool`/`pdb2vol`/`voltool` took file names from fixed positions, so an option before them could overwrite the input; `rmsd` `-b` selected different atoms in the two structures of a Multi-PDB, `--chain` did nothing, `-r -a` printed the wrong mobile residue; `pdbtool --ms` lost its decimals and `--nma` erased the wrong segments; `pdb2vol` now reports a file it could not write; `imorph` deletes the hetero-atoms of the target. Maps larger than 2 GiB, zero start indices in CCP4, per-axis voxel sizes (CCP4, MRC, BRIX), start indices of MRC maps off the grid, long names and `uint32` data in MAT; PQR, SDF and names without extension in `libpdb`; secondary structure files read one residue late. Allocations one element short in `rama` and `sas`, the hydrogens of HIP written over HIS in `ResIni`, a long path in `swapSPmatrix`. FRODOCK clustering always sorted by correlation unless told the data were sorted | the widest single change of the period. MRC maps off the grid change their start indices. Each consumer regenerated the cases its own golden covers |
+| 2026-12-30 | `libnma`: `--hessian 22 --just_matrices` wrote through an unassigned `hess_matrix` from the threads | segfault. Output now identical to `--hessian 2 --just_matrices` |
+| 2026-12-30 | `libnma`: ARPACK `ncv` clamped to `N`, `exit(1)` on a negative `dsaupd` info | for `N < 100` `dsdrv1_AP_BP_W_mon` and `dsdrv1_A_B_W_mon` (`diag --eigensolver 3` and `4`) ran `dseupd` on garbage, printed inf eigenvalues and exited 0 |
+| 2026-12-30 (two commits) | `libpdb`: `writeCharge`, `writeVDW` and `writeELE` delete their volume with `delete`, not `free` | alloc-dealloc mismatch (ASan, `frodockgrid -m 2`). The map written is unchanged; `writeVDW` and `writeELE` have no caller and were only compile-checked |
+| 2026-12-30 | `libnma`: `vwMCA3x` gives body 1 the same atom boundary as `dydqMCA3x` | under `di2cartVW` the NH atom (PHI) and the NH,CA atoms (PSI) landed in body 2, so the V/W Cartesian modes of the N,CA,C model differed from the K-matrix path |
 
 Two fixes were merged and then reverted, both on 2026-12-30:
 
-| Revert | Reverted | Why |
-|---|---|---|
-| `4f85a1a` | `4673486` (seed the SAS rotation generator with a fixed value) | no bug was ever reproduced and the change altered behaviour. `frodockgrid -m 3` run at three different seconds gives byte-identical maps and `_ASA.pdb` files with the `time(0)` seed, so there was no nondeterminism to fix |
-| `0a887a0` | `25362ad` (allocate the HIS atom table with one slot more) | the overflow was real, but its cause was a typo fixed by `79eb2c7` (`AA[HIS].atom[20]` should have been `AA[HIP]`). With that corrected, `natoms+3` is enough and the extra slot and its comment are stale. Verified clean and map-identical under AddressSanitizer |
+| Reverted change | Why |
+|---|---|
+| seed the SAS rotation generator with a fixed value | no bug was ever reproduced and the change altered behaviour. `frodockgrid -m 3` run at three different seconds gives byte-identical maps and `_ASA.pdb` files with the `time(0)` seed, so there was no nondeterminism to fix |
+| allocate the HIS atom table with one slot more | the overflow was real, but its cause was a typo fixed by the review fixes (`AA[HIS].atom[20]` should have been `AA[HIP]`). With that corrected, `natoms+3` is enough and the extra slot and its comment are stale. Verified clean and map-identical under AddressSanitizer |
 
 ## Bugs left in place
 
@@ -171,7 +171,7 @@ the `ISSUES.md` of the consumer that owns that program, and `DIVERGENCES.md` nam
 whenever a library file carries a known defect. Two that a reader of this tree should know are
 deliberate. `libkorp/korp_io.cpp` tests `icont == NULL`, which is the test the original
 `icont <= 0` actually performed; the check it was meant to be, `*icont <= 0` for an empty or
-corrupt contacts file, is left unmade and recorded in Korp's `ISSUES.md` (`1c469f8`).
+corrupt contacts file, is left unmade and recorded in Korp's `ISSUES.md` (compile fix of 2026-12-21).
 `libvolume/fmod.cpp`'s `norm_threshold()` compares against `sum` where `sum0` was meant, and has
 no live caller in any repository (one commented-out call in IMODFIT's `voltool`), so the verdict
 in `DIVERGENCES.md` took IMODFIT's form without resolving it.
@@ -189,14 +189,14 @@ is proven by the consumers. Three things carry it.
    The pin table in `REPO_DESIGN.md` records the revalidation of 2026-12-28, each repository built
    through its real pin: IMOD 47, IMODFIT 10, NMA 4, rcd 406, ADP_EM 522, Korp 12, korpm 26,
    clust 6, FRODOCK 246. All of them were rerun on 2026-12-29 from clean clones built through
-   `3a40709` and match; in IMOD the two `imorph*/run.out` match once the width of the printed times
+   the parser change of that day and match; in IMOD the two `imorph*/run.out` match once the width of the printed times
    is normalised, since steps of 10 s or more widen that column.
 3. `tools/drift_report.py` is the gate that stops the tree drifting again: run from the directory
    that holds the repositories, it exits non-zero while any C/C++ file name has copies that differ.
 
 Not covered: a component no consumer links is only compile-checked, which is the state of
-`writeVDW` and `writeELE` (`a152fa3`), and the nucleotide and hetero branches of
-`getPtrAtomPropertyBFS` are not reached by any golden (`49c48ee`).
+`writeVDW` and `writeELE` (fixed 2026-12-30), and the nucleotide and hetero branches of
+`getPtrAtomPropertyBFS` are not reached by any golden (split 2026-12-29).
 
 ## Records elsewhere
 
@@ -210,7 +210,7 @@ Not covered: a component no consumer links is only compile-checked, which is the
 ## Fresh clone check (2026-12-30)
 
 Checked on a machine that had never held this code: a login node of the Ladon cluster,
-AlmaLinux 9.9, CMake 3.31.8, g++ 11.5.0. Cloned from the public remote at `0a887a0`, then the
+AlmaLinux 9.9, CMake 3.31.8, g++ 11.5.0. Cloned from the public remote after the last fix of 2026-12-30, then the
 quick start as this README writes it, and then the quick-start example with the binary that build
 produced. Configure was given `-DCMAKE_PREFIX_PATH=<prefix>` because the node ships no development
 packages for FFTW3, LAPACK/BLAS, ARPACK or NLopt; that prefix came from conda-forge, and running

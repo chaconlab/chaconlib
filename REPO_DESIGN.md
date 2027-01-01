@@ -110,8 +110,8 @@ consumer's copy is deleted in the same commit that starts linking the shared tar
 2. `chacon::cli`: one TCLAP. Acceptance: `--help` and parse-error transcripts byte-identical
    in every consumer.
 3. `chacon::tools` (libtools).
-4. `chacon::volume` (libvolume) and `chacon::gausscorr` (taken in 2026-12-21 and deleted in
-   `173e00d` on 2026-12-30: no program linked it).
+4. `chacon::volume` (libvolume) and `chacon::gausscorr` (taken in 2026-12-21 and deleted
+   on 2026-12-30: no program linked it).
 5. `chacon::energy` (libenergy); `korpe` into Korp.
 5b. Family libraries: `chacon::nma`/`nmafit`, the FRODOCK libraries, `chacon::ga`/`rasp*`.
 6. `chacon::pdb` (libpdb), file by file. Every divergence gets a written verdict and, if
@@ -157,44 +157,45 @@ what that repository went through to get here.
 |---|---|
 | `b50a8ba` | ADP_EM, clust, FRODOCK, FRODOCK_tools, IMOD, IMODFIT, Korp, korpm, NMA, rcd |
 
-`b50a8ba` is the single commit left by the history squash of 2027-01-01. Its code is that of
-`0a887a0`: the commits after `0a887a0` changed only documentation and removed the dangling
-`includes/libgausscorr` link. The hashes in the rest of this section predate the squash and no
-longer resolve.
+`b50a8ba` is the single commit left by the history squash of 2027-01-01, so the pins described
+below are no longer in git and are identified by content. The code of `b50a8ba` is that of the last
+pin before the squash; the commits after that pin changed only documentation and removed the
+dangling `includes/libgausscorr` link.
 
-The pins before it, newest last, all on 2026-12-30:
-`6b16e4a` initialises a mass in `dydqMFAx` and `vwMFAx`; only IMOD programs call them.
-`c959fc8` makes `cg_3BBR2` stop on residues too short for the C5 model; only IMOD, IMODFIT and NMA call it.
-`88f39dd` fixes a heap overflow in libpdb with long file paths and two crashes of the CA model (`cg_CA`).
-`c7ebb32` removes the path length limits of the tools in `apps/` and of libkorp, and an overflow with file extensions of 10 characters or more.
-`173e00d` removes sources and headers that no program links or includes, among them `libgausscorr`.
-`79eb2c7` fixes the errors found in the review of the tools and file formats; its commit lists them. MRC maps off the grid change their start indices.
-`a972799` fixes the `--hessian 22 --just_matrices` segfault, `1dea626` the threaded CA Hessian,
-`57702dd` makes `crop()` stop when no voxel is above the threshold, `78249f3` clamps ARPACK's `ncv`
-to N and stops on `dsaupd` errors, `9787fbd` and `a152fa3` free the volumes of `writeCharge`,
-`writeVDW` and `writeELE` with `delete`, `3974fc5` matches the `vwMCA3x` body boundary to
-`dydqMCA3x`, and `498500a` uses the Ile/Val valence angles for interior Ile and Val residues.
-`4f85a1a` and `0a887a0` revert two of these (the fixed SAS seed and the HIS atom table) after the
+The pins before it, oldest first, all on 2026-12-30:
+the first initialises a mass in `dydqMFAx` and `vwMFAx`; only IMOD programs call them.
+The next makes `cg_3BBR2` stop on residues too short for the C5 model; only IMOD, IMODFIT and NMA call it.
+The next fixes a heap overflow in libpdb with long file paths and two crashes of the CA model (`cg_CA`).
+The next removes the path length limits of the tools in `apps/` and of libkorp, and an overflow with file extensions of 10 characters or more.
+The next removes sources and headers that no program links or includes, among them `libgausscorr`.
+The next fixes the errors found in the review of the tools and file formats (listed in
+`docs/REFACTOR.md`); MRC maps off the grid change their start indices.
+The last pins fix the `--hessian 22 --just_matrices` segfault and the threaded CA Hessian, make
+`crop()` stop when no voxel is above the threshold, clamp ARPACK's `ncv` to N and stop on `dsaupd`
+errors, free the volumes of `writeCharge`, `writeVDW` and `writeELE` with `delete`, match the
+`vwMCA3x` body boundary to `dydqMCA3x`, and use the Ile/Val valence angles for interior Ile and Val
+residues. Two reverts close the series (the fixed SAS seed and the HIS atom table), after the
 regenerated references showed no nondeterminism to fix and the typo was already gone.
 
 Every golden was rerun on 2026-12-29 from clean clones built through the pin and matches; in IMOD
 the two `imorph*/run.out` match once the width of the printed times is normalised (steps of 10 s or
-more widen that column). The previous common pin was `ded2388` (2026-12-28).
+more widen that column). The previous common pin was the wording cleanup of 2026-12-28.
 
 On 2026-12-30 the nine public repositories were cloned fresh on a machine that had never held them
 (AlmaLinux 9.9, CMake 3.31.8, g++ 11.5) and built with the quick start of their README, and the
 quick-start example of each ran against the freshly built binary. The first check found the two
 programs of FRODOCK that linked `-static` failing without `glibc-static`; after the `libc.a`
-detection landed in FRODOCK (`ecfc6db`, 2026-12-31) the check was repeated and every public
+detection landed in FRODOCK (2026-12-31) the check was repeated and every public
 repository builds and runs its example on that node. The result per repository is in each
 repository's `docs/REFACTOR.md`.
 
 All consumers share one pin since the cleanup of obscene wording in names and comments (the
-identifiers renamed there are new names, the code is otherwise unchanged). Before that the pins
-were `1c469f8` (NMA, rcd, clust), `f9665b5` (FRODOCK, Korp, korpm), `d05f7e2` (ADP_EM, IMODFIT) and
-`d7ea7dd` (IMOD); each added to the one before it: `apps/`, `libadp`
-and small headers, and `libkorp`'s progress bar moved to `libtools`; `f9665b5` zeroes the chi
-columns of `pdb --dihedral` that were uninitialised; `d05f7e2` adds `apps/voltool`; `70f1483` adds
+identifiers renamed there are new names, the code is otherwise unchanged). Before that the consumers had four different pins: the `libkorp` compile fix of 2026-12-21
+(NMA, rcd, clust), the `all_dihedrals` fix of 2026-12-23 (FRODOCK, Korp, korpm), the `voltool` move
+of 2026-12-28 (ADP_EM, IMODFIT) and the `apps/` sources of 2026-12-22 (IMOD). Each added to the
+one before it: `apps/`, `libadp` and small headers, and `libkorp`'s progress bar moved to
+`libtools`; the `all_dihedrals` fix zeroes the chi columns of `pdb --dihedral` that were
+uninitialised; the `voltool` move adds `apps/voltool`; and a commit of 2026-12-28 adds
 `vlDCoef::data()` to libfrm.
 
 | Repo | Branch | Golden now | Verification |
@@ -202,8 +203,8 @@ columns of `pdb --dihedral` that were uninitialised; `d05f7e2` adds `apps/voltoo
 | chaconlib | `main` | - | `chaconlib_check` compiles every component (korp with Armadillo 9.900.5) |
 | rcd | `main` | 406, plus 72 with the KORP potential | `rasp`, `rang` optional (`RCD_BUILD_EXTRA_TOOLS`) |
 | korpm | `main` | 28 hashes, 13 cases | `korpe` and its data moved to Korp (2026-12-22); the maps are git-LFS objects |
-| FRODOCK | `main` (`cleanup` was force-pushed onto it 2026-12-31) | 246 compared of 301 recorded | `frodockgrid` and `frodockonstraints` link `-static` only when `libc.a` is present (`ecfc6db`); install `glibc-static` (RHEL-family) to keep the old static link |
-| IMOD | `main` (ilmode history merged) | 103 outputs (`imod` 19, `imodVW` 56, `imorphCA` 4, `imorphHA` 4, `ilmode` 20) | `inma`, `isearch` build |
+| FRODOCK | `main` (`cleanup` was force-pushed onto it 2026-12-31) | 246 compared of 301 recorded | `frodockgrid` and `frodockonstraints` link `-static` only when `libc.a` is present (since 2026-12-31); install `glibc-static` (RHEL-family) to keep the old static link |
+| IMOD | `main` (ilmode merged in) | 103 outputs (`imod` 19, `imodVW` 56, `imorphCA` 4, `imorphHA` 4, `ilmode` 20) | `inma`, `isearch` build |
 | IMODFIT | `main` | 10 hashes (imodfit from `apps/nmafit`) | `voltool` from `apps/voltool`, identical to the previous binary; `montool` builds |
 | NMA | `main` (private repo, remote since 2026-12-31) | 4 hashes (`nmacm`) | `nmatool`, `pcatool` (moved from IMOD 2026-12-28), `diag`, `nmadl`, `nmadl0` build |
 | Korp | `main` | 12 hashes (`korpe`, moved from korpm unchanged) | `korp` builds, matches an sbg-source build up to a pre-existing crash (ISSUES.md) |
@@ -220,5 +221,5 @@ Not done, by the doubt rule or pending:
   (all 7 functions are inside `nmadl.cpp`), and the 2020 `libfrodockcluster/frodockcluster.cpp`,
   an older ramp-clustering variant that FRODOCK's 2024 version supersedes.
 - FRODOCK's `pdb.cpp` and `rmsd.cpp` differ from chaconlib's `apps/`, so they stay in FRODOCK.
-- `IMORPH/` was deleted on 2026-12-22 (owner decision; its 29 commits are all in IMOD).
+- `IMORPH/` was deleted on 2026-12-22 (owner decision; its 29 commits were in IMOD's history until the squash of 2027-01-01).
   `ilmode/` (old standalone repo, integrated into IMOD) is kept, also by owner decision.

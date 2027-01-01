@@ -67,7 +67,7 @@ Two different parsers, kept as two components, each with one copy:
 `sbg/src/korp` without `korp.cpp` and `korp_fram.h`, which form the `korp` program.
 
 `libgausscorr` is on that list because it was taken in on 2026-12-21 as the verdicts above were
-written. No program linked it, and `173e00d` (2026-12-30) deleted it along with the
+written. No program linked it, and a commit of 2026-12-30 deleted it along with the
 `chacon::gausscorr` target.
 
 ## libkorp: one build fix, behaviour unchanged
