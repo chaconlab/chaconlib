@@ -125,6 +125,7 @@ Only what this repository's own history shows.
 | Long functions split | 2026-12-29 (four commits) | `libpdb`: `select_Box(Tcoor, float)` delegates to `select_Box(float*, float*)`; `getPtrAtomPropertyBFS` gives up `fill_bfs_table` and `protein_atom_factor`; `seg_props` gives up `count_mobile_dof()` and loses debug prints behind a constant-false flag; `apps/nmafit`: `main()` gives up `computeFinalCaRmsd()` and `reportFinalScore()` |
 | Duplicated constant | 2026-12-29 | `fill_bfs_table` takes `BFS_VL` instead of defining its own copy of `0.02` |
 | One command-line parser | 2026-12-29 | `cmdl/` and `tclap/` deleted, TCLAP 1.2.5 downloaded, `chacon::CmdLine` keeps the usage format, `-v` and the fixed program name |
+| Fewer allocations in `hessianMFAx` | 2027-01-02 | `libnma`: each 6x6 `Uab` element is one block from a pool instead of 7 `malloc` calls, and a deleted column's blocks are reused. On imode with 1N18 the ~73M `malloc`/`free` calls it made (27% of the callgrind instructions) are gone, and the run is 8% faster (12% on 1oel); IMOD and IMODFIT goldens byte-identical |
 | Dead sources deleted | 2026-12-30 | see the table above |
 | Accessor added | 2026-12-28 | `libfrm`: `vlDCoef::data()` returns the coefficient buffer, which `frodrug` needs to upload it. Additive |
 | Compile fix, same behaviour | 2026-12-21 | `libkorp`: `icont <= 0` on a pointer became `icont == NULL`, the same test, so the file compiles with GCC 11 and later |

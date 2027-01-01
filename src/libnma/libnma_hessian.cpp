@@ -28,8 +28,51 @@
 #include <libnma_hessian.h>
 #include <libnma_io.h>
 #include <unistd.h>
+#include <vector>
 
 #define DEVEL
+
+// Pool of the 6x6 Uab sub-matrices of hessianMFAx(). Each element is one block (6 row pointers
+// followed by 36 doubles) instead of 7 separate allocations, and the blocks of a deleted column
+// are reused for the next ones, so the number of malloc calls follows the elements alive at one
+// time, not the total. A block is zeroed every time it is handed out, as the old code zeroed
+// each newly allocated element.
+struct UabPool
+{
+	std::vector<double **> all;  // every block ever allocated, freed in the destructor
+	std::vector<double **> idle; // released blocks ready for reuse
+
+	double **get()
+	{
+		double **e;
+		if( !idle.empty() )
+		{
+			e = idle.back();
+			idle.pop_back();
+		}
+		else
+		{
+			char *blk = (char *) malloc( sizeof(double *) * 6 + sizeof(double) * 36 );
+			if( blk == NULL )
+				return NULL;
+			e = (double **) blk;
+			double *data = (double *) (blk + sizeof(double *) * 6);
+			for(int m=0; m<6; m++)
+				e[m] = data + 6*m;
+			all.push_back(e);
+		}
+		for(int m=0; m<6; m++)
+			for(int n=0; n<6; n++)
+				e[m][n] = 0.0;
+		return e;
+	}
+	void release( double **e ) { idle.push_back(e); }
+	~UabPool()
+	{
+		for(size_t i=0; i<all.size(); i++)
+			free( all[i] );
+	}
+};
 
 // Computing Tij element "on the fly"
 // (ec.21) Noguti & Go 1983 pp.3685-90
@@ -1727,15 +1770,15 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 	// void element (when there are just Traslational/Rotational DoFs)
 	uab_void = size*(size+1)/2; // void element
 
+	UabPool uab_pool; // owns every Uab element; frees them all when hessianMFAx() returns
+
 	// VOID Uab element definition
 	uab_index = size*(size+1)/2; // first Uab element index ("top-right" element)
-	if( Uab[uab_index] = (double **) malloc( sizeof(double *) * 6 ) )
-		for(int m=0;m<6;m++)
-		{
-			if( Uab[uab_index][m] = (double *) malloc( sizeof(double) * 6 ) )
-				for(int n=0; n<6; n++)
-					Uab[uab_index][m][n] = 0.0;
-		}
+	if( !(Uab[uab_index] = uab_pool.get()) )
+	{
+		fprintf(out,"Msg(hessianMFAx): Unable to allocate an Uab-matrix element!\n");
+		exit(1);
+	}
 
 	if(debug_mem)
 	{
@@ -1747,19 +1790,7 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 	// Allocating first Uab element (6x6 sub-matrix)
 	// First Uab element: 0,n
 	uab_index = (size-1)*size/2; // first Uab element index ("top-right" element)
-	if( Uab[uab_index] = (double **) malloc( sizeof(double *) * 6 ) )
-		for(int m=0;m<6;m++)
-		{
-			if( Uab[uab_index][m] = (double *) malloc( sizeof(double) * 6 ) )
-				for(int n=0; n<6; n++)
-					Uab[uab_index][m][n] = 0.0;
-			else
-			{
-				fprintf(out,"Msg(hessianMFAx): Unable to allocate an Uab-matrix element!\n");
-				exit(1);
-			}
-		}
-	else
+	if( !(Uab[uab_index] = uab_pool.get()) )
 	{
 		fprintf(out,"Msg(hessianMFAx): Unable to allocate an Uab-matrix element!\n");
 		exit(1);
@@ -1799,20 +1830,11 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 
 				// "in situ" Uab memory allocation
 				if( Uab[uab_index] == NULL )
-					if( Uab[uab_index] = (double **) malloc( sizeof(double *) * 6 ) )
-					{
-						for(int m=0;m<6;m++)
-						{
-							if( Uab[uab_index][m] = (double *) malloc( sizeof(double) * 6 ) )
-								for(int n=0; n<6; n++)
-									Uab[uab_index][m][n] = 0.0;
-							else
-							{ fprintf(out,"Msg(hessianM): Unable to allocate an Uab-matrix element!\n"); exit(1); }
-						}
-						Usize += sizeof(double *)*6 + sizeof(double)*36;
-					}
-					else
+				{
+					if( !(Uab[uab_index] = uab_pool.get()) )
 					{ fprintf(out,"Msg(hessianM): Unable to allocate an Uab-matrix element!\n"); exit(1); }
+					Usize += sizeof(double *)*6 + sizeof(double)*36;
+				}
 
 				// (translates from "squared" to "triangular" matrix elements)
 				unipa_index = undh[a] + (undh[b]+1)*(undh[b]+2)/2; // unipa[ a ][ undh[b]+1 ]
@@ -2001,27 +2023,14 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 			{
 				uab_index = n + c*(c+1)/2; // translates from "squared" to "triangular" matrix elements
 
-				// Deleting Uab element
-				for(int m=0; m<6; m++)
-					free( Uab[uab_index][m] );
-				free( Uab[uab_index] );
+				// Deleting Uab element (its block goes back to the pool for the next columns)
+				uab_pool.release( Uab[uab_index] );
 				Usize -= sizeof(double *)*6 + sizeof(double)*36;
 			}
 		}
 	}
-	// Deleting 6 last Uab columns-rows
-	if(size>6)
-		for(int a=0; a<6; a++)
-		{
-			for(int b=a; b<6; b++)
-			{
-				uab_index = a + b*(b+1)/2; // translates from "squared" to "triangular" matrix elements
-				for(int m=0; m<6; m++)
-					free( Uab[uab_index][m] );
-				free( Uab[uab_index] );
-				Usize -= sizeof(double *)*6 + sizeof(double)*36;
-			}
-		}
+	// The last 6 Uab columns-rows, the void element, and (with size <= 6) every element are
+	// freed with uab_pool when this function returns.
 	free( Uab );
 	for(int i=0; i<num_units*(num_units+1)/2; i++)
 		free( unipa[i] );
