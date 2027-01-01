@@ -17,8 +17,8 @@ runs come out unchanged.
 |---|---|
 | Original state | `52063d8` (2026-12-18), the first commit: `SHARED_CODE_SURVEY.md`, its HTML form and `tools/drift_report.py`. No library code. There is no upstream import and no pre-refactor commit: the repository is new. |
 | Build before | none. The code this repository now holds was compiled inside each consumer's own build, from the Eclipse-generated makefiles those repositories used until CMake replaced them on 2026-12-04. |
-| Version now | `main` `0a887a0` |
-| chaconlib pin | this repository is the pin. Every consumer pins `0a887a0`; it is the value of `*_CHACONLIB_TAG` in IMOD, IMODFIT, NMA, FRODOCK, FRODOCK_tools, Korp, rcd, clust and ADP_EM, and korpm moved to it in `16237cf`. |
+| Version now | `main`. On 2027-01-01 the history was squashed into one commit, `b50a8ba`. Its code is that of `0a887a0`; the commits after `0a887a0` changed only documentation and removed the dangling `includes/libgausscorr` link. The commit hashes cited elsewhere in this file predate the squash and no longer resolve. |
+| chaconlib pin | this repository is the pin. Every consumer pins `b50a8ba`; it is the value of `*_CHACONLIB_TAG` in IMOD, IMODFIT, NMA, FRODOCK, FRODOCK_tools, Korp, korpm, rcd, clust and ADP_EM, re-pinned from `0a887a0` when their histories were squashed on 2027-01-01. |
 
 ## What moved in
 

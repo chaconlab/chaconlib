@@ -155,7 +155,12 @@ what that repository went through to get here.
 
 | Pin | Consumers |
 |---|---|
-| `0a887a0` | ADP_EM, clust, FRODOCK, IMOD, IMODFIT, Korp, korpm, NMA, rcd |
+| `b50a8ba` | ADP_EM, clust, FRODOCK, FRODOCK_tools, IMOD, IMODFIT, Korp, korpm, NMA, rcd |
+
+`b50a8ba` is the single commit left by the history squash of 2027-01-01. Its code is that of
+`0a887a0`: the commits after `0a887a0` changed only documentation and removed the dangling
+`includes/libgausscorr` link. The hashes in the rest of this section predate the squash and no
+longer resolve.
 
 The pins before it, newest last, all on 2026-12-30:
 `6b16e4a` initialises a mass in `dydqMFAx` and `vwMFAx`; only IMOD programs call them.
