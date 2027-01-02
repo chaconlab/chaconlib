@@ -96,6 +96,8 @@ void SMol::insertBond(Bond *b)
 	bonds[num_bonds-1]=b;
 }
 
+// Removes bond b from the small molecule and from both of its atoms, and deletes it; false if b is
+// not one of its bonds.
 bool SMol::deleteBond(Bond *b)
 {
 	int i,j;
@@ -121,6 +123,7 @@ bool SMol::deleteBond(Bond *b)
 	return false;
 }
 
+// Deletes every bond that has a hydrogen at either end.
 void SMol::deleteHydrogenBonds()
 {
 	int i;

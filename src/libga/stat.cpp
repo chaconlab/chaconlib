@@ -357,6 +357,8 @@ void Stat::printsize(FILE * stream)
 	fprintf(stream,"%-40s %25d\n","Number samples",size);
 }
 
+// Computes the histogram of the data over its range into size_histogram bins (plotting was removed;
+// the labels are unused).
 void Stat::histogram(int size_histogram,char* /*xlabel*/,char* /*ylabel*/)
 {
 
@@ -379,6 +381,7 @@ void Stat::histogram(int size_histogram,char* /*xlabel*/,char* /*ylabel*/)
 
 }
 
+// Kept for the interface: plotting was removed.
 void Stat::plot2d(char* /*xlabel*/,char* /*ylabel*/,int /*cycle_limit*/)
 {
 

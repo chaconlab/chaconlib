@@ -2946,6 +2946,8 @@ int Macromolecule::pdbmatrices(float **coord, int **nres, int **pfirst, int **ca
 int Soap[30][14];
 
 
+// Fills the Soap[residue][atom] table with the SOAP atom-type index of each heavy atom of each
+// residue.
 void soap_potential()
 {
 	int p;
@@ -3270,6 +3272,8 @@ void soap_potential()
 }
 
 
+// TOBI atom type of atom at_name in residue resn (backbone types first, then side-chain types by
+// residue); -1 if it has none.
 int tobi_atom(char *at_name, char* resn ) {
 
 
@@ -3899,6 +3903,8 @@ float Macromolecule::minRmsd( Macromolecule * mol2 )
 
 
 
+// True if any atom of res1 is within sqrt(square_distance) of any atom of res2; the first atom pair
+// also rejects residues farther than sqrt(square_limit) early.
 bool closeResidues(Fragment * res1,Fragment *res2, float square_distance,float square_limit)
 {
 	bool contA,contA2;
@@ -3943,6 +3949,9 @@ bool closeResidues(Fragment * res1,Fragment *res2, float square_distance,float s
 
 }
 
+// True if res1 and res2 are the same residue of two structures: same class, main atoms (CA or P)
+// within sqrt(square_distance), and, with name, the same residue name; *distance gets the main-atom
+// distance.
 bool sameResidues(Fragment * res1,Fragment *res2, float square_distance, float *distance, bool name)
 {
 	bool contA;

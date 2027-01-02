@@ -55,6 +55,7 @@ static void swap8_aligned(void *v, long ndata) {
 }
 
 
+// 1 if the origin lies on the grid defined by the voxel widths (within 0.01%), 0 otherwise.
 int test_registration(float origx, float origy, float origz, float widthx, float widthy, float widthz)
 {
 	float xreg, xreg1, yreg, yreg1, zreg, zreg1;
@@ -517,6 +518,8 @@ void writeMRC2014(char *filename,vlVolume *vol,bool changendian,bool flag)
 }
 
 
+// Writes vol as a CCP4/MRC map (mode 2 floats), with the header filled from its origin and size;
+// changendian swaps the byte order.
 void writeCCP4(char *filename,vlVolume *vol,bool changendian,bool flag)
 {
 	FILE *f;
@@ -1394,6 +1397,8 @@ vlVolume* readCCP4(char *filename,bool flag)
 	return vol;
 }
 
+// Reads an MRC2014 map: header, optional extended header and data in any of the float or integer
+// modes, reordered to x,y,z.
 vlVolume* readMRC2014(char *filename,bool flag)
 {
 	FILE *f=NULL;
@@ -1844,6 +1849,7 @@ vlVolume *readMAT5(char *filename,float unit,int /*indian*/)
 	fclose(f);
 }
 
+// Reverses the byte order of a 4-byte value in place.
 void changeE(void *x)
 {
 	int i;
@@ -1858,6 +1864,7 @@ void changeE(void *x)
 
 
 
+// Reads a GRASP/DelPhi .grd map.
 vlVolume *readGRD(char *filename)
 {
 	FILE *f;

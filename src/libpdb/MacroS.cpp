@@ -6,6 +6,8 @@
 
 
 
+// Marks as inside (phi=0) every grid point within the van der Waals radius plus PR of an atom of
+// mol (the molecule is centred in the 512-unit grid).
 void signDistanceGridMol2(S_Grid g, Macromolecule *mol, float PR)
 
 {
@@ -61,6 +63,7 @@ void signDistanceGridMol2(S_Grid g, Macromolecule *mol, float PR)
 
 
 
+// Same as signDistanceGridMol2() with the grid scaled by voxelSize.
 void signDistanceGridMol(S_Grid g, float voxelSize,Macromolecule *mol, float PR)
 {
 	int a,b,c;
@@ -115,6 +118,8 @@ void signDistanceGridMol(S_Grid g, float voxelSize,Macromolecule *mol, float PR)
 }
 
 
+// Level-set molecular surface of a centred copy of the molecule with probe radius PR; writes it as
+// surf.vmd.
 void Macromolecule::lsms( float PR,  bool /*inner*/ )
 {
 	Macromolecule *pdb2;

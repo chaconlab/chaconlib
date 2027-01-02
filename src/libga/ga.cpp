@@ -581,6 +581,7 @@ void spinor3prod2(double* tot,double* input,double *output)
 
 
 
+// Spinor (unit quaternion) of a rotation by angle around unit_axis.
 void spinormat(double *unit_axis,double angle,double *spinor)
 {
 	double sin_value = sin(angle/2.0);

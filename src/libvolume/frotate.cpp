@@ -1231,6 +1231,7 @@ void rotate_interp(vlVolume *vol, vlVolume *vol2, float psi, float theta, float 
 
 
 
+// c = a^T * b^T for 3x3 matrices.
 void mult(float a[3][3],float b[3][3],float c[3][3])
 {
 	int i,j,k;
@@ -1247,6 +1248,7 @@ void mult(float a[3][3],float b[3][3],float c[3][3])
 }
 
 
+// b = inverse of the 3x3 matrix a (cofactors over determinant).
 void new_invert(float a[3][3], float  b[3][3]) {
 
         float m00=a[0][0];

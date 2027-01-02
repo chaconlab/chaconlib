@@ -72,6 +72,7 @@ char one_char(const std::string &value)
 	return gemmi::cif::is_null(value) ? ' ' : gemmi::cif::as_string(value)[0];
 }
 
+// Parses an mmCIF integer value; false for '.', '?' or text that is not an integer.
 bool int_value(const std::string &value, int &out)
 {
 	if (gemmi::cif::is_null(value))
@@ -119,6 +120,9 @@ bool read_text(const char *path, std::string &text, std::string &error)
 	}
 }
 
+// Reads the atom_site loop of an mmCIF file (plain or gzip) into PDB-like records, with MODEL
+// records when there are several models and TER after the polymer part of each chain; warnings
+// collect names too long for the PDB columns.
 bool read_mmcif(const char *path, std::vector<Record> &records,
                 std::vector<std::string> &warnings, std::string &error)
 {

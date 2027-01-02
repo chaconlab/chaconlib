@@ -238,6 +238,8 @@ void surface(vlVolume* vol, float limit, std::vector<vlPoint3ui> & boundaryVoxel
 }
 
 
+// Erodes the map by iter layers from boundaryVoxels (6-neighbour), returning the last boundary in
+// newBoundaryVoxels.
 void erode(vlVolume* vol, const std::vector<vlPoint3ui> & boundaryVoxels
     ,const uint32 iter, std::vector<vlPoint3ui> & newBoundaryVoxels)
 {

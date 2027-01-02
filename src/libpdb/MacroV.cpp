@@ -2847,6 +2847,8 @@ vlVolume * Macromolecule::pdb2map_real_3BB2R( float res, float unit )
 
 
 
+// Electrostatic term with its value at short distance limited: an exponential that joins the
+// Coulomb value at the distance limit*(1-perc) with the one at limit, shifted by in300.
 float elect_limited(float point,float limit, float perc, float in300)
 {
 	float min=(332.0/(limit*limit*4.0))-in300;
@@ -2920,6 +2922,8 @@ int get_element_type(Element *e)
 	return atom;
 }
 
+// Electrostatic interaction of two charges at distance dist with a switching function between ron
+// and roff and a distance-dependent dielectric.
 float original_ele(float dist, float ron, float roff, float radius, float charge,float charge2)
 {
 	float coeff, coeff1, value = 0.0;
@@ -2953,6 +2957,9 @@ float original_ele(float dist, float ron, float roff, float radius, float charge
 	return value;
 }
 
+// AutoDock-style electrostatics: Coulomb term with the sigmoidal distance-dependent dielectric of
+// Mehler and Solmajer and a switching function between ron and roff; type selects the V1/V2
+// scaling.
 float autodock_ele(float dist, float ron, float roff, float radius, float charge, int type)
 {
 	float coeff, value = 0.0, coeff1;

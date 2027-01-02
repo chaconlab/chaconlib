@@ -173,6 +173,8 @@ float dihedral( double * a1, double * a2, double * a3, double * a4 )
 }
 
 
+// Clamps a sine or cosine to [-1,1], accepting values up to tol outside; further out it is an
+// error.
 inline float sin_cos_range( float const x, float const tol =.001f )
 {
   assert( ( tol >= 0.0f ) );
@@ -375,6 +377,7 @@ inline void subvec( float * v1, float * v2, float * v3 )
 }
 
 
+// v2 = v1 / |v1| (in double precision; a zero vector is treated as length 0.0001).
 inline void unitvec( float * v1, float * v2 )
 {
 
@@ -391,6 +394,7 @@ inline void unitvec( float * v1, float * v2 )
 }
 
 
+// v3 = v1 x v2 (cross product).
 inline void cros( float * v1, float * v2, float * v3 )
 {
 
@@ -401,6 +405,7 @@ inline void cros( float * v1, float * v2, float * v3 )
 }
 
 
+// Transposes a 3x3 matrix in place.
 void Stranspose( float * * mat )
 {
 
@@ -419,6 +424,8 @@ void Stranspose( float * * mat )
 }
 
 
+// Orthonormal frame of three points: x along p1-p2, z normal to the p1,p2,p3 plane, y = z x x;
+// returned transposed (rows are axes).
 void angles_coord_sys( float * p1, float * p2, float * p3, float * * mat )
 {
 
@@ -441,6 +448,7 @@ void angles_coord_sys( float * p1, float * p2, float * p3, float * * mat )
 }
 
 
+// c_out = b * a for 3x3 matrices (in double precision).
 void Smat_multiply( float * * a, float * * b, float * * c_out )
 {
 
@@ -456,6 +464,7 @@ void Smat_multiply( float * * a, float * * b, float * * c_out )
 
 
 
+// v2 = mat * v1 (v1 and v2 may be the same array).
 inline void Srotate( float * * mat, float * v1, float * v2 )
 {
 
@@ -469,6 +478,7 @@ inline void Srotate( float * * mat, float * v1, float * v2 )
 }
 
 
+// c_out = a^T * b for 3x3 matrices.
 void Smat_multiply_transpose( float * * a, float * * b, float * * c_out )
 {
 
@@ -495,6 +505,8 @@ void Smat_multiply_transpose( float * * a, float * * b, float * * c_out )
 
 
 
+// Rotation Mat and translation vector that superimpose the frame of p1,p2,p3 on the frame of
+// q1,q2,q3 (used to rebuild side chains).
 void angles_align_transform( float * p1, float * p2, float * p3, float * q1, float * q2, float * q3,
      float * * Mat, float * vector )
      {
@@ -648,6 +660,7 @@ inline void rotate_S_bk( float * * mat, float * v1, float * v2 )
 }
 
 
+// Rotation mat and translation vec that put a1 on b1 and the direction a1->a2 along b1->b2.
 void lineup_bk( float * a1, float * a2, float * b1, float * b2, float * * mat, float * vec )
 {
 
@@ -1319,6 +1332,7 @@ void getrotS_bk( float * a1, float * a2, float chi, float * * mat, float * vec )
 }
 
 
+// Angle [degrees] between the vectors a1->a2 and b1->b2.
 void angle_bk(float *a1, float *a2, float *b1, float *b2, float & ang){
 
   float a[3], b[3];
@@ -1355,6 +1369,7 @@ void angle_bk(float *a1, float *a2, float *b1, float *b2, float & ang){
 
 }
 
+// Angle [degrees] between the vectors a1->a2 and b1->b2 (double precision).
 void angle_bk(double *a1, double *a2, double *b1, double *b2, double & ang){
 
   double a[3], b[3];

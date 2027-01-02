@@ -969,6 +969,9 @@ AA[p].atom[15].icoor[2] = -0.470977  ;	//  OXT
 
 
 
+// Fills the AA[] entry of alanine for the given force-field convention: names, mass, polarity
+// flags, atoms with their charges, radii and topology. The other init_XXX functions below do the
+// same for each residue type.
 void init_ALA(Convention opt)
 {
 
@@ -16558,6 +16561,8 @@ void aa_iupac2pqr() {
 }
 
 
+// Renames the hydrogens of the AA[] tables from the IUPAC convention to the PDB one (e.g. HB2/HB3
+// -> 1HB/2HB).
 void aa_iupac2pdb() {
 
 
@@ -16758,6 +16763,8 @@ strcpy( AA[VAL].atom[17].atom_name,"1H  " );
 }
 
 
+// Inverse of aa_iupac2pdb(): renames the hydrogens of the AA[] tables from the PDB convention to
+// the IUPAC one.
 void aa_pdb2iupac() {
 
  strcpy( AA[ALA].atom[11].atom_name,"2H  " );

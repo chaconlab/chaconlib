@@ -1436,6 +1436,8 @@ void updateClusterAdjMatrix2(int **/*clusters*/, int nclusters, int */*natoms*/,
 	free(buf);
 }
 
+// Packed matrix (no diagonal) of the minimum atom-atom distance between every pair of clusters;
+// allocated if *p_cadj is NULL.
 void computeClusterMinDistMatrix(float *coords, int **clusters, int nclusters, int *natoms, float **p_cadj)
 {
 	float *cadj,minDist;
@@ -1476,6 +1478,8 @@ void computeClusterMinDistMatrix(float *coords, int **clusters, int nclusters, i
 		}
 }
 
+// Updates the cluster distance matrix after clusters x and y were merged: the last cluster moves
+// into y's slot and x's row is recomputed.
 void updateClusterMinDistMatrix(Macromolecule *mol,int **clusters, int nclusters, int *natoms, float *cadj, float /*cutoff*/, int x, int y)
 {
 	int i,j;

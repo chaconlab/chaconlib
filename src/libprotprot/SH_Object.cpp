@@ -502,6 +502,8 @@ void precomputationE(Macromolecule *mol,float **SH_layerr,float **SH_layeri,floa
   free(num_atoms);
 }
 
+// Projects the receptor's atom properties onto spherical shells of radius steprho (up to rmax) and
+// expands each shell in spherical harmonics up to bandwidth bw.
 void precomputationP(Macromolecule *mol,float **SH_layerr,float **SH_layeri,float *radius,float steprho,int rmax,int bw,float *associatedC, int type)
 {
   int l,n,i,init,layer;

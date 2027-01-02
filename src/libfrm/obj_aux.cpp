@@ -17,6 +17,7 @@ float dist(Tpolar a, Tpolar b)
   return sqrt((x1-x2)*(x1-x2)+(y1-y2)*(y1-y2)+(z1-z2)*(z1-z2));
 }
 
+// Wraps an angle into [0, 2pi).
 float polar_normal(float x)
 {
   float y=x,p2=2*M_PI;
@@ -28,6 +29,7 @@ float polar_normal(float x)
   return y;
 }
 
+// Wraps an index into [0, max).
 int polar_normal(int x,int max)
 {
   int y=x;

@@ -39,6 +39,7 @@ double bessel_il_CF1(const int l, const double x, const double threshold)
 
 
 #define GSL_LOG_DBL_EPSILON   (-3.6043653389117154e+01)
+// exp(-|x|) * i0(x), the scaled modified spherical Bessel function of order 0 (from GSL).
 double gsl_sf_bessel_i0_scaled_e(const double x)
 {
   double ax = fabs(x);
@@ -67,6 +68,8 @@ double gsl_sf_bessel_i0_scaled_e(const double x)
 
 #define GSL_DBL_EPSILON    2.2204460492503131e-16
 #define GSL_SQRT_DBL_MIN   1.4916681462400413e-154
+// Scaled modified spherical Bessel function of order l, exp(-|x|) * il(x), by downward recurrence
+// from the continued fraction (from GSL).
 double bessel(int l, float x)
 {
   double sgn = 1.0;
@@ -368,6 +371,7 @@ void gaussian_agregation(float thetaC,float lambdaC,float rhoC, float r,float al
 
 }
 
+// Spherical coordinates (radius, colatitude, longitude) of a point relative to centre (cx,cy,cz).
 void cart2sph(float *rad,float *theta,float *lambda,float posx,float posy,float posz,
               float cx,float cy,float cz)
 {
@@ -415,6 +419,8 @@ void ShCoeff(Macromolecule *pdb,float r,float *coefr,float *coefi,int bw,float *
   delete iter1;
 }
 
+// Spherical-harmonic coefficients up to bandwidth bw of the atoms of pdb projected on the shell of
+// radius r, each atom a Gaussian of width sigma weighted by its mass.
 void ShCoeff(Macromolecule *pdb,float sigma,float r,float *coefr,float *coefi,int bw,float *preC)
 {
    pdbIter *iter1=new pdbIter(pdb);
@@ -444,6 +450,7 @@ void ShCoeff(Macromolecule *pdb,float sigma,float r,float *coefr,float *coefi,in
   delete iter1;
 }
 
+// Same as ShCoeff() with each atom a Gaussian whose width is its van der Waals radius.
 void ShCoeff_gauss(Macromolecule *pdb,float r,float *coefr,float *coefi,int bw,float *preC)
 {
    float sigma;

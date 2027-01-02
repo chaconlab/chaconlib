@@ -149,6 +149,8 @@ bool model_number(const std::string &line, size_t &pos, size_t &len, int &n)
 	return true;
 }
 
+// Returns the MODEL line with its serial replaced by n, right-justified so that it ends at the same
+// column (the line is returned unchanged if it has no number).
 std::string set_model_number(const std::string &line, int n)
 {
 	size_t pos, len;
@@ -163,6 +165,8 @@ std::string set_model_number(const std::string &line, int n)
 	return out;
 }
 
+// Reads x, y and z [A] from the fixed PDB columns 31-54 of an ATOM/HETATM line; false if a field is
+// missing, not a number or out of range.
 bool get_coords(const std::string &line, double *x)
 {
 	if(line.size() < 54)
@@ -333,6 +337,7 @@ private:
 	Output(const Output &);
 };
 
+// Writes the lines to f, each followed by a newline.
 void write_lines(FILE *f, const Lines &lines)
 {
 	for(size_t i=0; i<lines.size(); i++)
@@ -396,6 +401,8 @@ bool same_but_zero_sign(std::string a, const std::string &b)
 	return a == b;
 }
 
+// Collects the coordinates of every atom line of the current model, converted to nm (the XTC unit);
+// false, with a message, at the first line that has none.
 bool model_coords(const Models &m, std::vector<float> &x, std::string &error)
 {
 	x.clear();
@@ -427,6 +434,9 @@ int model_step(const Models &m, int position)
 namespace xtc
 {
 
+// Compresses a multi-model PDB into an XTC trajectory plus a topology PDB (the first model and the
+// non-coordinate lines), checking that every model has the same atoms and that the PDB can be
+// rebuilt from both files; info reports atoms, frames and the largest rounding error.
 bool pack(const std::string &pdb, const std::string &xtc, const std::string &top,
           float precision, bool force, Info &info, std::string &error)
 {
@@ -608,6 +618,8 @@ bool pack(const std::string &pdb, const std::string &xtc, const std::string &top
 	return true;
 }
 
+// Rebuilds the multi-model PDB from an XTC trajectory and the topology written by pack(): the
+// topology gives every line, and each frame its coordinates.
 bool unpack(const std::string &xtc, const std::string &top, const std::string &pdb,
             Info &info, std::string &error)
 {
@@ -736,6 +748,8 @@ bool Writer::fail(const std::string &why)
 	return false;
 }
 
+// Starts a new XTC file for writing, closing any open one and resetting the frame counters; false,
+// with message set, if it cannot be created.
 bool Writer::open(const std::string &xtc)
 {
 	close();

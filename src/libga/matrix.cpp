@@ -50,6 +50,7 @@ Matrix::~Matrix() {
 	free(el);
 }
 
+// Copies the diff_x x diff_y block input into this matrix at row x, column y.
 void Matrix::copy(int x,int y,double **input,int diff_x,int diff_y)
 {
 	for(int i = 0; i < diff_x; i++)

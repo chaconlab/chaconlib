@@ -1853,6 +1853,8 @@ bool Macromolecule::readSDF( char *name)
 
 int return_pos_aux(SMol *smol,Atom *at);
 
+// Writes the small molecules (tmol_smol) of the macromolecule as an SDF file: atoms, coordinates
+// and bonds of each one.
 void Macromolecule::writeSDF( char *name)
 {
 	FILE *file;
@@ -2089,6 +2091,8 @@ bool Macromolecule::readMol2(char *name)
 	fclose(f);
 }
 
+// Writes the small molecules as a Tripos MOL2 file (MOLECULE, ATOM and BOND sections, numbered from
+// 1).
 void Macromolecule::writeMol2(char *name)
 {
 	FILE * f=fopen(name,"wt");
@@ -2174,6 +2178,8 @@ void Macromolecule::writeMol2(char *name)
 }
 
 
+// 1-based position of atom at inside the small molecule smol, or -1 if it is not there (bond
+// records of writeSDF/writeMol2).
 int return_pos_aux(SMol *smol,Atom *at)
 {
 

@@ -257,6 +257,9 @@ static void randomize_ct_anchor(double *bond_length,double *valence_angle,double
 	}
 }
 
+// Perturbs the loop's internal coordinates: bond lengths and valence angles of every residue but
+// the anchors are drawn around their ideal values (pre-proline residues have their own), then the
+// C-terminal anchor bond and angle, and the anchor values are restored.
 void randomizeIC(double *bond_length,double *valence_angle,double *bond_length2,double *valence_angle2,int nratoms,double lengthptb,double valenceptb,char *seq, char seq_ct1, bool flat)
 {
 	int i;
@@ -491,6 +494,8 @@ void residuemarker_seq( Macromolecule *loop, int *residuemarker, int *seqnum)
 	delete iter1;
 }
 
+// Counts loop atoms (and, with check_p1co, their O/CB atoms) that fall in occupied voxels of the
+// environment map vlm.
 int clash(vlVolume *vlm, double** co, double**  p1co,  int nr_atoms_loop, int /*reverse*/, bool check_p1co)
 {
 	vlPoint3f pos;
@@ -723,6 +728,8 @@ int clash2(vlVolume *vlm, double** co, double**  p1co,  int nr_atoms_loop, int r
 }
 
 
+// Clash check inside the loop for the coarse-grained atoms: backbone against backbone and O/CB
+// (p1co) atoms, scaled by fact_co and fact_ocb; returns 1 at the first clash.
 int intra_clash_cg(double **co,double **p1co, double fact_co, double fact_ocb, int nr_atoms_loop,int atomshift, int *marker2, int reverse, int cg_mode)
 {
 	double d; // required by ISNEAR
@@ -784,6 +791,8 @@ int intra_clash_cg(double **co,double **p1co, double fact_co, double fact_ocb, i
 			return 0;
 }
 
+// Backbone clash check for the atoms moved by rotating bond bond_number; returns 1 at the first
+// clash.
 int intra_clash_cg_ibond(double **co,double **/*p1co*/, double fact_co, double /*fact_ocb*/,  int bond_number, int nr_atoms_loop,int atomshift, int */*marker2*/, int /*reverse*/, int /*cg_mode*/)
 {
 	double d; // required by ISNEAR
@@ -1890,6 +1899,7 @@ double index2angle(int index, int size)
 	return ang;
 }
 
+// Random angle [rad] inside Ramachandran bin index of a size-bin map.
 double index2angle_beta(int index, int size)
 // returned angle is between the current index and the next one
 {
@@ -1906,6 +1916,8 @@ double index2angle_beta(int index, int size)
 	return ang;
 }
 
+// Nearest phi bin, moving from indexphi towards aux_index, whose map value exceeds the cutoff;
+// returns the rotation needed to reach it and stores the bin in *opt_index.
 double getoptphi(int indexphi, int indexpsi, int aux_index, float ***binmaps, double *dihedral_angle, int ind, int ibond, int size, int *opt_index, float cutoff)
 // Function that returns the optimal value of phi angle
 {
@@ -1944,6 +1956,7 @@ double getoptphi(int indexphi, int indexpsi, int aux_index, float ***binmaps, do
 	return angle;
 }
 
+// Same as getoptphi() for psi.
 double getoptpsi(int indexphi, int indexpsi, int aux_index, float ***binmaps, double *dihedral_angle, int ind, int ibond, int size, int *opt_index, float cutoff)
 // Function that returns the optimal value of psi angle
 {
@@ -1981,6 +1994,7 @@ double getoptpsi(int indexphi, int indexpsi, int aux_index, float ***binmaps, do
 	return angle;
 }
 
+// Writes a size x size text map with the bin of (anglephi, anglepsi) marked (debugging aid).
 void show_points_angle(float anglephi, float anglepsi, int size, char *file)
 {
 	FILE *f_file;

@@ -1,6 +1,7 @@
 #include "floatops.h"
 
 
+// Marks as inside (phi=0) the grid points of every positive voxel of vol.
 void signDistanceGridMol(S_Grid g, float /*voxelSize*/,vlVolume *vol)
  {
 
@@ -18,6 +19,7 @@ void signDistanceGridMol(S_Grid g, float /*voxelSize*/,vlVolume *vol)
 
  }
 
+// Marks as inside (phi=0) the grid points of every zero voxel of vol.
 void signDistanceGridMol2(S_Grid g, float /*voxelSize*/,vlVolume *vol)
  {
          vlVolIter<float, vlLayout::Linear> iter(vol);
@@ -151,6 +153,7 @@ S_Grid surfaceMask_grid( vlVolume *vol,float PR, bool inner )
 
 }
 
+// Mask of the voxels that remain inside after shrinking a copy of grid2 by the probe radius PR.
 vlVolume *erode_grid( vlVolume *vol,S_Grid grid2,float PR,int offset)
 {
   vlVolume *msk;

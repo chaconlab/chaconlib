@@ -428,6 +428,8 @@ int checkself(double** co,double **p1co,int check, int index,int nr_atoms_loop,i
 
 
 
+// Checks the loop's oxygen atoms against an occupancy grid; returns 1 at the first one that falls
+// on an occupied cell.
 int checkoxyg(double** co, short int ***grid, double **limits,double stepsize,int sizegrid,int check, int index,int nr_atoms_loop,int cutoff,int reverse)
 {
 	int position[3];
@@ -468,6 +470,8 @@ int checkoxyg(double** co, short int ***grid, double **limits,double stepsize,in
 }
 
 
+// Checks the loop's backbone atoms against an occupancy grid; returns 1 at the first one that falls
+// on an occupied cell.
 int checkbb(double** co, short int ***grid, double **limits,double stepsize,int sizegrid,int check, int index,int nr_atoms_loop,int cutoff)
 {
 	int position[3];
@@ -542,6 +546,7 @@ void copyco(double **co1,double **co2,int bond, int size)
 
 
 
+// Copies size 3D coordinates from co1 to co2.
 void copyco(double **co1,double **co2, int size)
 {
 	for (int i = 0; i < size; i++)
@@ -1305,6 +1310,8 @@ void rotatematrix(double* bond,double** matrix)
 }
 
 
+// Rotation matrix that brings the plane of the first three atoms of co onto the XY plane, with the
+// first bond along X.
 void rotatematrix2(double** co,double** matrix){
 
 	double bond1[3];							//	First bond in the plane to be rotated to XY-plane in universal XYZ frame
@@ -1465,6 +1472,8 @@ void rotatetree_co(double **co, int bond_number, int number_atoms, double angle)
 	}
 }
 
+// Rotates by angle every atom after bond bond_number (and their O/CB atoms in p1co) around that
+// bond; reverse chooses which side of the chain moves, mode which extra atoms follow.
 void rotatetree_cg(double **co, double **p1co,int bond_number, int number_atoms, double angle, int reverse, int mode)
 {
 	double rotor[4];
@@ -1811,6 +1820,8 @@ int rotatetree_check2(vlVolume *vlm, double **co, int bond_number, double angle,
 	return 0;
 }
 
+// Rotates the chain after bond_number by angle and stops at the first atom that falls in an
+// occupied voxel of vlm; returns 1 on a clash (the chain is left rotated).
 int rotatetree_check3(vlVolume *vlm, double **co, int bond_number, double angle, int natoms)
 {
 	if(bond_number == natoms-2)
@@ -1892,6 +1903,8 @@ int rotatetree_check3(vlVolume *vlm, double **co, int bond_number, double angle,
 }
 
 
+// Rotates by angle every atom after bond bond_number around that bond, with the two O/CB coordinate
+// sets pco1 and pco2; part, part1, part2 and matrix are caller-provided work space.
 void rotatetree(double** co,double **pco1,double **pco2, int bond_number, int number_atoms, double angle, double **part,
 		double **part1,double **part2,double **matrix)
 {
@@ -2005,6 +2018,9 @@ void rotate(double** co, int bond_number, int number_atoms, double angle, double
 
 }
 
+// Legacy GA code, not called by the current programs: changes the dihedrals of bonds
+// bondnumbers[0..bondrange) by angles and rebuilds the chain after them with spinors (2-step
+// scheme: dihedral, then valence angle).
 void rotate_angles(double **co, double *angles,int *bondnumbers, int bondrange,int number_atoms, double *valence,double *bond,double *dihedral){
 	double term1;											//	intermediate term in calculations
 
@@ -2173,6 +2189,8 @@ void rotate_angles(double **co, double *angles,int *bondnumbers, int bondrange,i
 }
 
 
+// Legacy GA code, not called by the current programs: earlier variant of rotate_angles() (same
+// operation, different work arrays).
 void rotate_angles2(double **co, double *angles,int *bondnumbers, int bondrange,int number_atoms, double *valence,double *bond,double *dihedral){
 	double term1;											//	intermediate term in calculations
 	int j;													//	running index
@@ -2357,6 +2375,8 @@ void rotate_angles2(double **co, double *angles,int *bondnumbers, int bondrange,
 }
 
 
+// Legacy GA code, not called by the current programs: earlier variant of rotate_angles() that takes
+// the bond lengths and valence angles from co.
 void rotate_angles3(double **co, double *angles,int *bondnumbers, int bondrange,int number_atoms, double */*valence*/,double */*bond*/,double */*dihedral*/){
 	double term1;											//	intermediate term
 	int j;
@@ -2530,6 +2550,8 @@ void rotate_angles3(double **co, double *angles,int *bondnumbers, int bondrange,
 
 
 
+// Legacy GA code, not called by the current programs: earlier variant of rotate_angles() that takes
+// the bond lengths and valence angles from co.
 void rotate_angles4(double **co, double *angles,int *bondnumbers, int bondrange,int number_atoms, double */*valence*/,double */*bond*/,double */*dihedral*/){
 	double term1;											//	intermediate term
 	int j;
@@ -2696,6 +2718,8 @@ void rotate_angles4(double **co, double *angles,int *bondnumbers, int bondrange,
 
 
 
+// Legacy GA code, not called by the current programs: Matrix (instead of spinor) version of the
+// dihedral rebuild, working backwards from the end of the chain.
 void rotate_anglesm(double **co, double *angles,int *bondnumbers, int bondrange,int number_atoms, double *valence,double *bond,double *dihedral){
 	double bond2[3];
 	int j;
@@ -2784,6 +2808,8 @@ void rotate_anglesm(double **co, double *angles,int *bondnumbers, int bondrange,
 }
 
 
+// Legacy GA code, not called by the current programs: Builds co from bond lengths, valence and
+// dihedral angles with spinors, starting from the first three atoms.
 void rotate_bw(double **co,double *bonds,double *valence, double* dihedral, int size){
 
 	// Local spinors
@@ -4640,6 +4666,8 @@ void startspinor(double **co, double *posespinor)
 	free(between);
 }
 
+// Legacy GA code, not called by the current programs: Same as rotate_bw() with the sines and
+// cosines of the angles precomputed.
 void rotate_bw2(double **co,double *bonds,double *cos_valence,double *sin_valence,double *cos_dihedral,double *sin_dihedral, int size){
 
 	// Local spinors
@@ -4757,6 +4785,7 @@ void startspinor(	double **co,		/*loop coordinates*/
 }
 
 
+// Rotation around bond bond_number that brings the last atom closest to point.
 double bestangle(double** co,int bond_number,int number_atoms,double* point)
 {
 	double polpoint[3],endpoint[3],bond2[3];
@@ -5056,6 +5085,7 @@ void intersec(double *a,double *b,double c[3],double d[3])
 }
 
 
+// Unit normal v of the plane through v0, a and b.
 void orient(double v0[],double a[],double b[],double v[])
 {
 	int i;
@@ -5090,6 +5120,8 @@ void orient(double v0[],double a[],double b[],double v[])
 }
 
 
+// Legacy GA code, not called by the current programs: Analytical version of bestangle(): rotation
+// around bond bondnumber that brings the end atoms closest to the target anchor co_i.
 double bestangle_ana(double **co, int bondnumber,double **co_i, int nr_atoms)
 {
 	double x;
@@ -5691,6 +5723,9 @@ void bestanglesm3(double** co,double *angles,int *bondsequence,int /*bondrange*/
 
 
 
+// Legacy GA code, not called by the current programs: Superimposes the moving end anchor on the
+// fixed one (centroid and orientation). Marked in the code as not working properly; kept for
+// reference.
 void fix_anchor(double **co,double **matrix,double **anchor,double **anchor_fix_centroid,int nr_atoms_loop) {
 	double centroid[3];			//	Algorithm does not work properly
 	double a1;
@@ -5784,6 +5819,8 @@ void fix_anchor(double **co,double **matrix,double **anchor,double **anchor_fix_
 
 
 
+// Legacy GA code, not called by the current programs: Moves the end anchor onto the fixed one with
+// two rotations (spinors) about the anchors' normals, after matching centroids.
 void gafixanchor(double **co,double **anchor,double **anchor_fix_centroid,int nr_atoms_loop,double **normals1,double **normals2, double **normals3) {
 	double centroid[3];
 	double phi1;
@@ -5991,6 +6028,7 @@ int	bond_select4(int range,int *bond_previous) {
 	return bond;
 }
 
+// Random rotatable bond index (3n/2+1 form) different from the previous one and from bond 2.
 int	bond_select5(int range,int *bond_previous) {
 	double 	number 	= 	(double) ceil( ((double)rand()/(double)RAND_MAX) * (double) range ) ;
 	int 	bond	=  	(int) ( floor(3.0*number/2.0) + 1.0 );
@@ -6212,6 +6250,8 @@ int	bond_select7(int range,int *bond_preimage)
 }
 
 
+// Random rotatable bond among the active ones in marker, different from the previous one and from
+// bond 1; *preimage gets the drawn number (the overload above also counts the draws in *infinite).
 int	bondselect(int range,int *marker,int *previous,int *preimage)
 {
 	double 	number;		/*picking a number from an integer range: e.g. [1-N] and pick number 1 -> N from it*/
@@ -6295,6 +6335,8 @@ void constructmarker(int *marker, int nratoms)
 	marker[nratoms-1] = 0;							/*last PSI bond-inactive*/
 }
 
+// Marker that activates only psi bonds (omega and phi inactive, and the first phi and last phi/psi
+// too).
 void constructpsi(int *marker, int nratoms)
 {
 	for (int i = 0; i < nratoms/3; i++)
@@ -6342,6 +6384,7 @@ int	bondbreaksel(int start,int range,int *bond_previous,int *bond_preimage,int /
 
 
 
+// Random bond from the list of allowed angles, different from the previous one.
 int	bond_select_oddeven(int *angles,int range,int *bond_previous) {
 	int 	number 	= 	(int) (ceil( ((double)rand()/(double)RAND_MAX) * (double) range ) - 1.0) ;
 	int 	bond	=  	(int) ( floor(3.0*angles[number]/2.0) + 1.0 );
@@ -6584,6 +6627,7 @@ double rmsd_anchor2(double** anchor_flexible,double** anchor_fixed)	//:TRICKY:	v
 }
 
 
+// Translates all atoms by a random vector of length up to rmsd.
 void rand_shift(double **co,int nr_atoms,double rmsd) {
 	double translate[3];
 

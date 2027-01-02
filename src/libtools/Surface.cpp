@@ -6,6 +6,7 @@
 #include "Surface.h"
 
 
+// Allocates an i x i x i level-set grid over a 512-unit cube (step 512/i) with every point unset.
 S_Grid createGrid(short i)
 {
 	float s;
@@ -39,6 +40,7 @@ S_Grid createGrid(short i)
 }
 
 
+// Deep copy of a level-set grid (same size and point values).
 S_Grid copyGrid(S_Grid g2)
 {
         float s;
@@ -68,6 +70,7 @@ S_Grid copyGrid(S_Grid g2)
         return g;
 }
 
+// Frees a grid made by createGrid() or copyGrid().
 void destroyGrid(S_Grid g)
 {
         int m,n;
@@ -158,6 +161,8 @@ int findProbesMol(S_Grid g, float PR)
 	return co;
 }
 
+// Level-set molecular surface: moves the surface inwards by the probe radius PR (in grid units),
+// turning the solvent-accessible surface into the solvent-excluded one.
 void shrink(S_Grid g, float PR)
 {
         int xp,xn,yp,yn,zp,zn;
@@ -397,6 +402,8 @@ void shrink(S_Grid g, float PR)
 
 }
 
+// Fast marching from the grid border (and, with inner, from cavities) that labels outside points
+// and returns the number of inside voxels.
 int fastMarching(S_Grid g, bool inner)
 {
         int len = g->N;
@@ -539,6 +546,7 @@ int fastMarching(S_Grid g, bool inner)
 
 
 
+// Inverse of shrink(): moves the surface outwards by the probe radius PR (in grid units).
 void expand(S_Grid g, float PR)
 {
         int xp,xn,yp,yn,zp,zn;

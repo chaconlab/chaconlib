@@ -22,6 +22,9 @@ void sort_solutions(float *corr[], int size)
 				}
 }
 
+// Inserts the new solutions in (10 values each) into out, kept in decreasing order of the first
+// value (the score), together with their map name and centre mov; the list holds at most
+// max_sizeout-1 entries. Returns the new size.
 int select_best_solutions(float *in[],int sizein,char *name ,float *out[],char *names[],Tcoor *centers,Tcoor mov,
 		int sizeout, int max_sizeout)
 {

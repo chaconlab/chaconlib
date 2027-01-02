@@ -734,6 +734,9 @@ int best_angles( float * buff, int bw, int size, float dist_cut, float * corr[],
 	return npeaks;
 }
 
+// Finds the peaks of the rotational correlation buff (size^3 Euler grid), refines each by parabolic
+// interpolation and keeps up to MaxPeaks separated by more than dist_cut degrees in corr (sorted by
+// value).
 int best_angles_wI( float * buff, int bw, int size, float dist_cut, float * corr[], float norm, int MaxPeaks )
 {
 
@@ -981,6 +984,7 @@ int best_angles_wI( float * buff, int bw, int size, float dist_cut, float * corr
 	return npeaks;
 }
 
+// Same as best_angles_wI() with the rotation matrices of the grid precomputed in matrix.
 int best_angles_lI( float * buff, float ***matrix, int bw, int size, float dist_cut, float * corr[], float norm, int MaxPeaks )
 {
 
@@ -1638,6 +1642,9 @@ bool distance_motions_trc( float * buf1[], float * buf2[], int a,
 
 
 
+// Merges the npeaks new peaks into the nsolut best solutions corr_max, skipping ones closer than
+// dist_cut_rot and dist_cut_trans to a kept solution; (ii,jj,kidx) is the translation of the new
+// peaks.
 int best_solutions( float * corr[], int npeaks, float * corr_max[], int nsolut, float ii, float jj, float kidx,
 		float /*unit*/, float dist_cut_rot,float  dist_cut_trans)
 {

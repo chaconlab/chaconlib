@@ -311,6 +311,7 @@ double distance(double* point1,double* point2)
 	return sqrt( v[0]*v[0] + v[1]*v[1] + v[2]*v[2] );
 }
 
+// Squared distance between two 3D points.
 double distance2(double* point1,double* point2)
 {
 	double v[3];
@@ -320,6 +321,8 @@ double distance2(double* point1,double* point2)
 	return (v[0]*v[0] + v[1]*v[1] + v[2]*v[2]);
 }
 
+// True if the squared distance between p1 and p2 is below clash_factor; stops as soon as a partial
+// sum exceeds it.
 bool isnear_fast(double *p1, double *p2, double clash_factor)
 {
 	double d;
@@ -683,6 +686,7 @@ void transpose(double **matrix1,double **matrix2)
 }
 
 
+// output = matrix1 * matrix2 for 3x3 matrices (output may be one of the inputs).
 void matrixXmatrix(double **matrix1,double **matrix2,double **output)
 {
 	double temp[3][3];						//	allow that matrix1 = result_matrix --- this code is a bit slower: 1/7

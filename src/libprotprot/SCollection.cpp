@@ -465,6 +465,8 @@ void SCollection::write_solutions(char *output,bool append)
 	fclose(f);
 }
 
+// Copies the solutions to a new buffer of 7 floats each: Euler angles [deg], translation [A],
+// score.
 void SCollection::write_solutions_buffer(float **output)
 {
 	int i;
@@ -520,6 +522,7 @@ void SCollection::write_solutions_buffer(float **output)
      }
      totalPeaks=0;
  }
+// Replaces each solution's translation t by position - R t, where R is the solution's rotation.
 void SCollection::convert_solutions(float *position)
 {
 	int i;

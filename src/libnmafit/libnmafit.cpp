@@ -354,6 +354,8 @@ void build_tree(tree *current, int level, int max_level, float *prof, int *p_ind
 	}
 }
 
+// Fills the leaves of the binary tree, left to right, with consecutive values of prof (used to pick
+// modes by their weight).
 void init_tree(tree *current, int level, int max_level, float *prof, int *p_index, int max_index)
 {
 	int index = *p_index;

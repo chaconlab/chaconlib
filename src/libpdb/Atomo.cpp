@@ -581,6 +581,8 @@ void Atom::insertBond(Bond *b)
 	bonds[num_bonds-1]=b;
 }
 
+// Removes bond b from the atom's bond list (the bond itself is not deleted); false if the atom does
+// not have it.
 bool Atom::removeBond(Bond *b)
 {
 	int i,j;

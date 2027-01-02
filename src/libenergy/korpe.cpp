@@ -3277,6 +3277,8 @@ double korp6DMWRSA(contact *contacts, int icont, korp *map,  int posM, char chM,
 
 
 
+// KORP 6D interface energy after mutating residue posM of chain chM to type Maa: only contacts
+// between different chains count, each weighted by W of both residue types.
 double korp6DMW_BIND(contact *contacts, int icont, korp *map,  int posM, char chM,  int Maa, double *W)
 {
 	float *********maps = map->maps;

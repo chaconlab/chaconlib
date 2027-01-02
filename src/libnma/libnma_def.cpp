@@ -719,6 +719,8 @@ fclose(mf);
 }
 
 
+// Normalises a deformability profile to 0-100: values above the smoothed maximum become 100, the
+// rest are scaled linearly from the minimum.
 void norm_defmob (int num_atoms, double *deform)
 {
 

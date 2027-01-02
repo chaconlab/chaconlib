@@ -196,6 +196,7 @@ void select_potentials(bool eval[NUM_POT])
 			eval[POT_EXTRA+i]=true;
 }
 
+// Prints the hydrogen-name and force-field conventions selected in frodock_input.
 void report_conventions()
 {
 	switch(frodock_input.nameconv)
@@ -633,6 +634,8 @@ struct LigandInput
 	vlVolume *sol;   // desolvation map
 };
 
+// Reads the ligand PDB, removes hydrogens, records its centre and loads the ligand maps that the
+// selected potentials need; false, with message, if one cannot be read.
 bool load_ligand(LigandInput &lig, const bool eval[NUM_POT], bool verbose, char *message, int *flag)
 {
 	section("Reading ligand pdb",verbose,0);
@@ -700,6 +703,8 @@ struct SearchRadii
 	float potentials[NUM_POT]; // radius of each potential, in layers
 };
 
+// Radii of the rotational search: receptor and ligand sizes in spherical layers of width lw, and
+// the translational range that keeps them in contact.
 SearchRadii compute_radii(EVolumes *evol, Macromolecule *ligand, Macromolecule *recept,
 		const LigandInput &lig, const bool eval[NUM_POT], bool verbose)
 {
@@ -983,6 +988,8 @@ private:
 } // namespace
 
 
+// Runs one FRODOCK search: loads receptor, potentials and ligand, then scans rotations with
+// spherical-harmonic correlations and translations with FFTs, and returns the best solutions.
 SCollection* frodock_function(int *flag, char *message, bool verbose,int /*id*/, int /*numprocs*/, int type)
 {
 	PairwiseWeights weights=pairwise_weights(type);

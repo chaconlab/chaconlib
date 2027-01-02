@@ -2129,6 +2129,7 @@ inline int mysort(double *angles,  int num_angle)
     return 0;
 }
 
+// Sorts A[0..size) in increasing order (Shell sort).
 inline void shell_sort2(double *A,  int size)
 {
   int i, j, increment;

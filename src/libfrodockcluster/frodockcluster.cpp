@@ -182,6 +182,10 @@ static int gather_peaks( float *buffer, bool *ind_buffer, int npeaksTotal, int n
   return k;
 }
 
+// Clusters docking solutions in score order: a solution joins the first cluster whose
+// representative is within the (ramped) RMSD limit and whose score is close enough; otherwise it
+// starts a new cluster. output_buffer gets one row per cluster representative and output_buffer2
+// the per-cluster extra data. Returns the number of clusters.
 int calcule_cluster(float *buffer, int npeaksTotal,
 		  	  	float **output_buffer, float **output_buffer2,
 		  	  	const ClusterOptions &options )
