@@ -595,9 +595,13 @@ int  Macromolecule::reducedmodel_3BBR2( bool nomass, bool nocharge)
 			(( Atom * ) iter3->get_atom())->setPdbocc(massCO);
 			(( Atom * ) iter3->get_atom())->setPdbfact(chargeCO);
 
-			// Deleting remaining un-necessary atoms
+			// Deleting remaining un-necessary atoms (remove() only unlinks; the tree owns its atoms)
 			for ( iter3->pos_atom = 3; !iter3->gend_atom(); iter3->next_atom() )
+			{
+				delete res->getE(3);
 				res->remove(3);
+			}
+			delete iter3;
 			break;
 
 			case ALA:
@@ -625,9 +629,13 @@ int  Macromolecule::reducedmodel_3BBR2( bool nomass, bool nocharge)
 			iter3->get_atom()->setPdbocc(massCH3);
 			iter3->get_atom()->setPdbfact(chargeCH3);
 
-			// Deleting remaining un-necessary atoms
+			// Deleting remaining un-necessary atoms (remove() only unlinks; the tree owns its atoms)
 			for ( iter3->pos_atom = 4; !iter3->gend_atom(); iter3->next_atom() )
+			{
+				delete res->getE(4);
 				res->remove(4);
+			}
+			delete iter3;
 			break;
 
 			default:
@@ -713,7 +721,10 @@ int  Macromolecule::reducedmodel_3BBR2( bool nomass, bool nocharge)
 
 		  // MON: this is not needed!
 		  for ( j = 0 ; j < atoms_R; j++)
+		  {
+			  delete res->getE(5); // side-chain atoms merged into the 5th pseudo-atom
 			  res->remove(5);
+		  }
 		  break;
 		 }
 		}

@@ -673,7 +673,9 @@ void cg_3BBR2( Macromolecule *mol, bool equalmass, bool equalnelec, bool setnele
 				if(setnelec)
 					(( Atom * ) iter3->get_atom())->setPdbfact(nelecCO);
 
-				// Deleting remaining un-necessary atoms
+				// Deleting remaining un-necessary atoms (O, merged into the CO pseudo-atom; remove()
+				// only unlinks it, and the tree owns its atoms)
+				delete res->getE(3);
 				res->remove(3);
 
 				break;
@@ -702,8 +704,9 @@ void cg_3BBR2( Macromolecule *mol, bool equalmass, bool equalnelec, bool setnele
 				if(setnelec)
 					iter3->get_atom()->setPdbfact(nelecCH3);
 
-				// Deleting remaining un-necessary atoms
-				res->remove(4); // in "res" this is O
+				// Deleting remaining un-necessary atoms (the tree owns its atoms; remove() only unlinks)
+				delete res->getE(4); // in "res" this is O
+				res->remove(4);
 
 				break;
 

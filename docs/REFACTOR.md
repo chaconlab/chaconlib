@@ -250,7 +250,9 @@ the golden outputs are unchanged. The ownership rules the fixes follow:
 - A `pdbIter` built with `special_iter` owns the virtual segments it makes for small molecules:
   its destructor calls `clean_virtual()`.
 - `cg_3BBR2()` deletes the side-chain atoms it merges into the fifth pseudo-atom (every caller
-  passes a tree that owns its atoms).
+  passes a tree that owns its atoms), and the atoms it drops from Gly and Ala (iMORPH `-m 1`
+  leaked 121 of them on 1OEL). `reducedmodel_3BBR2()` (only `nmatool --3BB2R` calls it) does the
+  same and deletes the two `pdbIter` it made for those residues.
 - `nmafit` (iMORPH/iMODFIT): with `--filter 1` or `2` the cropped map that sizes the target was
   never freed, nor the `project_map2pdb()` profile or the last CA copy (`molt_CA`, now also
   freed before the copy kept for delta-RMSD movie saving replaces it). `volT` and `molt_CA` start NULL.
