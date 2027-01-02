@@ -262,6 +262,7 @@ consumer's golden run, and where a fix changed an output the consumer regenerate
 | 2026-12-30 | `libnma`: ARPACK `ncv` clamped to `N`, `exit(1)` on a negative `dsaupd` info | for `N < 100` `dsdrv1_AP_BP_W_mon` and `dsdrv1_A_B_W_mon` (`diag --eigensolver 3` and `4`) ran `dseupd` on garbage, printed inf eigenvalues and exited 0 |
 | 2026-12-30 (two commits) | `libpdb`: `writeCharge`, `writeVDW` and `writeELE` delete their volume with `delete`, not `free` | alloc-dealloc mismatch (ASan, `frodockgrid -m 2`). The map written is unchanged; `writeVDW` and `writeELE` have no caller and were only compile-checked |
 | 2026-12-30 | `libnma`: `vwMCA3x` gives body 1 the same atom boundary as `dydqMCA3x` | under `di2cartVW` the NH atom (PHI) and the NH,CA atoms (PSI) landed in body 2, so the V/W Cartesian modes of the N,CA,C model differed from the K-matrix path |
+| 2027-01-02 | `librasp2`: `RASP.ini` and `bbdep11.bin` were read from `/home/mon/git/sbg/src/rasp`, compiled in. `rasp_data_dir()` looks them up the first time `GetPar()`/`GetLib()` need them: `$RASP_DATA`, the directory of the executable, then `../src/rasp` from it; without `RASP.ini` it lists the places searched and exits 1 (it was 0) | no consumer calls those loaders today; nothing runs at start-up, so a program that links `librasp2` without using them is unaffected |
 
 Two fixes were merged and then reverted, both on 2026-12-30:
 

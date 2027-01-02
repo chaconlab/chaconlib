@@ -23,8 +23,11 @@
 #include <map>
 #include "pdbio.h"
 
-//please put your directory of the binary rotamer library here:
-const string data_path="/home/mon/git/sbg/src/rasp";
+// Directory of RASP.ini and of the binary rotamer library bbdep11.bin, looked up
+// the first time it is needed (bsc.cpp): $RASP_DATA, the directory of the
+// executable, then ../src/rasp from it. It was a path compiled in, of the author's
+// machine. Stops with the list of places searched if none holds RASP.ini.
+std::string rasp_data_dir();
 
 struct Top
 {

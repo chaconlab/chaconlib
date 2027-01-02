@@ -25,6 +25,12 @@
  ***********************************************************/
 
 #include "bsc.h"
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+#include <unistd.h> // readlink
 
 
 void BSC::GetSub()
@@ -128,11 +134,46 @@ void BSC::GetSub(string tmp)
 //	PhiPsi();
 }
 
+static std::vector<std::string> rasp_data_candidates()
+{
+	std::vector<std::string> dirs;
+	const char *env = getenv("RASP_DATA");
+	if(env != NULL && env[0] != '\0')
+		dirs.push_back(env);
+	char exe[4096];
+	ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe)-1);
+	if(n > 0)
+	{
+		exe[n] = '\0';
+		std::string dir(exe);
+		dir = dir.substr(0, dir.find_last_of('/'));
+		dirs.push_back(dir);
+		dirs.push_back(dir + "/../src/rasp");
+	}
+	return dirs;
+}
+
+std::string rasp_data_dir()
+{
+	static std::string found; // looked up once
+	if(!found.empty())
+		return found;
+	std::vector<std::string> dirs = rasp_data_candidates();
+	for(size_t i = 0; i < dirs.size(); i++)
+		if(std::ifstream((dirs[i] + "/RASP.ini").c_str()))
+			return found = dirs[i];
+	std::cerr << "\nCan not find RASP.ini (and bbdep11.bin). Looked in:" << std::endl;
+	for(size_t i = 0; i < dirs.size(); i++)
+		std::cerr << "  " << dirs[i] << std::endl;
+	std::cerr << "Put both files next to the executable, or set RASP_DATA to their directory." << std::endl;
+	exit(1);
+}
+
 // Get parameters from RASP.ini file
 void BSC::GetPar()
 {
 	int i;
-	string configfile = data_path;
+	string configfile = rasp_data_dir();
 	configfile.append("/RASP.ini");
 	string buf;
 
@@ -201,7 +242,7 @@ void BSC::GetLib()
 	FV1 ftmp,stmp;
 	FV2 ctmp;
 	fstream infile;
-	string rotlib=data_path;
+	string rotlib=rasp_data_dir();
 	rotlib.append("/bbdep11.bin");
 #ifdef BINLIB
 	short sht;
