@@ -80,8 +80,8 @@ For a pointer, `p <= 0` holds only for a null pointer, so it is now written
 `if(icont == NULL)`, the same test. The intended check (`*icont <= 0`, an empty or
 corrupt contacts file) is a bug recorded in Korp's ISSUES.md, not fixed here.
 
-libkorp needs Armadillo 7.960 to 9.x: `korp_gmm.cpp` uses `gmm_full` (added in 7.960)
-and `sort_index(X, 0/1)` (removed in 10). Built and checked with 9.900.5.
+The Gaussian mixture (GMM) code of libkorp, and the Armadillo dependency with it, was removed on
+2027-01-02.
 
 ## Code found again when ADP_EM joined (2026-12-23)
 

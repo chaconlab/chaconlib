@@ -8,9 +8,6 @@
 #ifndef KORP_IO_H_
 #define KORP_IO_H_
 
-#include <armadillo> // Armadillo linear algebra library (for GMM) http://arma.sourceforge.net/docs.html (documentation)
-using namespace arma; // Namespace for Armadillo linear algebra library
-
 #include <stdio.h> // needed by some compilers
 #include <stdlib.h>
 #include <math.h>
@@ -42,8 +39,8 @@ void print_vector(float *v, int n, int p=5, int p2=1);
 //#  1 int    --> Lower cutoff (nb < |i-j|)
 //#  1 int    --> Upper cutoff (|i-j| < nb2)
 //#  1 float  --> Bonding maps factor
-//#  1 int    --> Number of GMM gaussians (<=0 for Binned maps)
-//#  1 char   --> Full (1) or Diagonal (0) gaussians
+//#  1 int    --> Always 0 (it was the number of gaussians of the GMM maps, no longer supported)
+//#  1 char   --> Always 0 (it was the type of gaussians of the GMM maps)
 //#  1 char   --> Use ji (1) or Not-use ji (0) interactions (only for 3D)
 //#  1 char   --> Each bonding, to individually separate bonding contacts (i+1, i+2, etc...)
 //#  1 char   --> Some extra unused char... for future use
@@ -89,29 +86,6 @@ void dumpMap(float ****map, mesh **meshes, int nr, FILE *f_map);
 //         nc     --> Number of gamma bins
 // OUTPUT: f_map  --> File handle
 void dumpMap(float ****map, int nr, int nab, int nc, FILE *f_map);
-
-// Dump a Diagonal GMM into a binary FILE handle
-// INPUT:  gmm  --> Map array
-// OUTPUT: f    --> File handle
-void dumpGMMd(gmm_diag gmm, FILE *f);
-// Dump a Full GMM into a binary FILE handle
-// INPUT:  gmm  --> Map array
-// OUTPUT: f    --> File handle
-void dumpGMMf(gmm_full gmm, FILE *f);
-
-// Reads a Diagonal GMM from a binary FILE handle
-// INPUT:  gmm  --> Map array
-// OUTPUT: f    --> File handle
-gmm_diag readGMMd(FILE *f);
-// Reads a Full GMM from a binary FILE handle
-// INPUT:  gmm  --> Map array
-// OUTPUT: f    --> File handle
-gmm_full readGMMf(FILE *f);
-//// Reads any GMM from a binary FILE handle
-//// INPUT:  gmm  --> Map array
-//// OUTPUT: f    --> File handle
-//template <typename myGMM>
-
 
 // Get raw Map from binary FILE handle (automatic memory allocation)
 // INPUT: f_map --> File handle (already open)
@@ -178,8 +152,8 @@ void printMap(FILE *f, float ****map, int nr, int nab, int ng);
 //        f_map  --> File handle
 void dumpMeshes(mesh **meshes, int nr, FILE *f_map);
 
-// Write header data into map file (common to Binned maps and GMM)
-void writeMapHeader(FILE *f_map, int dimensions, float cutoff, char frame_model, int nonbonding, int nonbonding2, float bonding_factor, int ngauss=0, bool fullgauss=false, bool use_ji=false, bool each_bonding=false);
+// Write header data into map file
+void writeMapHeader(FILE *f_map, int dimensions, float cutoff, char frame_model, int nonbonding, int nonbonding2, float bonding_factor, bool use_ji=false, bool each_bonding=false);
 
 // Write mesh data into map file
 void writeMeshes(FILE *f_map, mesh **meshes, int nr, float *br, int *scell, float dchi);
@@ -191,8 +165,8 @@ void writeMeshes(FILE *f_map, mesh **meshes, int nr, float *br, int *scell, floa
 //  ng  --> Number of Gamma bins
 void writeMeshOA(FILE *f_map, int nr, float *br, int nab, int ng);
 
-// Read header data into map file (common to Binned maps and GMM)
-void readMapHeader(FILE *f_map, int *dimensions, float *cutoff, char *frame_model, int *nonbonding, int *nonbonding2, float *bonding_factor, int *ngauss, bool *fullgauss, bool *use_ji, bool *each_bonding);
+// Read header data into map file
+void readMapHeader(FILE *f_map, int *dimensions, float *cutoff, char *frame_model, int *nonbonding, int *nonbonding2, float *bonding_factor, bool *use_ji, bool *each_bonding);
 
 // Read meshes and related variables
 mesh **readMeshes(FILE *f_map, int *nr, float *br, int **scell );

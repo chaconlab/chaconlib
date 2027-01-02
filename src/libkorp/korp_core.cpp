@@ -3982,24 +3982,6 @@ double korp6D(contact *contacts, int icont, float *********maps, mesh **meshes, 
 
 
 
-//// KORP GMM energy function (either 3D or 6D)
-//float korpGMMd(contact *contacts, int icont, float ******maps, mesh **meshes, char **mapping, float *br, char *iaa, int nb, bool reverse, int nb2, bool symNB)
-//
-//		if( (contacts[c].sd > nb || contacts[c].sd == 0) &&
-// 			((contacts[c].sd < nb2 && contacts[c].sd != 0) || nb2 < 0 ) &&
-//			contacts[c].d > br[0]  ) // ICOSA-like
-//
-//
-//
-//
-//
-//
-//			//							c,myicosa[i][j][ir][meshes[ir]->icell[ita]+ipa],energy,contacts[c].d,ir,contacts[c].thetaA, ita, contacts[c].psiA, ipa, contacts[c].thetaB, itb, contacts[c].psiB,ipb,ic,
-//			//
-//
-//
-//
-
 // Check Secondary Structure conditions for some given contact
 //  mycontact    --> contact
 //  selected_sss --> array of matching secondary structures (in one-letter code, e.g. TBC) (It must be '\0' terminated)

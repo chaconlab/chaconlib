@@ -70,8 +70,15 @@ The download was replaced by copies in `third_party/`, so a build needs no netwo
 holds the pinned versions; `tools/check_updates.py` reads them from there and prints the
 `vendor.py` command for a newer release. gemmi is there for mmCIF and gzip support in `libpdb`;
 the 2027-01-01 profile showed PDB reading and writing at 3% or less of every program's run, so it
-is not a speed change. FFTW3, LAPACK/BLAS, ARPACK, NLopt and Armadillo stay installed packages
+is not a speed change. FFTW3, LAPACK/BLAS, ARPACK and NLopt stay installed packages
 that the CMake of the repository which needs them finds.
+
+### GMM code removed from libkorp (2027-01-02)
+
+`korp_gmm.cpp`, `korp_gmm.h`, the GMM read and write functions of `korp_io`, and `subtractMap` and
+`obs2logP` of `korp_mem`, which only the GMM code used. libkorp no longer needs Armadillo.
+`writeMapHeader` and `readMapHeader` lost their `ngauss` and `fullgauss` arguments; the two header
+fields are still in the file, written as 0, and `readMapHeader` stops on a GMM map.
 
 ### Dead sources removed (2026-12-30)
 
@@ -237,7 +244,6 @@ chaconlib has no `VERIFICATION.md` and no test directory: it has no program to r
 is proven by the consumers. Three things carry it.
 
 1. `cmake --build build --target chaconlib_check` compiles every component with the default flags.
-   `libkorp` was built and checked with Armadillo 9.900.5.
 2. The consumers' golden runs are the reference for every change here. The 2026-12-21 move was
    accepted because the FRODOCK (246 lines), IMODFIT (41 hashes), korpm (38 hashes) and rcd
    (406 hashes) runs came out unchanged when built against chaconlib instead of their own copies.

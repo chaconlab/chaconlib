@@ -109,12 +109,7 @@ chacon_default(libadp            adp            DEFINITIONS VOLUME_INCLUDED
 chacon_default(libprotprot       protprot       DEFINITIONS VOLUME_INCLUDED
                LINK chacon::bessel chacon::frm chacon::pdb_volume chacon::volume)
 chacon_default(libfrodock        frodock        DEFINITIONS VOLUME_INCLUDED LINK chacon::protprot)
-find_path(CHACONLIB_ARMADILLO_INCLUDE_DIR armadillo)
-set(_arma_inc)
-if(CHACONLIB_ARMADILLO_INCLUDE_DIR)
-  set(_arma_inc ${CHACONLIB_ARMADILLO_INCLUDE_DIR})
-endif()
-chacon_default(libkorp           korp           LINK chacon::sas chacon::pdb PUBLIC_INCLUDES ${_arma_inc})
+chacon_default(libkorp           korp           LINK chacon::sas chacon::pdb)
 
 # Top-level only: one target that compiles every component, as a smoke test of
 # the tree itself (cmake -S chaconlib -B b && cmake --build b --target chaconlib_check).
@@ -124,10 +119,6 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   if(NOT _fftw_inc)
     list(REMOVE_ITEM _all chacon_volume chacon_pdb_volume chacon_frm chacon_nmafit chacon_ga chacon_adp chacon_protprot chacon_frodock)
     message(STATUS "chaconlib_check: fftw3.h not found, skipping volume and the components that need it")
-  endif()
-  if(NOT CHACONLIB_ARMADILLO_INCLUDE_DIR)
-    list(REMOVE_ITEM _all chacon_korp)
-    message(STATUS "chaconlib_check: armadillo not found, skipping korp")
   endif()
   if(TARGET chacon_gemmi)
     list(APPEND _all chacon_gemmi)

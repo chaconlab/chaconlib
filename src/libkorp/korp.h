@@ -18,8 +18,6 @@
 #define NAMESIZE 1024 // Filename size for Decoy PDBs: a line of the input list
 #define MAXSHELLS 100  // Maximum number of radial shells (for parser input)
 
-#define MIN_COV 1e-10 // Minimum covariance component value (for Armadillo "learn" method)
-
 // GLOBALs (must be extern, see: https://stackoverflow.com/questions/8108634/global-variables-in-header-file)
 extern bool debug;
 extern int verb; // Verbose level

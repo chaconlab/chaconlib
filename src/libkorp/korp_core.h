@@ -262,8 +262,6 @@ float korp4D(contact *contacts, int icont, float *********maps, int nab, int ng,
 // KORP 6D energy function
 double korp6D(contact *contacts, int icont, float *********maps, mesh **meshes, char **mapping, char *smapping, float *fmapping, float *br, char *iaa);
 
-//// KORP GMM energy function (either 3D or 6D)
-
 // Check Secondary Structure conditions for some given contact
 //  mycontact    --> contact
 //  selected_sss --> array of matching secondary structures (in one-letter code, e.g. TBC) (It must be '\0' terminated)

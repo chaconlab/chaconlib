@@ -92,40 +92,6 @@ double corrMaps(float ****map1, float ****map2, mesh **meshes, int nm);
 //           nm         --> Number of meshes (shells)
 double corrMaps(float **map1, float **map2, mesh **meshes, int nm);
 
-// Compute Order_AVE 3D map from a Pobs and Pref maps [float] (all maps must be already allocated)
-// See eq.7 and eq.8 in Order_AVE paper: Liu et al. Proteins 2014.
-// INPUT: imap   --> Input/Output 6D map for X-Y type interaction [float]
-//        tmap   --> Input 6D reference map for All-type interaction [float]
-//        mesh   --> Input Meshes structure (array of radial meshes)
-//        nr     --> Number of Radial bins
-void subtractMap(float **imap, float **tmap, mesh **mesh, int nr);
-// Compute Order_AVE 6D map from a Pobs and Pref maps [float] (all maps must be already allocated)
-// See eq.7 and eq.8 in Order_AVE paper: Liu et al. Proteins 2014.
-// INPUT: imap   --> Input/Output 6D map for X-Y type interaction [float]
-//        tmap   --> Input 6D reference map for All-type interaction [float]
-//        mesh   --> Input Meshes structure (array of radial meshes)
-//        nr     --> Number of Radial bins
-void subtractMap(float ****imap, float ****tmap, mesh **mesh, int nr);
-// Compute Order_AVE 4D map from a Pobs and Pref maps [float] (all maps must be already allocated)
-// See eq.7 and eq.8 in Order_AVE paper: Liu et al. Proteins 2014.
-// INPUT: imap   --> Input/Output 4D map for X-Y type interaction [float]
-//        tmap   --> Input 4D reference map for All-type interaction [float]
-//        nr     --> Number of radial bins
-//        nab    --> Number of alpha or beta bins
-//        nc     --> Number of gamma bins
-void subtractMap(float ****imap, float ****tmap, int nr, int nab, int nc);
-
-// Compute the Log(Probability) from a float observations 3D map
-//   INPUT:  **map --> Input/Output float map
-//           **meshes   --> Meshes array (size "nm")
-//           nm         --> Number of meshes (shells)
-void obs2logP(float **map, mesh **meshes, int nm);
-// Compute the Log(Probability) from a float observations 6D map
-//   INPUT:  ****map --> Input/Output float map
-//           **meshes   --> Meshes array (size "nm")
-//           nm         --> Number of meshes (shells)
-void obs2logP(float ****map, mesh **meshes, int nm);
-
 // Return the cell indices of the maximum value cell for a 3D map
 //   INPUT:  ****map    --> Input/Output float map
 //           **meshes   --> Meshes array (size "nm")

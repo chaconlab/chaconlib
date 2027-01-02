@@ -200,7 +200,7 @@ uninitialised; the `voltool` move adds `apps/voltool`; and a commit of 2026-12-2
 
 | Repo | Branch | Golden now | Verification |
 |---|---|---|---|
-| chaconlib | `main` | - | `chaconlib_check` compiles every component (korp with Armadillo 9.900.5) |
+| chaconlib | `main` | - | `chaconlib_check` compiles every component |
 | rcd | `main` | 406, plus 72 with the KORP potential | `rasp`, `rang` optional (`RCD_BUILD_EXTRA_TOOLS`) |
 | korpm | `main` | 28 hashes, 13 cases | `korpe` and its data moved to Korp (2026-12-22); the maps are git-LFS objects |
 | FRODOCK | `main` (`cleanup` was force-pushed onto it 2026-12-31) | 246 compared of 301 recorded | `frodockgrid` and `frodockonstraints` link `-static` only when `libc.a` is present (since 2026-12-31); install `glibc-static` (RHEL-family) to keep the old static link |

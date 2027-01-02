@@ -110,131 +110,6 @@ void dumpMap(float ****map, int nr, int nab, int nc, FILE *f_map)
 					fwrite(&map[r][a][b][c], sizeof(float), 1, f_map); // Save current 6D bin
 }
 
-// Dump a Diagonal GMM into a binary FILE handle
-// INPUT:  gmm  --> Map array
-// OUTPUT: f    --> File handle
-void dumpGMMd(gmm_diag gmm, FILE *f)
-{
-	// Get number of Gaussians
-	int ngaus = gmm.n_gaus();
-
-	// Get number of Dimensions
-	int ndims = gmm.n_dims();
-
-	// Save number of Gaussians
-	fwrite(&ngaus, sizeof(int), 1, f);
-
-	// Save number of Dimensions
-	fwrite(&ndims, sizeof(int), 1, f);
-
-	// Save weights (hefts)
-	fwrite(gmm.hefts.memptr(), sizeof(double), ngaus, f);
-
-	// Save means
-	fwrite(gmm.means.memptr(), sizeof(double), ngaus*ndims, f);
-
-	// Save diagonal covariances
-	fwrite(gmm.dcovs.memptr(), sizeof(double), ngaus*ndims, f);
-}
-
-// Dump a Full GMM into a binary FILE handle
-// INPUT:  gmm  --> Map array
-// OUTPUT: f    --> File handle
-void dumpGMMf(gmm_full gmm, FILE *f)
-{
-	// Get number of Gaussians
-	int ngaus = gmm.n_gaus();
-
-	// Get number of Dimensions
-	int ndims = gmm.n_dims();
-
-	// Save number of Gaussians
-	fwrite(&ngaus, sizeof(int), 1, f);
-
-	// Save number of Dimensions
-	fwrite(&ndims, sizeof(int), 1, f);
-
-	// Save weights (hefts)
-	fwrite(gmm.hefts.memptr(), sizeof(double), ngaus, f);
-
-	// Save means
-	fwrite(gmm.means.memptr(), sizeof(double), ngaus*ndims, f);
-
-	// Get full covariances
-	fwrite(gmm.fcovs.memptr(), sizeof(double), ngaus*ndims*ndims, f);
-}
-
-
-// Reads a Diagonal GMM from a binary FILE handle
-// INPUT:  gmm  --> Map array
-// OUTPUT: f    --> File handle
-gmm_diag readGMMd(FILE *f)
-{
-	int ngaus; // Number of Gaussians
-	int ndims; // Number of Dimensions
-
-	fread(&ngaus, sizeof(int), 1, f); // Read number of Gaussians
-
-	fread(&ndims, sizeof(int), 1, f); // Read number of Dimensions
-
-	rowvec w(ngaus); // Allocate a row-vector
-	fread(w.memptr(), sizeof(double), ngaus, f); // Read Weights into row-vector memory
-
-	mat m(ndims,ngaus); // Allocate matrix for column-wise means, Mat(nrows,ncols)
-	fread(m.memptr(), sizeof(double), ndims*ngaus, f); // Read Weights into row-vector memory
-
-	mat c(ndims,ngaus); // Allocate matrix for column-wise diagonal covariances for each Gaussian
-	fread(c.memptr(), sizeof(double), ndims*ngaus, f); // Read diagonal covariances into row-vector memory
-
-
-	gmm_diag gmm; // Initialize GMM
-	gmm.set_params(m, c, w);
-
-	return(gmm);
-}
-
-// Reads a Full GMM from a binary FILE handle
-// INPUT:  gmm  --> Map array
-// OUTPUT: f    --> File handle
-gmm_full readGMMf(FILE *f)
-{
-	int ngaus; // Number of Gaussians
-	int ndims; // Number of Dimensions
-
-	fread(&ngaus, sizeof(int), 1, f); // Read number of Gaussians
-
-	fread(&ndims, sizeof(int), 1, f); // Read number of Dimensions
-
-	rowvec w(ngaus); // Allocate a row-vector
-	fread(w.memptr(), sizeof(double), ngaus, f); // Read Weights into row-vector memory
-
-	mat m(ndims,ngaus); // Allocate matrix for column-wise means, Mat(nrows,ncols)
-	fread(m.memptr(), sizeof(double), ndims*ngaus, f); // Read Weights into row-vector memory
-
-	cube c(ndims,ndims,ngaus); // Allocate matrix for column-wise diagonal covariances for each Gaussian
-	fread(c.memptr(), sizeof(double), ndims*ndims*ngaus, f); // Read diagonal covariances into row-vector memory
-
-	gmm_full gmm; // Initialize GMM
-	gmm.set_params(m, c, w);
-
-	return(gmm);
-}
-
-
-//template <typename myGMM>
-//// Reads any GMM from a binary FILE handle
-//// INPUT:  gmm  --> Map array
-//// OUTPUT: f    --> File handle
-//myGMM readGMM(FILE *f)
-//
-//
-//
-//
-//
-//
-//	myGMM gmm; // Initialize GMM
-//
-
 // Get raw Map from binary FILE handle (automatic memory allocation)
 // INPUT: f_map --> File handle (already open)
 //        meshes --> Meshes array
@@ -992,8 +867,8 @@ void dumpMeshes(mesh **meshes, int nr, FILE *f_map)
 	}
 }
 
-// Write header data into map file (common to Binned maps and GMM)
-void writeMapHeader(FILE *f_map, int dimensions, float cutoff, char frame_model, int nonbonding, int nonbonding2, float bonding_factor, int ngauss, bool fullgauss, bool use_ji, bool each_bonding)
+// Write header data into map file
+void writeMapHeader(FILE *f_map, int dimensions, float cutoff, char frame_model, int nonbonding, int nonbonding2, float bonding_factor, bool use_ji, bool each_bonding)
 {
 	int dummyint=0;
 	char char_true=1;
@@ -1005,12 +880,8 @@ void writeMapHeader(FILE *f_map, int dimensions, float cutoff, char frame_model,
 	fwrite(&nonbonding, sizeof(int), 1, f_map);
 	fwrite(&nonbonding2, sizeof(int), 1, f_map);
 	fwrite(&bonding_factor, sizeof(float), 1, f_map);
-	fwrite(&ngauss, sizeof(int), 1, f_map); // Enables GMM stuff
-
-	if(fullgauss)
-		fwrite(&char_true, sizeof(char), 1, f_map); // Enables Full GMM stuff
-	else
-		fwrite(&char_false, sizeof(char), 1, f_map); // Enables Diagonal GMM stuff
+	fwrite(&dummyint, sizeof(int), 1, f_map); // Number of gaussians of the old GMM maps, always 0
+	fwrite(&char_false, sizeof(char), 1, f_map); // Type of gaussians of the old GMM maps, always 0
 
 	// Use ji (1) or Not-use ji (0) interactions (only for 3D)
 	if(use_ji)
@@ -1051,8 +922,8 @@ void writeMeshOA(FILE *f_map, int nr, float *br, int nab, int ng)
 }
 
 
-// Read header data into map file (common to Binned maps and GMM)
-void readMapHeader(FILE *f_map, int *dimensions, float *cutoff, char *frame_model, int *nonbonding, int *nonbonding2, float *bonding_factor, int *ngauss, bool *fullgauss, bool *use_ji, bool *each_bonding)
+// Read header data into map file
+void readMapHeader(FILE *f_map, int *dimensions, float *cutoff, char *frame_model, int *nonbonding, int *nonbonding2, float *bonding_factor, bool *use_ji, bool *each_bonding)
 {
 	fread(dimensions, sizeof(int), 1, f_map); // Number of dimensions (3- or 6-D)
 	fread(cutoff, sizeof(float), 1, f_map); // Distance Cutoff used in map
@@ -1062,14 +933,16 @@ void readMapHeader(FILE *f_map, int *dimensions, float *cutoff, char *frame_mode
 	fread(bonding_factor, sizeof(float), 1, f_map); // Bonding map factor
 
 	// Mon: Add here --symNB and/or --useJI ????
-	fread(ngauss, sizeof(int), 1, f_map); // Number of GMM gaussians (<=0 for Binned maps)
+	int ngauss;
+	fread(&ngauss, sizeof(int), 1, f_map); // Number of gaussians of the old GMM maps (<=0 for Binned maps)
+	if(ngauss > 0)
+	{
+		fprintf(stderr,"readMapHeader> Error, this is a GMM map (%d gaussians) and GMM maps are no longer supported! Forcing exit!\n",ngauss);
+		exit(1);
+	}
 
 	char dummychar;
-	fread(&dummychar, sizeof(char), 1, f_map); // Full (1) or Diagonal (0) gaussians
-	if(dummychar > 0)
-		*fullgauss = true; // Set either true or false for using Full (asymmetric) or Diagonal (spherical) Gaussian functions in the GMM
-	else
-		*fullgauss = false; // Set either true or false for using Full (asymmetric) or Diagonal (spherical) Gaussian functions in the GMM
+	fread(&dummychar, sizeof(char), 1, f_map); // Type of gaussians of the old GMM maps, unused
 
 	fread(&dummychar, sizeof(char), 1, f_map); // Use ji (1) or Not-use ji (0) interactions (only for 3D)
 	if(dummychar > 0)
