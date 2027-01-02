@@ -30,7 +30,7 @@ appear below only as decisions recorded here.
 
 | What | From | When |
 |---|---|---|
-| `src/libtools`, `src/libpdb`, `src/libvolume`, `src/libenergy`, `src/libgausscorr`, `src/libnma`, `src/libnmafit`, `src/libfrm`, `src/libfrodock`, `src/libfrodockcluster`, `src/libprotprot`, `src/libsas`, `src/libbessel`, `src/libga`, `src/librasp`, `src/librasp2` | the copies the four active consumers each carried (FRODOCK, IMODFIT, korpm, rcd). Single-consumer libraries were taken as they were; where copies had drifted, the chaconlib file is the union of the memory fixes, one written verdict per file in `DIVERGENCES.md`. | 2026-12-21 |
+| `src/libtools`, `src/libpdb`, `src/libvolume`, `src/libenergy`, `src/libgausscorr`, `src/libnma`, `src/libnmafit`, `src/libfrm`, `src/libfrodock`, `src/libfrodockcluster`, `src/libprotprot`, `src/libsas`, `src/libbessel`, `src/libga`, `src/librasp`, `src/librasp2` (the last two deleted 2027-01-02) | the copies the four active consumers each carried (FRODOCK, IMODFIT, korpm, rcd). Single-consumer libraries were taken as they were; where copies had drifted, the chaconlib file is the union of the memory fixes, one written verdict per file in `DIVERGENCES.md`. | 2026-12-21 |
 | `src/libkorp` | the frozen `sbg/src/korp`, without `korp.cpp` and `korp_fram.h`, which form the `korp` program and went to Korp | 2026-12-21 |
 | `apps/pdb/pdb.cpp` | korpm's copy, byte-identical to Korp's; Korp had reached it through korpm, so neither repository now depends on the other | 2026-12-22 |
 | `src/libtools/include/real_timer.h` | korpm's `time.h`, byte-identical | 2026-12-22 |
@@ -97,6 +97,12 @@ The consumers' executables are byte-identical with and without the change. Consu
 these sources (IMOD, IMODFIT, FRODOCK) had their CMake lists updated with the same pin. One
 leftover: the short-form include symlink `includes/libgausscorr` still points at the deleted
 directory.
+
+### RASP libraries removed (2027-01-02)
+
+`src/librasp` and `src/librasp2` (targets `chacon::rasp`, `chacon::rasp2`, and their `includes/`
+links) were built but linked by no program: rcd's and korpe's `--rasp` options no longer call RASP
+(the call went in 2024), and rcd's standalone `rasp` program, run by nothing, was deleted with them.
 
 ## Build system
 
@@ -262,7 +268,6 @@ consumer's golden run, and where a fix changed an output the consumer regenerate
 | 2026-12-30 | `libnma`: ARPACK `ncv` clamped to `N`, `exit(1)` on a negative `dsaupd` info | for `N < 100` `dsdrv1_AP_BP_W_mon` and `dsdrv1_A_B_W_mon` (`diag --eigensolver 3` and `4`) ran `dseupd` on garbage, printed inf eigenvalues and exited 0 |
 | 2026-12-30 (two commits) | `libpdb`: `writeCharge`, `writeVDW` and `writeELE` delete their volume with `delete`, not `free` | alloc-dealloc mismatch (ASan, `frodockgrid -m 2`). The map written is unchanged; `writeVDW` and `writeELE` have no caller and were only compile-checked |
 | 2026-12-30 | `libnma`: `vwMCA3x` gives body 1 the same atom boundary as `dydqMCA3x` | under `di2cartVW` the NH atom (PHI) and the NH,CA atoms (PSI) landed in body 2, so the V/W Cartesian modes of the N,CA,C model differed from the K-matrix path |
-| 2027-01-02 | `librasp2`: `RASP.ini` and `bbdep11.bin` were read from `/home/mon/git/sbg/src/rasp`, compiled in. `rasp_data_dir()` looks them up the first time `GetPar()`/`GetLib()` need them: `$RASP_DATA`, the directory of the executable, then `../src/rasp` from it; without `RASP.ini` it lists the places searched and exits 1 (it was 0) | no consumer calls those loaders today; nothing runs at start-up, so a program that links `librasp2` without using them is unaffected |
 
 Two fixes were merged and then reverted, both on 2026-12-30:
 
@@ -287,7 +292,7 @@ Found while removing warnings (2027-01-02) and kept, because fixing them changes
 code now says what it does. `libga/rcd_stuff.cpp`: a backbone clash loop has the condition
 `(j = 0)`, so it never runs (`j >= 0` was probably meant). `librasp2/ec.cpp`: `(rad[i][k],
 Frm[i].vdw[0])` is a comma expression, so the divisor is `Frm[i].vdw[0]` and `rad[i][k]` is
-dropped (a sum, and `Frm[l]`, were probably meant). `libkorp/korp_core.cpp`: the solvent
+dropped (a sum, and `Frm[l]`, were probably meant; `librasp2` was deleted later the same day). `libkorp/korp_core.cpp`: the solvent
 accessible surface stored in a contact passes through a `char`, so the clamp at 255 never
 applied.
 `libnma/libnma_move.cpp`: a fixed translational degree of freedom leaves `Ti2[axis]` as the

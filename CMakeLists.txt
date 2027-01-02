@@ -107,8 +107,6 @@ chacon_default(libnma            nma            LINK chacon::pdb chacon::tools)
 chacon_default(libsas            sas            LINK chacon::pdb)
 chacon_default(libbessel         bessel         LINK chacon::pdb)
 chacon_default(libfrodockcluster frodockcluster LINK chacon::pdb)
-chacon_default(librasp           rasp           LINK chacon::pdb)
-chacon_default(librasp2          rasp2          LINK chacon::pdb)
 chacon_default(libfrm            frm            DEFINITIONS VOLUME_INCLUDED PDB_INCLUDED
                LINK chacon::pdb_volume chacon::volume chacon::tools)
 chacon_default(libnmafit         nmafit         DEFINITIONS VOLUME_INCLUDED

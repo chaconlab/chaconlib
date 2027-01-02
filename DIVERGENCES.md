@@ -64,7 +64,7 @@ Two different parsers, kept as two components, each with one copy:
 `libenergy` (korpm = rcd, byte-identical), `libgausscorr` (FRODOCK = IMODFIT),
 `libnma`, `libnmafit` (IMODFIT), `libfrm`, `libfrodock`, `libfrodockcluster`, `libprotprot`,
 `libsas`, `libbessel` (FRODOCK), `libga` (rcd) were taken from that consumer as they were.
-`librasp`, `librasp2` and `libkorp` came from the frozen sbg tree; `libkorp` is
+`librasp`, `librasp2` (deleted 2027-01-02, unused) and `libkorp` came from the frozen sbg tree; `libkorp` is
 `sbg/src/korp` without `korp.cpp` and `korp_fram.h`, which form the `korp` program.
 
 `libgausscorr` is on that list because it was taken in on 2026-12-21 as the verdicts above were

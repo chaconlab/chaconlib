@@ -114,7 +114,6 @@ hashes, IMODFIT 10, NMA 4, rcd 406, ADP_EM 522, Korp 12, korpm 26, clust 6.
 | `src/libsas` | `chacon::sas` | solvent accessible surface | FRODOCK, Korp |
 | `src/libbessel` | `chacon::bessel` | Bessel functions | FRODOCK |
 | `src/libga` | `chacon::ga` | loop closure / sampling | rcd |
-| `src/librasp`, `src/librasp2` | `chacon::rasp`, `chacon::rasp2` | RASP side-chain repacking (third party, IBP CAS) | rcd |
 | `src/libkorp` | `chacon::korp` | KORP potential core | Korp |
 
 Small header-only helpers in `src/libtools/include`: `split.h` (string splitting; ADP_EM,
@@ -206,7 +205,7 @@ Programs fetch chaconlib itself at configure time; with no network on the machin
 point them at a checkout with `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=...`.
 
 These stay in the tree because no maintained package gives the same code, and replacing them
-could change results: RASP (`librasp`, `librasp2`), the spherical-harmonics code in `libfrm`,
+could change results: the spherical-harmonics code in `libfrm`,
 and Agner Fog's Mersenne Twister (`libtools`, `libsas`).
 
 ## Records

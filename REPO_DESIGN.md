@@ -139,7 +139,8 @@ consumer's copy is deleted in the same commit that starts linking the shared tar
 - `inma` goes to IMOD (internal coordinates, verified from its header).
 - `pcatool` goes to NMA (owner decision, 2026-12-28; it was in IMOD). Only NMA builds it, so it
   is not in chaconlib's `apps/`.
-- `rasp` program and `rang` stay in rcd (doubt rule); `librasp*` go to chaconlib.
+- `rasp` program and `rang` stay in rcd (doubt rule); `librasp*` go to chaconlib. (All three were
+  deleted on 2027-01-02: no program ran `rasp` or linked `librasp*`.)
 - `clust` gets its own repo.
 - `frodrugview` stays in FRODOCK (doubt rule).
 - `libfrm` goes to chaconlib (factory rule).
