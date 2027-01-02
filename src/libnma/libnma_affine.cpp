@@ -708,7 +708,7 @@ void multMatrix_4x4_x_4x4(double *A, double *B, double *C)
 }
 
 // Shows a standard format matrix (standard output)
-void show_matrix_standard(double *matrix, int size, char *name)
+void show_matrix_standard(double *matrix, int size, const char *name)
 {
 	int i=0;
 	int j=0;

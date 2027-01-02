@@ -969,7 +969,7 @@ Macromolecule *Macromolecule::select_Box(float *min, float *max)
 
 // MON made (23/5/2019)
 // Write just the indicated loop (from the index of first residue "ifr" to index of last residue "lfr") into a Multi-PDB
-bool Macromolecule::writeMloop( char *name, int n, int ifr, int ilr, char chain)
+bool Macromolecule::writeMloop( const char *name, int n, int ifr, int ilr, char chain)
 {
 	FILE *file;
 	char line[128]; // an 82-column PDB line, with room for wider numbers

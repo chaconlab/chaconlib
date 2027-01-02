@@ -141,8 +141,7 @@ Only what this repository's own history shows.
 
 ### Compiler warnings removed (2027-01-02)
 
-Every component builds without a warning under gcc 13 with `-O2 -Wall -Wextra` (the two left
-are in `libnma_def.cpp`, which was being changed in parallel), and so do the programs in `apps/`
+Every component builds without a warning under gcc 13 with `-O2 -Wall -Wextra`, and so do the programs in `apps/`
 and the library under the flags of each consumer (`-O3`, other defines). `tools/check_warnings.sh`
 builds the components with `-Werror` and fails on a warning; the consumers have the same gate as an
 option, `<PROJ>_WERROR=ON`. Most fixes leave the object code
@@ -176,6 +175,11 @@ Changes to the code, all with the golden hashes of every consumer unchanged:
 - `apps/`: `nmafit` writes its output names into buffers 64 bytes longer than the base name;
   `voltool` returned `NULL` (exit status 0) for an unknown extension, now 1; `rmsd` and `pdb`
   computed a first convergence step from an unset score and cut ".pdb" off names shorter than 4.
+- Third pass, for the consumers not built before (IMOD, NMA and their optional tools): libnma's
+  `allocate`, `reallocate`, `save_ptraj_modes`, `show_matrix_standard` and libpdb's `writeMloop`
+  take `const char *`; `ludcmp()` (libnma_def) picks the pivot row `j` when no row of a column
+  passes the test (it was unset, possible only with NaN); `compute_deformability` writes
+  "mod<N>" into 16 bytes (it was 8, 5 of them for the number).
 
 Bugs found and kept, because the fix changes results (see "Bugs left in place").
 

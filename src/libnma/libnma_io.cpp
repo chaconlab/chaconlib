@@ -21,7 +21,7 @@
 #include <libtools/include/checked_io.h>
 
 // Memory allocator
-void *allocate(size_t size, char *message)
+void *allocate(size_t size, const char *message)
 {
 	void *pointer;
 	if( !(pointer = (void *) malloc(size) ) ) // Allocating memory with malloc
@@ -33,7 +33,7 @@ void *allocate(size_t size, char *message)
 }
 
 // Memory re-allocator
-void *reallocate(void *pointer, size_t size, char *message)
+void *reallocate(void *pointer, size_t size, const char *message)
 {
 	if( !(pointer = (void *) realloc(pointer,size) ) ) // Allocating memory with malloc
 	{
@@ -44,7 +44,7 @@ void *reallocate(void *pointer, size_t size, char *message)
 }
 
 // Saves & Normalizes eigenpairs according to "ptraj" format (normalizes by default)
-void save_ptraj_modes (char * name, int size, int start_mode, int end_mode, floating *eigval, floating *eigvect,bool norm_switch)
+void save_ptraj_modes (const char * name, int size, int start_mode, int end_mode, floating *eigval, floating *eigvect,bool norm_switch)
 {
 	floating vectorrmsd,norm = 0;
 	FILE *out;
@@ -87,7 +87,7 @@ void save_ptraj_modes (char * name, int size, int start_mode, int end_mode, floa
 }
 
 // Saves & Normalizes eigenpairs with "ptraj" format (normalizes by default) SINGLE PRECISION
-void save_ptraj_modes (char * name, int size, int start_mode, int end_mode, float *eigval, float *eigvect,bool norm_switch)
+void save_ptraj_modes (const char * name, int size, int start_mode, int end_mode, float *eigval, float *eigvect,bool norm_switch)
 {
 	double vectorrmsd,norm = 0.0;
 	FILE *out;

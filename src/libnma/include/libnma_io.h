@@ -4,14 +4,14 @@
 #include "nma.h"
 
 // Memory allocator
-void *allocate(size_t size, char *message);
+void *allocate(size_t size, const char *message);
 // Memory re-allocator
-void *reallocate(void *pointer, size_t size, char *message);
+void *reallocate(void *pointer, size_t size, const char *message);
 
 // Saves & Normalizes eigenpairs according to "ptraj" format (normalizes by default)
-void save_ptraj_modes (char *, int, int, int, floating *, floating *, bool norm_switch=true);
+void save_ptraj_modes (const char *, int, int, int, floating *, floating *, bool norm_switch=true);
 // Saves & Normalizes eigenpairs with "ptraj" format (normalizes by default) SINGLE PRECISION
-void save_ptraj_modes (char * name, int size, int start_mode, int end_mode, float *eigval, float *eigvect,bool norm_switch);
+void save_ptraj_modes (const char * name, int size, int start_mode, int end_mode, float *eigval, float *eigvect,bool norm_switch);
 
 // Reverse eigenvalues/eigenvectors ordering
 // eval --> eigenvalues array

@@ -68,7 +68,7 @@ void getExpMat(float *coords, int natoms, double *vector, int *cluster, int nclu
 // iters --> Number of interations (Alexa's method?)
 void getExp(double *Af, double *X, double scale, int iters=7);
 // Shows a standard format matrix (standard output)
-void show_matrix_standard(double *matrix, int size, char *name);
+void show_matrix_standard(double *matrix, int size, const char *name);
 // This calculates the Error (formula XX in Bryden's paper).
 // The Error is the distance between the eigenvector component and the affine model evaluation.
 // pos --> atom position

@@ -208,6 +208,7 @@ void ludcmp(double **a, int n, int *indx, double *d, double *vv)
                         a[i][j]=(double) sum;
                 }
                 big=0.0;
+                imax=j; // kept if every row of the column is NaN
                 for (i=j;i<=n;i++) {
                         sum=a[i][j];
                         for (k=1;k<j;k++)
@@ -336,7 +337,7 @@ void compute_def (int num_atoms, float *pdb_model, double *dist_matrix,
 int i,j,size;
 // FILE *out;
 double scale_factor;
-char file_name[8];
+char file_name[16];
 
 size=num_atoms*3;
 

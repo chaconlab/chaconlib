@@ -269,7 +269,7 @@ public:
 	Macromolecule *select_Box(float *min, float *max);
 
 	// Write just the indicated loop (from the index of first residue "ifr" to index of last residue "lfr") into a Multi-PDB
-	bool writeMloop( char *name, int n, int ifr, int ilr, char chain = 'A');
+	bool writeMloop( const char *name, int n, int ifr, int ilr, char chain = 'A');
 
 	void lsms( float PR, bool inner=false );
 
