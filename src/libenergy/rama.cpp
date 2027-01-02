@@ -94,6 +94,20 @@ void MatrixFree(float **M, int size)
 
 
 //  Reads all Dunbrack's H3 PDFs from file
+// Frees what read_h3() returned (NULL is allowed).
+void free_h3(float ***maps)
+{
+	if(maps == NULL)
+		return;
+	for(int i = 0; maps[i] != NULL; i++)
+	{
+		for(int j = 0; maps[i][j] != NULL; j++)
+			free(maps[i][j]);
+		free(maps[i]);
+	}
+	free(maps);
+}
+
 float ***read_h3(char *file, int *p_size, float *p_step)
 {
 
@@ -118,7 +132,10 @@ float ***read_h3(char *file, int *p_size, float *p_step)
 
 	printf("rcd> reading %d maps aa %d nt %d ct %d\n", ntot, nnom, nnt, nct);
 
-	mapas = (float ***)malloc(sizeof(float **)*ntot);
+	// One extra NULL pointer closes the list of maps and each map's list of rows, so free_h3()
+	// can release them without knowing ntot or bins.
+	mapas = (float ***)malloc(sizeof(float **)*(ntot+1));
+	mapas[ntot] = NULL;
 
 	char mapaname[ntot][20];
 	for (int i = 0; i < ntot; ++i)
@@ -126,16 +143,13 @@ float ***read_h3(char *file, int *p_size, float *p_step)
 		chacon::read_exact(&bins, sizeof(int), 1, f, "read_h3");  // must be a int....
 		chacon::read_exact(&paso, sizeof(float), 1, f, "read_h3");
 		chacon::read_exact(&mapaname[i], sizeof(char), 20, f, "read_h3");
-		mapas[i] = (float **)malloc(sizeof(float *)*bins);
+		mapas[i] = (float **)malloc(sizeof(float *)*(bins+1));
+		mapas[i][bins] = NULL;
 
 		for(int j=0; j < bins; ++j)
 		{
 			mapas[i][j] = (float *)malloc(sizeof(float)*bins);
-			for(int k=0; k < bins; ++k)
-			{
-				chacon::read_exact(&mapas[i][j][k], sizeof(float), 1, f, "read_h3");
-
-			}
+			chacon::read_exact(mapas[i][j], sizeof(float), bins, f, "read_h3"); // one row
 		}
 	}
 

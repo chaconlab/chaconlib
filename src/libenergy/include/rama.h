@@ -17,6 +17,7 @@
 
 // read H3 maps
 float ***read_h3(char *file, int *h3size, float *h3step); // Read a Dunbrack map (generated with our "rang" program)
+void free_h3(float ***maps); // Frees what read_h3() returned
 
 
 // Dunbrack stuff
