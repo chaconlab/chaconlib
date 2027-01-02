@@ -219,6 +219,9 @@ consumer's golden suite gives the same hashes before and after. Instructions per
   same way against `floorf`).
 - `libpdb`: `pdbIter::add()` copies the child lists with `memcpy`, and the fragment and atom
   accessors are inline in `pdbIter.h`.
+- `libpdb`: the four RMSD superposition fits (`minRmsd()`, `minWRmsd()`, with and without masks)
+  keep both coordinate lists in one block per call instead of two `malloc`s per atom (imodfit
+  -1.9%). `libga`: `clash_cg_atom()` tests each grid axis as soon as it is computed.
 - `libnma`: `make_ipas_new0()` reads the positions once and grows the contact list
   geometrically (it was one `realloc` per contact).
 

@@ -1053,17 +1053,20 @@ float Macromolecule::minRmsd( Macromolecule * mol2, float mdest[4][4] )
 	Tcoor pos1,pos2;
 	Atom *at,*at2;
 	int num_atoms=0;
-	int n,i,j;
+	int i,j;
 	num_atoms = get_num_atoms();
 
 	end = true;
 
 	ref_xlist = (double **) malloc(sizeof(double *) * num_atoms );
 	mov_xlist = (double **) malloc(sizeof(double *) * num_atoms );
-	for(n = 0; n < num_atoms; n++ )
+	// One block holds both coordinate lists (3 doubles per atom each); it used to be two
+	// mallocs per atom on every call, and the fits call this every iteration.
+	double *xyz_block = (double *) malloc(sizeof(double) * 6 * (num_atoms > 0 ? num_atoms : 1));
+	for(int a = 0; a < num_atoms; a++ )
 	{
-		ref_xlist[n] = (double *) malloc(sizeof(double)*3 );
-		mov_xlist[n] = (double *) malloc(sizeof(double)*3 );
+		ref_xlist[a] = xyz_block + 3*a;
+		mov_xlist[a] = xyz_block + 3*(num_atoms + a);
 	}
 
 	initAll();
@@ -1120,11 +1123,7 @@ float Macromolecule::minRmsd( Macromolecule * mol2, float mdest[4][4] )
 	mdest[3][3] = 1.0;
 
 	// Free memory
-	for(n = 0; n < num_atoms; n++ )
-	{
-		free( ref_xlist[n] );
-		free( mov_xlist[n] );
-	}
+	free( xyz_block );
 	free( ref_xlist );
 	free( mov_xlist );
 
@@ -1143,11 +1142,19 @@ float Macromolecule::minRmsd( Macromolecule * mol2, float mdest[4][4], bool *mas
 	Tcoor pos1,pos2;
 	Atom *at1,*at2;
 	int num_atoms=0;
-	int n,i,j,ncommon=0;
+	int i,j,ncommon=0;
 	num_atoms = get_num_atoms();
 
 	ref_xlist = (double **) malloc(sizeof(double *) * num_atoms );
 	mov_xlist = (double **) malloc(sizeof(double *) * num_atoms );
+	// One block holds both coordinate lists (3 doubles per atom each); it used to be two
+	// mallocs per atom on every call, and the fits call this every iteration.
+	double *xyz_block = (double *) malloc(sizeof(double) * 6 * (num_atoms > 0 ? num_atoms : 1));
+	for(int a = 0; a < num_atoms; a++ )
+	{
+		ref_xlist[a] = xyz_block + 3*a;
+		mov_xlist[a] = xyz_block + 3*(num_atoms + a);
+	}
 
 	pdbIter *iter1,*iter2;
 	iter1 = new pdbIter(this,false);
@@ -1174,9 +1181,6 @@ float Macromolecule::minRmsd( Macromolecule * mol2, float mdest[4][4], bool *mas
 				if(debug)
 					printf("Getting atoms %d (%s) and %d (%s)\n",iter1->pos_atom,at1->getName(),iter2->pos_atom,at2->getName());
 
-				// allocating memory
-				ref_xlist[ncommon] = (double *) malloc(sizeof(double)*3 );
-				mov_xlist[ncommon] = (double *) malloc(sizeof(double)*3 );
 
 				for (int i = 0; i < 3; i++ )
 				{
@@ -1224,11 +1228,7 @@ float Macromolecule::minRmsd( Macromolecule * mol2, float mdest[4][4], bool *mas
 	mdest[3][3] = 1.0;
 
 	// Free memory
-	for(n = 0; n < ncommon; n++ )
-	{
-		free( ref_xlist[n] );
-		free( mov_xlist[n] );
-	}
+	free( xyz_block );
 	free( ref_xlist );
 	free( mov_xlist );
 
@@ -1250,15 +1250,18 @@ float Macromolecule::minWRmsd( Macromolecule * mol2, float mdest[4][4], double *
 	Tcoor pos1,pos2;
 	Atom *at,*at2;
 	int num_atoms=0;
-	int n,i,j;
+	int i,j;
 	num_atoms = get_num_atoms();
 
 	ref_xlist = (double **) malloc(sizeof(double *) * num_atoms );
 	mov_xlist = (double **) malloc(sizeof(double *) * num_atoms );
-	for(n = 0; n < num_atoms; n++ )
+	// One block holds both coordinate lists (3 doubles per atom each); it used to be two
+	// mallocs per atom on every call, and the fits call this every iteration.
+	double *xyz_block = (double *) malloc(sizeof(double) * 6 * (num_atoms > 0 ? num_atoms : 1));
+	for(int a = 0; a < num_atoms; a++ )
 	{
-		ref_xlist[n] = (double *) malloc(sizeof(double)*3 );
-		mov_xlist[n] = (double *) malloc(sizeof(double)*3 );
+		ref_xlist[a] = xyz_block + 3*a;
+		mov_xlist[a] = xyz_block + 3*(num_atoms + a);
 	}
 
 	initAll();
@@ -1314,11 +1317,7 @@ float Macromolecule::minWRmsd( Macromolecule * mol2, float mdest[4][4], double *
 	mdest[2][3] = mov_to_ref[2]  - (mdest[2][0]*mov_com[0] + mdest[2][1]*mov_com[1] + mdest[2][2]*mov_com[2]);
 
 	// Free memory
-	for(n = 0; n < num_atoms; n++ )
-	{
-		free( ref_xlist[n] );
-		free( mov_xlist[n] );
-	}
+	free( xyz_block );
 	free( ref_xlist );
 	free( mov_xlist );
 
@@ -1340,12 +1339,20 @@ float Macromolecule::minWRmsd( Macromolecule * mol2, float mdest[4][4], double *
 	Tcoor pos1,pos2;
 	Atom *at1,*at2;
 	int num_atoms=0, ncommon=0;
-	int n,i,j;
+	int i,j;
 	num_atoms = get_num_atoms();
 
 
 	ref_xlist = (double **) malloc(sizeof(double *) * num_atoms );
 	mov_xlist = (double **) malloc(sizeof(double *) * num_atoms );
+	// One block holds both coordinate lists (3 doubles per atom each); it used to be two
+	// mallocs per atom on every call, and the fits call this every iteration.
+	double *xyz_block = (double *) malloc(sizeof(double) * 6 * (num_atoms > 0 ? num_atoms : 1));
+	for(int a = 0; a < num_atoms; a++ )
+	{
+		ref_xlist[a] = xyz_block + 3*a;
+		mov_xlist[a] = xyz_block + 3*(num_atoms + a);
+	}
 	profile2 = (double *) malloc(sizeof(double) * num_atoms );
 
 	if(!ref_xlist || !mov_xlist || !profile2)
@@ -1376,9 +1383,6 @@ float Macromolecule::minWRmsd( Macromolecule * mol2, float mdest[4][4], double *
 				at1->getPosition(pos1);
 				at2->getPosition(pos2);
 
-				// allocating memory
-				ref_xlist[ncommon] = (double *) malloc(sizeof(double)*3 );
-				mov_xlist[ncommon] = (double *) malloc(sizeof(double)*3 );
 
 				for (i = 0; i < 3; i++ )
 				{
@@ -1430,11 +1434,7 @@ float Macromolecule::minWRmsd( Macromolecule * mol2, float mdest[4][4], double *
 
 
 	// Free memory
-	for(n = 0; n < ncommon; n++ )
-	{
-		free( ref_xlist[n] );
-		free( mov_xlist[n] );
-	}
+	free( xyz_block );
 	free( ref_xlist );
 	free( mov_xlist );
 

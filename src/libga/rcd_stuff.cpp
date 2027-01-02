@@ -537,10 +537,15 @@ int clash(vlVolume *vlm, double** co, double**  p1co,  int nr_atoms_loop, int /*
 // Whether the atom at p lies in a pocket-map voxel above the clash threshold.
 static bool clash_cg_atom(float *m_pData, vlPoint3f &pos, double *p)
 {
+	// Each axis is tested as soon as it is known, so an atom outside the grid costs at most
+	// one division (same voxel and same answer as testing all three at the end).
 	int x=iround_f( ((p[0]- pos.x()) / unitsx) );
+	if (x < 0 || x >= limitx) return false;
 	int y=iround_f( ((p[1]- pos.y()) / unitsy) );
+	if (y < 0 || y >= limity) return false;
 	int z=iround_f( ((p[2]- pos.z()) / unitsz) );
-	return (x < limitx && y < limity && z < limitz && x >= 0 && y >= 0 && z >= 0) && (*(m_pData + (z*stepz+y*stepy+x))>0.00001);
+	if (z < 0 || z >= limitz) return false;
+	return *(m_pData + (z*stepz+y*stepy+x)) > 0.00001;
 }
 
 // Side-chain atoms tested for a clash: CB (not Gly) and O, selected by mode
