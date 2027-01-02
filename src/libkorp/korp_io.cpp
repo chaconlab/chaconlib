@@ -91,8 +91,7 @@ void dumpMap(float ****map, mesh **meshes, int nr, FILE *f_map)
 		nc = (int) roundf( 2*M_PI / meshes[r]->dchi );
 		for(int a=0; a<meshes[r]->ncells; a++)
 			for(int b=0; b<meshes[r]->ncells; b++)
-				for(int c=0; c<nc; c++)
-					fwrite(&map[r][a][b][c], sizeof(float), 1, f_map); // Save current 6D bin
+				fwrite(map[r][a][b], sizeof(float), nc, f_map); // Save current 6D bin (one write per row)
 	}
 }
 
@@ -107,8 +106,7 @@ void dumpMap(float ****map, int nr, int nab, int nc, FILE *f_map)
 	for(int r=0; r<nr; r++) // Screen meshes (shells)
 		for(int a=0; a<nab; a++)
 			for(int b=0; b<nab; b++)
-				for(int c=0; c<nc; c++)
-					fwrite(&map[r][a][b][c], sizeof(float), 1, f_map); // Save current 6D bin
+				fwrite(map[r][a][b], sizeof(float), nc, f_map); // Save current 6D bin (one write per row)
 }
 
 // Get raw Map from binary FILE handle (automatic memory allocation)
@@ -162,14 +160,12 @@ float ****getMap(FILE *f_map, mesh **meshes, int nr, int *p_smap)
 		{
 			map[r][a] = (float **) malloc( sizeof(float *) * meshes[r]->ncells ); // Allocate dimensions (ThetaB,PsiB) for B residue
 			smap += sizeof(float *) * meshes[r]->ncells;
+			float *rows = (meshes[r]->ncells > 0) ? (float *) malloc( sizeof(float) * meshes[r]->ncells * nc ) : NULL; // all the rows of (r,a) in one block: freeMap() frees map[r][a][0]
 			for(int b=0; b<meshes[r]->ncells; b++)
 			{
-				map[r][a][b] = (float *) malloc( sizeof(float) * nc ); // Allocate cells for Chis
+				map[r][a][b] = rows + b * nc; // Allocate cells for Chis
 				smap += sizeof(float) * nc;
-				for(int c=0; c<nc; c++)
-				{
-					chacon::read_exact(&map[r][a][b][c], sizeof(float), 1, f_map, "getMap"); // Read all orientation bins for A residue
-				}
+				chacon::read_exact(map[r][a][b], sizeof(float), nc, f_map, "getMap"); // Read all orientation bins for A residue (one read per row)
 			}
 		}
 	}
@@ -202,14 +198,12 @@ float ****getMap(FILE *f_map, int nr, int nab, int ng, int *p_smap)
 		{
 			map[r][a] = (float **) malloc( sizeof(float *) * nab ); // Allocate Beta bins
 			smap += sizeof(float *) * nab;
+			float *rows = (nab > 0) ? (float *) malloc( sizeof(float) * nab * ng ) : NULL; // all the rows of (r,a) in one block: freeMap() frees map[r][a][0]
 			for(int b=0; b<nab; b++)
 			{
-				map[r][a][b] = (float *) malloc( sizeof(float) * ng ); // Allocate Gamma bins
+				map[r][a][b] = rows + b * ng; // Allocate Gamma bins
 				smap += sizeof(float) * ng;
-				for(int g=0; g<ng; g++)
-				{
-					chacon::read_exact(&map[r][a][b][g], sizeof(float), 1, f_map, "getMap"); // Read all orientation bins
-				}
+				chacon::read_exact(map[r][a][b], sizeof(float), ng, f_map, "getMap"); // Read all orientation bins (one read per row)
 			}
 		}
 	}
@@ -1165,6 +1159,7 @@ float **read_wmap(char *wmap_file, char *aa2i)
 		}
 	}
 
+	fclose(f);
 	return wmap;
 }
 

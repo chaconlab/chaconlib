@@ -259,6 +259,7 @@ int read_ptraj( char * file, double **evect, double **evals, int *numatoms, int 
 			}
 		}
 	}
+	fclose(f_file);
 	*evect = vector;
 	*evals = values;
 	return ( 0 );
@@ -321,6 +322,7 @@ trs *read_ptraj( char * file, int numatoms, int *n_vectors  )
 			}
 		}
 	}
+	fclose(f_file);
 	printf("Msg (ptraj_read): Reading succeded !!!\n");
 	return (vector);
 }
@@ -431,6 +433,8 @@ void read_TSfunc(char *file, TSfunc **funcs, int *n_func)
 		for(int i=0; i<n_line; i++)
 			printf("read_TSfunc> %c%c %d %f %f %f\n", p_funcs[i].i, p_funcs[i].j, p_funcs[i].t, p_funcs[i].a, p_funcs[i].b, p_funcs[i].c );
 
+	free(line); // getline() buffer
+	fclose(f_file);
 	*n_func=n_line;
 	*funcs = p_funcs; // outputing...
 }

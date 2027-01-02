@@ -1581,6 +1581,8 @@ inline int new_arcs(int i, double **circles, double **arcsnew,  double *angles, 
     static double ri, si, ti;
     static int number_cond;
     static int num_arc;
+    int misses; // failed containment tests in the current count
+    const int misses_allowed = (i < nls - 1) ? 0 : 1; // nls-2 of the tests must pass
 
 
 
@@ -1629,9 +1631,13 @@ inline int new_arcs(int i, double **circles, double **arcsnew,  double *angles, 
 /* 		if i-th circle is inside of all other positive and outside of */
 /*         all other negative circles, it will be new arc */
 
+	// Only number_cond == nls-2 matters and each test adds 0 or 1: stop once that count is out
+	// of reach (misses_allowed is 1 when i == nls-1, which the loop does not skip).
+	misses = 0;
 	for (j = 0; j < nls -1; ++j) {
 	    if (j != i) {
-	     number_cond += circle_in_circle(i, j, circles);
+	     if (circle_in_circle(i, j, circles)) number_cond++;
+	     else if (++misses > misses_allowed) break;
 	    }
 	}
 
@@ -1658,11 +1664,14 @@ inline int new_arcs(int i, double **circles, double **arcsnew,  double *angles, 
 
 	for (j = 0; j <= na -1; ++j) {
 	    number_cond = 0;
+	    // midpoint of the arc between angles j and j+1: the same for every other circle jj
+	    t = ti + ri * cos((angles[j] + angles[j+1]) / 2.);
+	    s = si + ri * sin((angles[j] + angles[j+1]) / 2.);
+	    misses = 0; // stop once number_cond == nls-2 is out of reach (see above)
 	    for (jj = 0; jj < nls -1; ++jj) {
 		if (jj != i) {
-		    t = ti + ri * cos((angles[j] + angles[j+1]) / 2.);
-		    s = si + ri * sin((angles[j] + angles[j+1]) / 2.);
-		    number_cond += point_in_circle(t, s, jj, circles);
+		    if (point_in_circle(t, s, jj, circles)) number_cond++;
+		    else if (++misses > misses_allowed) break;
 		}
 	    }
 
@@ -1676,11 +1685,14 @@ inline int new_arcs(int i, double **circles, double **arcsnew,  double *angles, 
 	    }
 	}
 	number_cond = 0;
+	// midpoint of the closing arc (from the last angle round to the first)
+	t = ti + ri * cos((angles[0] + piBY2 + angles[na]) / 2.);
+	s = si + ri * sin((angles[0] + piBY2 + angles[na]) / 2.);
+	misses = 0;
 	for (j = 0; j < nls -1; ++j) {
 	    if (j != i) {
-		t = ti + ri * cos((angles[0] + piBY2 + angles[na]) / 2.);
-		s = si + ri * sin((angles[0] + piBY2 + angles[na]) / 2.);
-		number_cond += point_in_circle(t, s, j, circles);
+		if (point_in_circle(t, s, j, circles)) number_cond++;
+		else if (++misses > misses_allowed) break;
 	    }
 	}
 
@@ -1716,6 +1728,8 @@ inline int new_arcs_3(int i, double **circles, double **arcsnew,  double *angles
     static double ri, si, ti;
     static int number_cond;
     static int num_arc;
+    int misses; // failed containment tests in the current count
+    const int misses_allowed = (i < nls - 1) ? 0 : 1; // nls-2 of the tests must pass
 
 
 
@@ -1806,11 +1820,14 @@ for (j = 0; j < nls -1; ++j)
 
 	for (j = 0; j <= na -1; ++j) {
 	    number_cond = 0;
+	    // midpoint of the arc between angles j and j+1: the same for every other circle jj
+	    t = ti + ri * cos((angles[j] + angles[j+1]) / 2.);
+	    s = si + ri * sin((angles[j] + angles[j+1]) / 2.);
+	    misses = 0; // stop once number_cond == nls-2 is out of reach (see above)
 	    for (jj = 0; jj < nls -1; ++jj) {
 		if (jj != i) {
-		    t = ti + ri * cos((angles[j] + angles[j+1]) / 2.);
-		    s = si + ri * sin((angles[j] + angles[j+1]) / 2.);
-		    number_cond += point_in_circle(t, s, jj, circles);
+		    if (point_in_circle(t, s, jj, circles)) number_cond++;
+		    else if (++misses > misses_allowed) break;
 		}
 	    }
 
@@ -1824,11 +1841,14 @@ for (j = 0; j < nls -1; ++j)
 	    }
 	}
 	number_cond = 0;
+	// midpoint of the closing arc (from the last angle round to the first)
+	t = ti + ri * cos((angles[0] + piBY2 + angles[na]) / 2.);
+	s = si + ri * sin((angles[0] + piBY2 + angles[na]) / 2.);
+	misses = 0;
 	for (j = 0; j < nls -1; ++j) {
 	    if (j != i) {
-		t = ti + ri * cos((angles[0] + piBY2 + angles[na]) / 2.);
-		s = si + ri * sin((angles[0] + piBY2 + angles[na]) / 2.);
-		number_cond += point_in_circle(t, s, j, circles);
+		if (point_in_circle(t, s, j, circles)) number_cond++;
+		else if (++misses > misses_allowed) break;
 	    }
 	}
 

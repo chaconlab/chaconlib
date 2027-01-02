@@ -255,6 +255,15 @@ inline DataType vlVolDataLayout<DataType, vlLayout::Linear>::getVoxel(const vlPo
   return (0);
 }
 
+// (int)floor(v) without the libm call. v - (float)i is exact (i is exact for |v| < 2^23, and
+// larger floats are integers), so the result equals (int)floorf(v) for every float in int range.
+// getVoxel() below calls it three times per interpolated voxel (10% of adpem as floorf calls).
+static inline int vl_floor_int(float v)
+{
+  int i = (int)v; // truncates toward zero
+  return ((float)i > v) ? i - 1 : i;
+}
+
 template <> inline float vlVolDataLayout<float, vlLayout::Linear>::getVoxel(const vlPoint3f & position) const
 {
   if (position.x() >= m_dimLimit.x() || position.y() >= m_dimLimit.y() || position.z() >= m_dimLimit.z()) {
@@ -268,17 +277,17 @@ template <> inline float vlVolDataLayout<float, vlLayout::Linear>::getVoxel(cons
   float f111,f112,f121,f122,f211,f212,f221,f222;
   float aux;
 
-  x0=floor(position.x());
+  x0=vl_floor_int(position.x());
   x1=x0+1;
   if(x1>=m_dimLimit.x())
    x1--;
 
-  y0=floor(position.y());
+  y0=vl_floor_int(position.y());
   y1=y0+1;
   if(y1>=m_dimLimit.y())
    y1--;
 
-  z0=floor(position.z());
+  z0=vl_floor_int(position.z());
   z1=z0+1;
   if(z1>=m_dimLimit.z())
    z1--;
@@ -360,11 +369,11 @@ template <> inline bool vlVolDataLayout<float, vlLayout::Linear>::incVoxel(const
   }
   int x0,x1,y0,y1,z0,z1;
   float a,b,c,ab,ab1,a1b,a1b1;
-  x0=(int)floor(position.x());
+  x0=vl_floor_int(position.x());
   x1=x0+1;
-  y0=(int)floor(position.y());
+  y0=vl_floor_int(position.y());
   y1=y0+1;
-  z0=(int)floor(position.z());
+  z0=vl_floor_int(position.z());
   z1=z0+1;
 
 

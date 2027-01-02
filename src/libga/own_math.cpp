@@ -621,17 +621,7 @@ void matrixXvector(double **matrix, double *vector, double *result)
 		result[i] = temp[i];
 }
 
-// Mon: faster
-void matrixXvector(double matrix[][3], double *vector)
-{
-	double result[3];
-	result[0] = matrix[0][0]*vector[0] + matrix[0][1]*vector[1] + matrix[0][2]*vector[2];
-	result[1] = matrix[1][0]*vector[0] + matrix[1][1]*vector[1] + matrix[1][2]*vector[2];
-	result[2] = matrix[2][0]*vector[0] + matrix[2][1]*vector[1] + matrix[2][2]*vector[2];
-	vector[0] = result[0];
-	vector[1] = result[1];
-	vector[2] = result[2];
-}
+// matrixXvector(double [][3], double *) is inline in own_math.h
 
 
 /*================================================================================

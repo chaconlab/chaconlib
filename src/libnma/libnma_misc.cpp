@@ -85,6 +85,10 @@ Tcoor rA,rB;
 
 // Creates contacts list (IPA) directly from a Macromolecule ("mol")
 // (The "masses", i.e. occupancies, with zero mass will not be accounted for.)
+// Contacts (i < j) closer than cutoff among the non-virtual atoms (occupancy != 0), in the
+// order the double loop finds them. The positions and occupancies are read once into arrays
+// and the list grows geometrically (it was one realloc per contact and two accessor calls per
+// pair); the distance is the same expression on the same float coordinates.
 void make_ipas_new0(Macromolecule *mol, twid **p_decint, int *p_nipa, float cutoff)
 {
   bool debug = false;
@@ -93,44 +97,54 @@ void make_ipas_new0(Macromolecule *mol, twid **p_decint, int *p_nipa, float cuto
   twid *decint;
   decint = *p_decint;
   nipa = 0; // counts the number of interacting pseudo-atom pairs
-pdbIter *iterA,*iterB;
-iterA = new pdbIter(mol);
-iterB = new pdbIter(mol);
-Atom *atA,*atB;
-Tcoor rA,rB;
+  long cap = 0; // elements allocated in decint (the caller's block is reallocated on first use)
+
+  pdbIter *iterA = new pdbIter(mol);
+  int natoms = iterA->num_atom();
+  float *pos = (float *) malloc( sizeof(float) * 3 * (natoms > 0 ? natoms : 1) );
+  bool *real = (bool *) malloc( sizeof(bool) * (natoms > 0 ? natoms : 1) );
+  for(iterA->pos_atom=0; !iterA->gend_atom(); iterA->next_atom() )
+  {
+	  Atom *at = iterA->get_atom();
+	  real[iterA->pos_atom] = (at->getPdbocc() != 0.0); // if it's not a virtual atom (modified 24/11/2009)
+	  at->getPosition(pos + 3*iterA->pos_atom);
+  }
+  delete iterA;
 
   if(debug)
 	  printf("Msg(make_ipas_new): Creating Interacting Pairs of pseudo-Atoms (IPAs) list.\n");
 
-  for(iterA->pos_atom=0; !iterA->gend_atom(); iterA->next_atom() )
+  for(int a=0; a<natoms; a++)
   {
-	  atA = iterA->get_atom();
-	  if(atA->getPdbocc() != 0.0) // if it's not a virtual atom (modified 24/11/2009)
+	  if(!real[a])
+		  continue;
+	  const float *rA = pos + 3*a;
+	  for(int b=a+1; b<natoms; b++)
 	  {
-		  atA->getPosition(rA);
-		  for(iterB->pos_atom=iterA->pos_atom+1; !iterB->gend_atom(); iterB->next_atom() )
-		  {
-			  atB = iterB->get_atom();
-			  if(atB->getPdbocc() != 0.0)  // if it's not a virtual atom
-			  {
-				  atB->getPosition(rB);
-				  d = sqrt( pow(rA[0]-rB[0],2) + pow(rA[1]-rB[1],2) + pow(rA[2]-rB[2],2) );
+		  if(!real[b])
+			  continue;
+		  const float *rB = pos + 3*b;
+		  d = sqrt( pow(rA[0]-rB[0],2) + pow(rA[1]-rB[1],2) + pow(rA[2]-rB[2],2) );
 
-				  if(d <= cutoff)
-				  {
-					  nipa++; // Counts number of Interacting Pairs of Atoms
-					  decint = ( twid * ) realloc( decint, nipa * sizeof( twid ) ); // resizes contact list-structure
-					  decint[nipa - 1].k = iterA->pos_atom; // k-pseudo-atom index (i-atom index)
-					  decint[nipa - 1].l = iterB->pos_atom; // l-pseudo-atom index (j-atom index)
-					  decint[nipa - 1].d = d; // set distance
-					  decint[nipa - 1].C = 0.0; // force constant will be set in the future
-				  }
+		  if(d <= cutoff)
+		  {
+			  if(nipa == cap) // resizes contact list-structure
+			  {
+				  cap = (cap > 0) ? 2*cap : 1024;
+				  decint = ( twid * ) realloc( decint, cap * sizeof( twid ) );
 			  }
+			  decint[nipa].k = a; // k-pseudo-atom index (i-atom index)
+			  decint[nipa].l = b; // l-pseudo-atom index (j-atom index)
+			  decint[nipa].d = d; // set distance
+			  decint[nipa].C = 0.0; // force constant will be set in the future
+			  nipa++; // Counts number of Interacting Pairs of Atoms
 		  }
 	  }
   }
-  delete iterA;
-  delete iterB;
+  free(pos);
+  free(real);
+  if(nipa > 0) // trim to the contacts found, as the old one-by-one realloc left it
+	  decint = ( twid * ) realloc( decint, nipa * sizeof( twid ) );
 
   if(debug)
 	  printf( "Msg(make_ipas_new): Number of Interacting Pairs of pseudo-Atoms (NIPAs): %d\n", nipa );

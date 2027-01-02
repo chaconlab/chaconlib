@@ -4310,4 +4310,6 @@ void kineticMCAxHD( Macromolecule *mol, float *coord2, tri */*props*/, int size,
 	free( em );
 	free( elMY );
 	free( emMY );
+	if(f_file != NULL)
+		fclose(f_file); // the matrix dumped to disk
 }

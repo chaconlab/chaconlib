@@ -1,3 +1,4 @@
+#include <string.h>
 #include "Macromolecule.h"
 #include "pdbIter.h"
 #include <stdio.h>
@@ -247,50 +248,29 @@ pdbIter::~pdbIter()
   free(L_atom);
 }
 
+// Appends other's lists to this iterator's, in order. Used by the constructor to merge each
+// child's lists, so it runs once per container level for every atom: the lists are copied
+// with memcpy (it walked them with get_X()/next_X() calls before). Like the old loops, it
+// leaves other's positions at the end of each non-empty list.
+template <class T>
+static void append_list(T **&dst, int &dst_end, T **src, int src_end, int &src_pos)
+{
+	if(src_end <= 0)
+		return;
+	dst = (T **) realloc(dst, sizeof(T *) * (dst_end + src_end));
+	memcpy(dst + dst_end, src, sizeof(T *) * src_end);
+	dst_end += src_end;
+	src_pos = src_end;
+}
+
 void pdbIter::add(pdbIter *other)
 {
-
- if(other->num_macro()>0)
- {
-   L_macro=(Macromolecule**)realloc(L_macro,sizeof(Macromolecule*)*(end_macro+other->num_macro()));
-   for(other->pos_macro=0;!other->gend_macro();other->next_macro())
-    L_macro[end_macro++]=other->get_macro();
- }
-
- if(other->num_molecule()>0)
- {
-   L_molecule=(Molecule**)realloc(L_molecule,sizeof(Molecule*)*(end_molecule+other->num_molecule()));
-   for(other->pos_molecule=0;!other->gend_molecule();other->next_molecule())
-    L_molecule[end_molecule++]=other->get_molecule();
- }
-
- if(other->num_chain()>0)
- {
-  L_chain=(Chain**)realloc(L_chain,sizeof(Chain*)*(end_chain+other->num_chain()));
-  for(other->pos_chain=0;!other->gend_chain();other->next_chain())
-    L_chain[end_chain++]=other->get_chain();
- }
-
- if(other->num_segment()>0)
- {
-  L_segment=(Segment**)realloc(L_segment,sizeof(Segment*)*(end_segment+other->num_segment()));
-  for(other->pos_segment=0;!other->gend_segment();other->next_segment())
-    L_segment[end_segment++]=other->get_segment();
- }
-
- if(other->num_fragment()>0)
- {
-   L_fragment=(Fragment**)realloc(L_fragment,sizeof(Fragment*)*(end_fragment+other->num_fragment()));
-   for(other->pos_fragment=0;!other->gend_fragment();other->next_fragment())
-    L_fragment[end_fragment++]=other->get_fragment();
- }
-
- if(other->num_atom()>0)
- {
-    L_atom=(Atom**)realloc(L_atom,sizeof(Atom*)*(end_atom+other->num_atom()));
-    for(other->pos_atom=0;!other->gend_atom();other->next_atom())
-      L_atom[end_atom++]=other->get_atom();
- }
+	append_list(L_macro, end_macro, other->L_macro, other->end_macro, other->pos_macro);
+	append_list(L_molecule, end_molecule, other->L_molecule, other->end_molecule, other->pos_molecule);
+	append_list(L_chain, end_chain, other->L_chain, other->end_chain, other->pos_chain);
+	append_list(L_segment, end_segment, other->L_segment, other->end_segment, other->pos_segment);
+	append_list(L_fragment, end_fragment, other->L_fragment, other->end_fragment, other->pos_fragment);
+	append_list(L_atom, end_atom, other->L_atom, other->end_atom, other->pos_atom);
 }
 
 bool pdbIter::operator ++ (int)
@@ -324,15 +304,7 @@ int pdbIter::num_segment()
  return end_segment;
 }
 
-int pdbIter::num_fragment()
-{
- return end_fragment;
-}
 
-int pdbIter::num_atom()
-{
- return end_atom;
-}
 
 Macromolecule* pdbIter::get_macro()
 {
@@ -366,22 +338,7 @@ Segment* pdbIter::get_segment()
     return NULL;
 }
 
-Fragment* pdbIter::get_fragment()
-{
- if(pos_fragment>=0 && pos_fragment<end_fragment)
-   return ((Fragment*)L_fragment[pos_fragment]);
- else
-    return NULL;
-}
 
-Atom* pdbIter::get_atom()
-{
- if(pos_atom>=0 && pos_atom<end_atom)
-   return ((Atom*)L_atom[pos_atom]);
- else
-    return NULL;
-
-}
 
 bool pdbIter::next_macro()
 {
@@ -423,25 +380,7 @@ bool pdbIter::next_segment()
  return false;
 }
 
-bool pdbIter::next_fragment()
-{
- if(pos_fragment<end_fragment)
- {
-   pos_fragment++;
-   return true;
- }
- return false;
-}
 
-bool pdbIter::next_atom()
-{
- if(pos_atom<end_atom)
- {
-   pos_atom++;
-   return true;
- }
- return false;
-}
 
 bool pdbIter::gend_macro()
 {
@@ -475,21 +414,7 @@ bool pdbIter::gend_segment()
  return true;
 }
 
-bool pdbIter::gend_fragment()
-{
- if(pos_fragment<end_fragment)
-   return false;
 
- return true;
-}
-
-bool pdbIter::gend_atom()
-{
- if(pos_atom<end_atom)
-   return false;
-
- return true;
-}
 
 
 

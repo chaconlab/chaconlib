@@ -3741,6 +3741,11 @@ int main(int argc, char **argv)
 	delete molrini;
 	delete calpha2; // the Conditions own their Condition objects
 	delete ncac2;
+	free(props); // properCA/properMFA output for the moving model
+	free(unat);
+	free(addrot); // seg_props output
+	free(effseg);
+	free(chain_order);
 }
 
 void parseOptions(int argc, char** argv)

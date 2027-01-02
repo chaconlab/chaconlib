@@ -47,8 +47,18 @@ void matrixXvector(double **,
 				   double *,
 				   double *);
 
-void matrixXvector(double [][3],
-		 	 	   double *);
+// vector = matrix * vector, in place. Inline: rotatetree_cg calls it for every
+// atom it moves (10% of rcd when it was a call into own_math.cpp).
+inline void matrixXvector(double matrix[][3], double *vector)
+{
+	double result[3];
+	result[0] = matrix[0][0]*vector[0] + matrix[0][1]*vector[1] + matrix[0][2]*vector[2];
+	result[1] = matrix[1][0]*vector[0] + matrix[1][1]*vector[1] + matrix[1][2]*vector[2];
+	result[2] = matrix[2][0]*vector[0] + matrix[2][1]*vector[1] + matrix[2][2]*vector[2];
+	vector[0] = result[0];
+	vector[1] = result[1];
+	vector[2] = result[2];
+}
 
 void matrixXmatrix(double **,
 				   double **);

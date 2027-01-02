@@ -7,6 +7,19 @@
 
 #include "rcd_stuff.h"
 
+// (int)roundf(v) without the libm call: rounds half away from zero, like roundf.
+// v - (float)i is the exact fractional part (i is exact for |v| < 2^23, and larger
+// floats are integers), so the result is the same for every float in int range.
+// The clash scans call this three times per atom and it was 13% of rcd's time.
+static inline int iround_f(float v)
+{
+	int i = (int)v; // truncates toward zero
+	float f = v - (float)i;
+	if (f >= 0.5f) return i + 1;
+	if (f <= -0.5f) return i - 1;
+	return i;
+}
+
 /*===============================================================================
  *
  *	BONDSELECT, by Pieter
@@ -497,18 +510,18 @@ int clash(vlVolume *vlm, double** co, double**  p1co,  int nr_atoms_loop, int /*
 
 	for (int index = 3; index < nr_atoms_loop - 2; index++)
 	{
-		x=(int)roundf( ((co[index][0]- pos.x()) / unitsx) );
-		y=(int)roundf( ((co[index][1]- pos.y()) / unitsy) );
-		z=(int)roundf( ((co[index][2]- pos.z()) / unitsz) );
+		x=iround_f( ((co[index][0]- pos.x()) / unitsx) );
+		y=iround_f( ((co[index][1]- pos.y()) / unitsy) );
+		z=iround_f( ((co[index][2]- pos.z()) / unitsz) );
 
 		if( (x < limitx && y < limity && z < limitz && x >= 0 && y >= 0 && z >= 0) && (*(m_pData + (z*stepz+y*stepy+x))>0.00001) )
 			return 1;
 
 		if(check_p1co) // Check "O"
 		{
-			x=(int)roundf( ((p1co[index][0]- pos.x()) / unitsx) );
-			y=(int)roundf( ((p1co[index][1]- pos.y()) / unitsy) );
-			z=(int)roundf( ((p1co[index][2]- pos.z()) / unitsz) );
+			x=iround_f( ((p1co[index][0]- pos.x()) / unitsx) );
+			y=iround_f( ((p1co[index][1]- pos.y()) / unitsy) );
+			z=iround_f( ((p1co[index][2]- pos.z()) / unitsz) );
 
 			if( (x < limitx && y < limity && z < limitz && x >= 0 && y >= 0 && z >= 0) && (*(m_pData + (z*stepz+y*stepy+x))>0.00001) )
 				return 1;
@@ -524,9 +537,9 @@ int clash(vlVolume *vlm, double** co, double**  p1co,  int nr_atoms_loop, int /*
 // Whether the atom at p lies in a pocket-map voxel above the clash threshold.
 static bool clash_cg_atom(float *m_pData, vlPoint3f &pos, double *p)
 {
-	int x=(int)roundf( ((p[0]- pos.x()) / unitsx) );
-	int y=(int)roundf( ((p[1]- pos.y()) / unitsy) );
-	int z=(int)roundf( ((p[2]- pos.z()) / unitsz) );
+	int x=iround_f( ((p[0]- pos.x()) / unitsx) );
+	int y=iround_f( ((p[1]- pos.y()) / unitsy) );
+	int z=iround_f( ((p[2]- pos.z()) / unitsz) );
 	return (x < limitx && y < limity && z < limitz && x >= 0 && y >= 0 && z >= 0) && (*(m_pData + (z*stepz+y*stepy+x))>0.00001);
 }
 
@@ -625,9 +638,9 @@ int clash_co(vlVolume *vlm, double** co, int nr_atoms_loop)
 
 	for (int index = 3; index < nr_atoms_loop - 2; index++)
 	{
-		x=(int)roundf( ((co[index][0]- pos.x()) / unitsx) );
-		y=(int)roundf( ((co[index][1]- pos.y()) / unitsy) );
-		z=(int)roundf( ((co[index][2]- pos.z()) / unitsz) );
+		x=iround_f( ((co[index][0]- pos.x()) / unitsx) );
+		y=iround_f( ((co[index][1]- pos.y()) / unitsy) );
+		z=iround_f( ((co[index][2]- pos.z()) / unitsz) );
 
 		if( (x < limitx && y < limity && z < limitz && x >= 0 && y >= 0 && z >= 0) && (*(m_pData + (z*stepz+y*stepy+x))>0.00001) )
 			return 1;
@@ -673,9 +686,9 @@ int clash2(vlVolume *vlm, double** co, double**  p1co,  int nr_atoms_loop, int r
 		gy = ((co[index][1]- pos.y()) / unitsy);
 		gz = ((co[index][2]- pos.z()) / unitsz);
 
-		x=(int)roundf(gx);
-		y=(int)roundf(gy);
-		z=(int)roundf(gz);
+		x=iround_f(gx);
+		y=iround_f(gy);
+		z=iround_f(gz);
 
 		if( (x < limitx && y < limity && z < limitz && x >= 0 && y >= 0 && z >= 0) )
 		{
@@ -689,9 +702,9 @@ int clash2(vlVolume *vlm, double** co, double**  p1co,  int nr_atoms_loop, int r
 			gy = ((p1co[index][1]- pos.y()) / unitsy);
 			gz = ((p1co[index][2]- pos.z()) / unitsz);
 
-			x=(int)roundf(gx);
-			y=(int)roundf(gy);
-			z=(int)roundf(gz);
+			x=iround_f(gx);
+			y=iround_f(gy);
+			z=iround_f(gz);
 
 			if( (x < limitx && y < limity && z < limitz && x >= 0 && y >= 0 && z >= 0) )
 			{

@@ -161,4 +161,71 @@ public:
 
 
 
+
+// The fragment and atom accessors are inline: they run in the inner loops of libnma and the
+// energy codes (they were 6% of imodfit as calls into pdbIter.cpp).
+inline int pdbIter::num_fragment()
+{
+ return end_fragment;
+}
+
+inline Fragment* pdbIter::get_fragment()
+{
+ if(pos_fragment>=0 && pos_fragment<end_fragment)
+   return ((Fragment*)L_fragment[pos_fragment]);
+ else
+    return NULL;
+}
+
+inline bool pdbIter::next_fragment()
+{
+ if(pos_fragment<end_fragment)
+ {
+   pos_fragment++;
+   return true;
+ }
+ return false;
+}
+
+inline bool pdbIter::gend_fragment()
+{
+ if(pos_fragment<end_fragment)
+   return false;
+
+ return true;
+}
+
+inline int pdbIter::num_atom()
+{
+ return end_atom;
+}
+
+inline Atom* pdbIter::get_atom()
+{
+ if(pos_atom>=0 && pos_atom<end_atom)
+   return ((Atom*)L_atom[pos_atom]);
+ else
+    return NULL;
+
+}
+
+inline bool pdbIter::next_atom()
+{
+ if(pos_atom<end_atom)
+ {
+   pos_atom++;
+   return true;
+ }
+ return false;
+}
+
+inline bool pdbIter::gend_atom()
+{
+ if(pos_atom<end_atom)
+   return false;
+
+ return true;
+}
+
+
 #endif

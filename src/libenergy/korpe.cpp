@@ -704,8 +704,8 @@ void freeKORP(korp *map)
 									int n = (map->dimensions == 4) ? map->ncells : map->meshes[r]->ncells;
 									for(int a=0; a<n; a++)
 									{
-										for(int b=0; b<n; b++)
-											free(e[r][a][b]);
+										if(n > 0)
+											free(e[r][a][0]); // the rows of (r,a) are one block (getMap)
 										free(e[r][a]);
 									}
 									free(e[r]);
@@ -906,14 +906,12 @@ float ****getMap(FILE *f_map, mesh **meshes, int nr, int *p_smap)
 		{
 			map[r][a] = (float **) malloc( sizeof(float *) * meshes[r]->ncells ); // Allocate dimensions (ThetaB,PsiB) for B residue
 			smap += sizeof(float *) * meshes[r]->ncells;
+			float *rows = (meshes[r]->ncells > 0) ? (float *) malloc( sizeof(float) * meshes[r]->ncells * nc ) : NULL; // all the rows of (r,a) in one block: freeMap() frees map[r][a][0]
 			for(int b=0; b<meshes[r]->ncells; b++)
 			{
-				map[r][a][b] = (float *) malloc( sizeof(float) * nc ); // Allocate cells for Chis
+				map[r][a][b] = rows + b * nc; // Allocate cells for Chis
 				smap += sizeof(float) * nc;
-				for(int c=0; c<nc; c++)
-				{
-					chacon::read_exact(&map[r][a][b][c], sizeof(float), 1, f_map, "getMap"); // Read all orientation bins for A residue
-				}
+				chacon::read_exact(map[r][a][b], sizeof(float), nc, f_map, "getMap"); // Read all orientation bins for A residue (one read per row)
 			}
 		}
 	}
@@ -946,14 +944,12 @@ float ****getMap(FILE *f_map, int nr, int nab, int ng, int *p_smap)
 		{
 			map[r][a] = (float **) malloc( sizeof(float *) * nab ); // Allocate Beta bins
 			smap += sizeof(float *) * nab;
+			float *rows = (nab > 0) ? (float *) malloc( sizeof(float) * nab * ng ) : NULL; // all the rows of (r,a) in one block: freeMap() frees map[r][a][0]
 			for(int b=0; b<nab; b++)
 			{
-				map[r][a][b] = (float *) malloc( sizeof(float) * ng ); // Allocate Gamma bins
+				map[r][a][b] = rows + b * ng; // Allocate Gamma bins
 				smap += sizeof(float) * ng;
-				for(int g=0; g<ng; g++)
-				{
-					chacon::read_exact(&map[r][a][b][g], sizeof(float), 1, f_map, "getMap"); // Read all orientation bins
-				}
+				chacon::read_exact(map[r][a][b], sizeof(float), ng, f_map, "getMap"); // Read all orientation bins (one read per row)
 			}
 		}
 	}
@@ -2101,7 +2097,7 @@ int contactPDB_OA(Macromolecule *pdb, contact **p_contacts, float cutoff, char *
 
 	// Some variables...
 	pdbIter *iter_ch,*iter_res,*iter_atom;
-	pdbIter *iter_prev; // Previous residue iterator
+	pdbIter *iter_prev = NULL; // Previous residue iterator (set before it is read)
 	Residue *res;
 	Chain *ch;
 	Tcoor N,CA;

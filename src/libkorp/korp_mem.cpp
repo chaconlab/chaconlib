@@ -32,9 +32,10 @@ int initMap(int *****p_map, int nr, int nab, int nc)
 			{
 				map[r][a] = (int **) malloc( sizeof(int *) * nab ); // Allocate beta bins
 				smap += sizeof(int *) * nab;
+				int *rows = (nab > 0) ? (int *) malloc( sizeof(int) * nab * nc ) : NULL; // all the rows of (r,a) in one block: freeMap() frees map[r][a][0]
 				for(int b=0; b<nab; b++)
 				{
-					map[r][a][b] = (int *) malloc( sizeof(int) * nc ); // Allocate gamma bins
+					map[r][a][b] = rows + b * nc; // Allocate gamma bins
 					smap += sizeof(int) * nc;
 					for(int c=0; c<nc; c++)
 						map[r][a][b][c] = 0; // Initialization
@@ -81,9 +82,10 @@ int initMap(float *****p_map, int nr, int nab, int nc)
 			{
 				map[r][a] = (float **) malloc( sizeof(float *) * nab ); // Allocate beta bins
 				smap += sizeof(float *) * nab;
+				float *rows = (nab > 0) ? (float *) malloc( sizeof(float) * nab * nc ) : NULL; // all the rows of (r,a) in one block: freeMap() frees map[r][a][0]
 				for(int b=0; b<nab; b++)
 				{
-					map[r][a][b] = (float *) malloc( sizeof(float) * nc ); // Allocate gamma bins
+					map[r][a][b] = rows + b * nc; // Allocate gamma bins
 					smap += sizeof(float) * nc;
 					for(int c=0; c<nc; c++)
 						map[r][a][b][c] = 0.0; // Initialization
@@ -133,9 +135,10 @@ int initMap(int *****p_map, mesh **meshes, int nm)
 			{
 				map[r][a] = (int **) malloc( sizeof(int *) * meshes[r]->ncells ); // Allocate dimensions (ThetaB,PsiB) for B residue
 				smap += sizeof(int *) * meshes[r]->ncells;
+				int *rows = (meshes[r]->ncells > 0) ? (int *) malloc( sizeof(int) * meshes[r]->ncells * nc ) : NULL; // all the rows of (r,a) in one block: freeMap() frees map[r][a][0]
 				for(int b=0; b<meshes[r]->ncells; b++)
 				{
-					map[r][a][b] = (int *) malloc( sizeof(int) * nc ); // Allocate cells for Chis
+					map[r][a][b] = rows + b * nc; // Allocate cells for Chis
 					smap += sizeof(int) * nc;
 					for(int c=0; c<nc; c++)
 						map[r][a][b][c] = 0; // Initialization
@@ -187,9 +190,10 @@ int initMap(float *****p_map, mesh **meshes, int nm)
 			{
 				map[r][a] = (float **) malloc( sizeof(float *) * meshes[r]->ncells ); // Allocate dimensions (ThetaB,PsiB) for B residue
 				smap += sizeof(float *) * meshes[r]->ncells;
+				float *rows = (meshes[r]->ncells > 0) ? (float *) malloc( sizeof(float) * meshes[r]->ncells * nc ) : NULL; // all the rows of (r,a) in one block: freeMap() frees map[r][a][0]
 				for(int b=0; b<meshes[r]->ncells; b++)
 				{
-					map[r][a][b] = (float *) malloc( sizeof(float) * nc ); // Allocate cells for Chis
+					map[r][a][b] = rows + b * nc; // Allocate cells for Chis
 					smap += sizeof(float) * nc;
 					for(int c=0; c<nc; c++)
 						map[r][a][b][c] = 0.0; // Initialization
@@ -791,8 +795,8 @@ void freeMap_impl(T1 ****map, mesh **meshes, int nm)
 	{
 		for(long int a=0; a<meshes[r]->ncells; a++)
 		{
-			for(long int b=0; b<meshes[r]->ncells; b++)
-				free( map[r][a][b] );
+			if(meshes[r]->ncells > 0)
+				free( map[r][a][0] ); // the rows of (r,a) are one block (initMap, getMap)
 			free( map[r][a] );
 		}
 		free( map[r] ); // free shell
@@ -817,8 +821,8 @@ void freeMap_impl(T1 ****map, int nr, int nab, int /*nc*/)
 	{
 		for(int a=0; a<nab; a++)
 		{
-			for(int b=0; b<nab; b++)
-				free( map[r][a][b] );
+			if(nab > 0)
+				free( map[r][a][0] ); // the rows of (r,a) are one block (initMap, getMap)
 			free( map[r][a] );
 		}
 		free( map[r] ); // free shell

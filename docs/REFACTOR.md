@@ -189,6 +189,42 @@ Changes to the code, all with the golden hashes of every consumer unchanged:
 
 Bugs found and kept, because the fix changes results (see "Bugs left in place").
 
+### Hot spots optimised (2027-01-02)
+
+Every golden case was timed, the slow programs profiled with callgrind (OpenBLAS on one
+thread), and the hot spots rewritten only where the result is the same bit for bit. Every
+consumer's golden suite gives the same hashes before and after. Instructions per run (callgrind):
+
+| Case | Before | After | Change |
+|---|---|---|---|
+| `frodockgrid 1MLC_l_u.pdb -m 3` (desolvation) | 480.1 G | 48.3 G | -90% |
+| `korpm` README case | 15.6 G | 2.0 G | -87% |
+| `rcd` seok12, 2 loops, `-n 30` | 36.4 G | 28.6 G | -21% |
+| `imode 1oel.pdb` | 1.95 G | 1.55 G | -20% |
+| `imodfit` 1sx4A into 1oel, 150 iterations | 24.7 G | 22.3 G | -10% |
+| `adpem` multi-body, `--nrm 40` | 30.3 G | 27.7 G | -8% |
+| `ilmode` 3hsz morph | 36.8 G | 34.4 G | -6% |
+
+- `libsas` `ASA::new_arcs()` / `new_arcs_3()`: the arc midpoint's `sin`/`cos` were computed
+  inside the loop over the other circles; now once per arc. The containment counts stop as soon
+  as the required `nls-2` passes are out of reach (each test adds 0 or 1).
+- `libkorp`, `libenergy`: a potential map is read and written one row at a time instead of one
+  float at a time, and the rows of each `(r,a)` slab are one block (`initMap`, `getMap`;
+  `freeMap` and `freeKORP` free `map[r][a][0]`).
+- `libga` (rcd): `iround_f()` replaces `(int)roundf()` in the clash scans and the in-place
+  `matrixXvector()` is inline in `own_math.h`. `iround_f` was checked against `roundf` on every
+  float below 2e9 in magnitude.
+- `libvolume`: `getVoxel()`/`incVoxel()` use `vl_floor_int()` instead of `floor()` (checked the
+  same way against `floorf`).
+- `libpdb`: `pdbIter::add()` copies the child lists with `memcpy`, and the fragment and atom
+  accessors are inline in `pdbIter.h`.
+- `libnma`: `make_ipas_new0()` reads the positions once and grows the contact list
+  geometrically (it was one `realloc` per contact).
+
+Left alone because a faster method would change the last bits of the results: `imorph` spends
+78% in LAPACK's packed generalized eigensolver (`dspgvx`, `diag_xspgvx`), and `imodfit` most of
+its time in LAPACK and FFTW.
+
 ### Memory leaks removed (2027-01-02)
 
 Every consumer's golden suite was run under AddressSanitizer with leak detection (gcc 13,
@@ -206,6 +242,8 @@ the golden outputs are unchanged. The ownership rules the fixes follow:
   its destructor calls `clean_virtual()`.
 - `cg_3BBR2()` deletes the side-chain atoms it merges into the fifth pseudo-atom (every caller
   passes a tree that owns its atoms).
+- Readers close what they open: `read_TSfunc()` (and frees its `getline` buffer), both
+  `read_ptraj()`, `read_wmap()`, and `kineticMCAxHD()` for the matrix it writes to disk.
 
 One real bug turned up on the way and was fixed: `vlSphericalHarmonics::preComputation()`
 (libfrm) cleared `idata[0]` on every pass of the loop instead of `idata[i]`, and recomputing the

@@ -330,6 +330,7 @@ Macromolecule *select_cg_CA( Macromolecule *molNCAC)
 		delete iter_frag;
 	}
 	delete iter_seg;
+	delete all2; // also deletes "all"
 	return mol;
 }
 

@@ -548,7 +548,7 @@ int contactPDB_OA(Macromolecule *pdb, contact **p_contacts, float cutoff, char *
 
 	// Some variables...
 	pdbIter *iter_seg,*iter_res,*iter_atom;
-	pdbIter *iter_prev; // Previous residue iterator
+	pdbIter *iter_prev = NULL; // Previous residue iterator (set before it is read)
 	Residue *res;
 	Segment *seg;
 	Tcoor N,CA;
@@ -1538,7 +1538,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 	Residue *res2;
 	Chain *ch, *ch2;
 	Tcoor N, CA, N2, CA2;
-	pdbIter *iter_prev = NULL,*iter_prev2; // Previous residues iterators
+	pdbIter *iter_prev = NULL,*iter_prev2 = NULL; // Previous residues iterators
 
 	// The residues sequence must be specified by unique identifier (as defined in ResIni.h)
 	char *seq;
