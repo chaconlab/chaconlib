@@ -157,7 +157,7 @@ int main(int argc, char *argv[])
 void parseOptions(int argc, char** argv)
 {
         string temp;
-       chacon::CmdLine cmd(argv[0],"   ", "1.01" );
+       chacon::CmdLine cmd("pdb2vol", "Converts a PDB structure into an EM density map", "1.01" );
 
         try {
 

@@ -39,6 +39,9 @@ set(CHACONLIB_DEFAULT_OPTIONS -O2 CACHE STRING "Compile options of the default c
 add_library(chacon_cli INTERFACE)
 target_include_directories(chacon_cli INTERFACE "${CHACONLIB_SRC}" "${CHACONLIB_INCLUDES}")
 target_include_directories(chacon_cli SYSTEM INTERFACE "${CHACONLIB_TCLAP_INCLUDE_DIR}")
+# TCLAP 1.6 is C++20 (std::format, concepts): every program that parses its command
+# line with chacon::cli is compiled as C++20.
+target_compile_features(chacon_cli INTERFACE cxx_std_20)
 add_library(chacon::cli ALIAS chacon_cli)
 
 # mmCIF and gzip input of libpdb (src/libstructio): the only code that includes

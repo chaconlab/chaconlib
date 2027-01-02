@@ -11,7 +11,7 @@
 set(CHACONLIB_THIRD_PARTY "${CMAKE_CURRENT_LIST_DIR}/../third_party")
 get_filename_component(CHACONLIB_THIRD_PARTY "${CHACONLIB_THIRD_PARTY}" ABSOLUTE)
 
-# TCLAP 1.2.5: command-line parser, header only, MIT. Used through chacon::cli.
+# TCLAP 1.6.0: command-line parser, header only, MIT, C++20. Used through chacon::cli.
 set(CHACONLIB_TCLAP_INCLUDE_DIR "${CHACONLIB_THIRD_PARTY}/tclap/include")
 if(NOT EXISTS "${CHACONLIB_TCLAP_INCLUDE_DIR}/tclap/CmdLine.h")
   message(FATAL_ERROR "chaconlib: no tclap/CmdLine.h in '${CHACONLIB_TCLAP_INCLUDE_DIR}'")

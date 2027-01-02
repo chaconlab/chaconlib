@@ -22,379 +22,467 @@
  *
  *****************************************************************************/
 
+#ifndef TCLAP_ARG_H
+#define TCLAP_ARG_H
 
-#ifndef TCLAP_ARGUMENT_H
-#define TCLAP_ARGUMENT_H
-
-#ifdef HAVE_CONFIG_H
-#include <config.h>
+#ifdef HAVE_TCLAP_CONFIG_H
+#include <tclap/TCLAPConfig.h>
 #endif
 
-#include <string>
-#include <vector>
-#include <list>
-#include <iostream>
-#include <iomanip>
-#include <cstdio>
-
-#include <tclap/sstream.h>
+// Define to 1 before including TCLAP to retain the historical truncation of
+// ValueLike input at its first NUL byte. Use one setting across the program.
+#ifndef TCLAP_ALLOW_NUL_TRUNCATION
+#define TCLAP_ALLOW_NUL_TRUNCATION 0
+#endif
 
 #include <tclap/ArgException.h>
-#include <tclap/Visitor.h>
-#include <tclap/CmdLineInterface.h>
 #include <tclap/ArgTraits.h>
+#include <tclap/CmdLineInterface.h>
 #include <tclap/StandardTraits.h>
+#include <tclap/Visitor.h>
+#include <tclap/sstream.h>
+
+#include <concepts>
+#include <cstdio>
+#include <iomanip>
+#include <iostream>
+#include <list>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace TCLAP {
+
+/** An additional short flag and/or long name for the same argument. */
+struct ArgAlias {
+    std::string flag;
+    std::string name;
+    ArgAlias(std::string f, std::string n)
+        : flag(std::move(f)), name(std::move(n)) {}
+};
 
 /**
  * A virtual base class that defines the essential data for all arguments.
  * This class, or one of its existing children, must be subclassed to do
  * anything.
  */
-class Arg
-{
-	private:
-		/**
-		 * Prevent accidental copying.
-		 */
-		Arg(const Arg& rhs);
+class Arg {
+public:
+    /**
+     * Prevent accidental copying.
+     */
+    Arg(const Arg &rhs) = delete;
+    Arg &operator=(const Arg &rhs) = delete;
+    friend class CmdLine;
 
-		/**
-		 * Prevent accidental copying.
-		 */
-		Arg& operator=(const Arg& rhs);
+private:
+    // nullptr uses the legacy static delimiter for unregistered arguments.
+    const char *_parserDelimiter;
+    std::vector<ArgAlias> _aliases;
+    // Registration validates against the destination parser's conventions.
+    void _validateAliases(char delimiter, const std::string &flagPrefix,
+                          const std::string &namePrefix) const;
+    bool _aliasConflictsWithDialect(const ArgAlias &alias, char delimiter,
+                                    const std::string &flagPrefix,
+                                    const std::string &namePrefix) const;
+    void _validateAliasToken(const std::string &label,
+                             const std::string &prefix,
+                             std::vector<std::string> &tokens) const;
+    void _validateAliasLabels(const std::string &flag,
+                              const std::string &name) const;
+    bool _matchesDeclaredToken(const std::string &token,
+                               const std::string &flagPrefix,
+                               const std::string &namePrefix) const;
+    bool _aliasConflictsWith(const Arg &other, const std::string &flagPrefix,
+                             const std::string &namePrefix) const;
 
-		/**
-		 * Indicates whether the rest of the arguments should be ignored.
-		 */
-		static bool& ignoreRestRef() { static bool ign = false; return ign; }
+    /**
+     * The delimiter that separates an argument flag/name from the
+     * value.
+     */
+    static char &delimiterRef() {
+        static char delim = ' ';
+        return delim;
+    }
 
-		/**
-		 * The delimiter that separates an argument flag/name from the
-		 * value.
-		 */
-		static char& delimiterRef() { static char delim = ' '; return delim; }
+protected:
+    bool matchesShortFlag(const std::string &flag) const;
+    bool matchesLongName(const std::string &name) const;
+    /**
+     * The single char flag used to identify the argument.
+     * This value (preceded by a dash {-}), can be used to identify
+     * an argument on the command line.  The _flag can be blank,
+     * in fact this is how unlabeled args work.  Unlabeled args must
+     * override appropriate functions to get correct handling. Note
+     * that the _flag does NOT include the dash as part of the flag.
+     */
+    std::string _flag;
 
-	protected:
+    /**
+     * A single word namd identifying the argument.
+     * This value (preceded by two dashed {--}) can also be used
+     * to identify an argument on the command line.  Note that the
+     * _name does NOT include the two dashes as part of the _name. The
+     * _name cannot be blank.
+     */
+    std::string _name;
 
-		/**
-		 * The single char flag used to identify the argument.
-		 * This value (preceded by a dash {-}), can be used to identify
-		 * an argument on the command line.  The _flag can be blank,
-		 * in fact this is how unlabeled args work.  Unlabeled args must
-		 * override appropriate functions to get correct handling. Note
-		 * that the _flag does NOT include the dash as part of the flag.
-		 */
-		std::string _flag;
+    /**
+     * Description of the argument.
+     */
+    std::string _description;
 
-		/**
-		 * A single word namd identifying the argument.
-		 * This value (preceded by two dashed {--}) can also be used
-		 * to identify an argument on the command line.  Note that the
-		 * _name does NOT include the two dashes as part of the _name. The
-		 * _name cannot be blank.
-		 */
-		std::string _name;
+    /**
+     * Indicating whether the argument is required.
+     */
+    const bool _required;
 
-		/**
-		 * Description of the argument.
-		 */
-		std::string _description;
+    /**
+     * Label to be used in usage description.  Normally set to
+     * "required", but can be changed when necessary.
+     */
+    std::string _requireLabel;
 
-		/**
-		 * Indicating whether the argument is required.
-		 */
-		bool _required;
+    /**
+     * Indicates whether a value is required for the argument.
+     * Note that the value may be required but the argument/value
+     * combination may not be, as specified by _required.
+     */
+    bool _valueRequired;
 
-		/**
-		 * Label to be used in usage description.  Normally set to
-		 * "required", but can be changed when necessary.
-		 */
-		std::string _requireLabel;
+    /**
+     * Indicates whether the argument has been set.
+     * Indicates that a value on the command line has matched the
+     * name/flag of this argument and the values have been set accordingly.
+     */
+    bool _alreadySet;
 
-		/**
-		 * Indicates whether a value is required for the argument.
-		 * Note that the value may be required but the argument/value
-		 * combination may not be, as specified by _required.
-		 */
-		bool _valueRequired;
+    /** Indicates the value specified to set this flag (like -a or --all).
+     */
+    std::string _setBy;
 
-		/**
-		 * Indicates whether the argument has been set.
-		 * Indicates that a value on the command line has matched the
-		 * name/flag of this argument and the values have been set accordingly.
-		 */
-		bool _alreadySet;
+    /**
+     * A pointer to a visitor object.
+     * The visitor allows special handling to occur as soon as the
+     * argument is matched.  This defaults to nullptr and should not
+     * be used unless absolutely necessary.
+     */
+    Visitor *_visitor;
 
-		/**
-		 * A pointer to a visitor object.
-		 * The visitor allows special handling to occur as soon as the
-		 * argument is matched.  This defaults to NULL and should not
-		 * be used unless absolutely necessary.
-		 */
-		Visitor* _visitor;
+    /**
+     * Whether this argument can be ignored, if desired.
+     */
+    bool _ignoreable;
 
-		/**
-		 * Whether this argument can be ignored, if desired.
-		 */
-		bool _ignoreable;
+    bool _acceptsMultipleValues;
 
-		/**
-		 * Indicates that the arg was set as part of an XOR and not on the
-		 * command line.
-		 */
-		bool _xorSet;
+    /**
+     * Indicates if the argument is visible in the help output (e.g.,
+     * when specifying --help).
+     */
+    bool _visibleInHelp;
 
-		bool _acceptsMultipleValues;
+    /**
+     * Performs the special handling described by the Visitor.
+     */
+    void _checkWithVisitor() const;
 
-		/**
-		 * Performs the special handling described by the Visitor.
-		 */
-		void _checkWithVisitor() const;
+    /**
+     * Primary constructor. YOU (yes you) should NEVER construct an Arg
+     * directly, this is a base class that is extended by various children
+     * that are meant to be used.  Use SwitchArg, ValueArg, MultiArg,
+     * UnlabeledValueArg, or UnlabeledMultiArg instead.
+     *
+     * \param flag - The flag identifying the argument.
+     * \param name - The name identifying the argument.
+     * \param desc - The description of the argument, used in the usage.
+     * \param req - Whether the argument is required.
+     * \param valreq - Whether the a value is required for the argument.
+     * \param v - The visitor checked by the argument. Defaults to nullptr.
+     */
+    Arg(std::string flag, std::string name, std::string desc, bool req,
+        bool valreq, Visitor *v = nullptr);
 
-		/**
-		 * Primary constructor. YOU (yes you) should NEVER construct an Arg
-		 * directly, this is a base class that is extended by various children
-		 * that are meant to be used.  Use SwitchArg, ValueArg, MultiArg,
-		 * UnlabeledValueArg, or UnlabeledMultiArg instead.
-		 *
-		 * \param flag - The flag identifying the argument.
-		 * \param name - The name identifying the argument.
-		 * \param desc - The description of the argument, used in the usage.
-		 * \param req - Whether the argument is required.
-		 * \param valreq - Whether the a value is required for the argument.
-		 * \param v - The visitor checked by the argument. Defaults to NULL.
-		 */
- 		Arg( const std::string& flag,
-			 const std::string& name,
-			 const std::string& desc,
-			 bool req,
-			 bool valreq,
-			 Visitor* v = NULL );
+public:
+    /** Add equivalent spellings before registration. Either may be blank,
+     * but not both. Positional arguments cannot have aliases. Registration
+     * freezes aliases; reset() retains them. Values, callbacks and group
+     * membership are shared with the canonical argument.
+     * For self-registering constructors, use a non-registering constructor
+     * instead, add aliases, then call parser.add(arg).
+     */
+    Arg &addAlias(std::string flag, std::string name = {});
 
-	public:
-		/**
-		 * Destructor.
-		 */
-		virtual ~Arg();
+    /** Alias spellings in insertion order; no prefixes are stored. */
+    [[nodiscard]] const std::vector<ArgAlias> &aliases() const noexcept { return _aliases; }
 
-		/**
-		 * Adds this to the specified list of Args.
-		 * \param argList - The list to add this to.
-		 */
-		virtual void addToList( std::list<Arg*>& argList ) const;
+    /**
+     * Destructor.
+     */
+    virtual ~Arg() = default;
 
-		/**
-		 * Begin ignoring arguments since the "--" argument was specified.
-		 */
-		static void beginIgnoring() { ignoreRestRef() = true; }
+    /**
+     * Adds this to the specified list of Args.
+     * \param argList - The list to add this to.
+     */
+    virtual void addToList(std::list<Arg *> &argList) const;
 
-		/**
-		 * Whether to ignore the rest.
-		 */
-		static bool ignoreRest() { return ignoreRestRef(); }
+    /**
+     * The delimiter that separates an argument flag/name from the
+     * value.
+     */
+    static char delimiter() { return delimiterRef(); }
 
-		/**
-		 * The delimiter that separates an argument flag/name from the
-		 * value.
-		 */
-		static char delimiter() { return delimiterRef(); }
+    /** Returns this argument's parser delimiter, or the legacy default.
+     * Custom arguments should use this instead of the static delimiter().
+     */
+    char getDelimiter() const {
+        return _parserDelimiter ? *_parserDelimiter : delimiter();
+    }
 
-		/**
-		 * The char used as a place holder when SwitchArgs are combined.
-		 * Currently set to the bell char (ASCII 7).
-		 */
-		static char blankChar() { return (char)7; }
+    /**
+     * The char used as a place holder when SwitchArgs are combined.
+     * Currently set to the bell char (ASCII 7).
+     */
+    static constexpr char blankChar() noexcept { return '\a'; }
 
-		/**
-		 * The char that indicates the beginning of a flag.  Defaults to '-', but
-		 * clients can define TCLAP_FLAGSTARTCHAR to override.
-		 */
+/**
+ * The char that indicates the beginning of a flag.  Defaults to '-', but
+ * clients can define TCLAP_FLAGSTARTCHAR to override.
+ */
 #ifndef TCLAP_FLAGSTARTCHAR
 #define TCLAP_FLAGSTARTCHAR '-'
 #endif
-		static char flagStartChar() { return TCLAP_FLAGSTARTCHAR; }
+    static constexpr char flagStartChar() noexcept { return TCLAP_FLAGSTARTCHAR; }
 
-		/**
-		 * The sting that indicates the beginning of a flag.  Defaults to "-", but
-		 * clients can define TCLAP_FLAGSTARTSTRING to override. Should be the same
-		 * as TCLAP_FLAGSTARTCHAR.
-		 */
+/**
+ * The sting that indicates the beginning of a flag.  Defaults to "-", but
+ * clients can define TCLAP_FLAGSTARTSTRING to override. Should be the same
+ * as TCLAP_FLAGSTARTCHAR.
+ */
 #ifndef TCLAP_FLAGSTARTSTRING
 #define TCLAP_FLAGSTARTSTRING "-"
 #endif
-		static const std::string flagStartString() { return TCLAP_FLAGSTARTSTRING; }
+    static std::string flagStartString() { return TCLAP_FLAGSTARTSTRING; }
 
-		/**
-		 * The sting that indicates the beginning of a name.  Defaults to "--", but
-		 *  clients can define TCLAP_NAMESTARTSTRING to override.
-		 */
+/**
+ * The sting that indicates the beginning of a name.  Defaults to "--", but
+ *  clients can define TCLAP_NAMESTARTSTRING to override.
+ */
 #ifndef TCLAP_NAMESTARTSTRING
 #define TCLAP_NAMESTARTSTRING "--"
 #endif
-		static const std::string nameStartString() { return TCLAP_NAMESTARTSTRING; }
+    static std::string nameStartString() { return TCLAP_NAMESTARTSTRING; }
 
-		/**
-		 * The name used to identify the ignore rest argument.
-		 */
-		static const std::string ignoreNameString() { return "ignore_rest"; }
+    /**
+     * The name used to identify the ignore rest argument.
+     */
+    static std::string ignoreNameString() { return "ignore_rest"; }
 
-		/**
-		 * Sets the delimiter for all arguments.
-		 * \param c - The character that delimits flags/names from values.
-		 */
-		static void setDelimiter( char c ) { delimiterRef() = c; }
+    /**
+     * Sets the legacy delimiter for unregistered arguments and static callers.
+     * Registered built-in arguments use their owning parser delimiter.
+     * \param c - The character that delimits flags/names from values.
+     */
+    static void setDelimiter(char c) { delimiterRef() = c; }
 
-		/**
-		 * Pure virtual method meant to handle the parsing and value assignment
-		 * of the string on the command line.
-		 * \param i - Pointer the the current argument in the list.
-		 * \param args - Mutable list of strings. What is
-		 * passed in from main.
-		 */
-		virtual bool processArg(int *i, std::vector<std::string>& args) = 0;
+    /**
+     * Pure virtual method meant to handle the parsing and value assignment
+     * of the string on the command line.
+     * \param i - Pointer the the current argument in the list.
+     * \param args - Mutable list of strings. What is
+     * passed in from main.
+     */
+    virtual bool processArg(int *i, std::vector<std::string> &args) = 0;
 
-		/**
-		 * Operator ==.
-		 * Equality operator. Must be virtual to handle unlabeled args.
-		 * \param a - The Arg to be compared to this.
-		 */
-		virtual bool operator==(const Arg& a) const;
+    /**
+     * Operator ==.
+     * Legacy equality operator, retained for source compatibility.
+     * Registration uses conflictsWith(), not this virtual comparison.
+     * \param a - The Arg to be compared to this.
+     */
+    virtual bool operator==(const Arg &a) const;
 
-		/**
-		 * Returns the argument flag.
-		 */
-		const std::string& getFlag() const;
+    /**
+     * Checks declared registration conflicts: the same object, the same
+     * name, or the same nonempty short flag, including aliases. Descriptions do not conflict.
+     * This nonvirtual rule also applies to custom arguments; additional
+     * tokens recognized by processArg() are not inferred.
+     * \param a - The Arg to compare with this argument.
+     */
+    [[nodiscard]] bool conflictsWith(const Arg &a) const noexcept;
 
-		/**
-		 * Returns the argument name.
-		 */
-		const std::string& getName() const;
+    /**
+     * Returns the argument flag.
+     */
+    [[nodiscard]] const std::string &getFlag() const noexcept;
 
-		/**
-		 * Returns the argument description.
-		 */
-		std::string getDescription() const;
+    /**
+     * Returns the argument name.
+     */
+    [[nodiscard]] const std::string &getName() const noexcept;
 
-		/**
-		 * Indicates whether the argument is required.
-		 */
-		virtual bool isRequired() const;
+    /**
+     * Returns the argument description.
+     */
+    [[nodiscard]] std::string getDescription() const {
+        return getDescription(_required);
+    }
 
-		/**
-		 * Sets _required to true. This is used by the XorHandler.
-		 * You really have no reason to ever use it.
-		 */
-		void forceRequired();
+    /**
+     * Updates the argument description.
+     */
+    virtual void setDescription(const std::string &desc) { _description = desc; }
 
-		/**
-		 * Sets the _alreadySet value to true.  This is used by the XorHandler.
-		 * You really have no reason to ever use it.
-		 */
-		void xorSet();
+    /**
+     * Returns the argument description.
+     *
+     * @param required if the argument should be treated as
+     * required when described.
+     */
+    [[nodiscard]] std::string getDescription(bool required) const {
+        return (required ? "(" + _requireLabel + ") " : "") + _description;
+    }
 
-		/**
-		 * Indicates whether a value must be specified for argument.
-		 */
-		bool isValueRequired() const;
+    /**
+     * Indicates whether the argument is required.
+     */
+    [[nodiscard]] virtual bool isRequired() const;
 
-		/**
-		 * Indicates whether the argument has already been set.  Only true
-		 * if the arg has been matched on the command line.
-		 */
-		bool isSet() const;
+    /**
+     * Indicates whether a value must be specified for argument.
+     */
+    [[nodiscard]] bool isValueRequired() const noexcept;
 
-		/**
-		 * Indicates whether the argument can be ignored, if desired.
-		 */
-		bool isIgnoreable() const;
+    /**
+     * Indicates whether the argument has already been set.  Only true
+     * if the arg has been matched on the command line.
+     */
+    [[nodiscard]] bool isSet() const noexcept;
 
-		/**
-		 * A method that tests whether a string matches this argument.
-		 * This is generally called by the processArg() method.  This
-		 * method could be re-implemented by a child to change how
-		 * arguments are specified on the command line.
-		 * \param s - The string to be compared to the flag/name to determine
-		 * whether the arg matches.
-		 */
-		virtual bool argMatches( const std::string& s ) const;
+    /**
+     * Returns the value specified to set this flag (like -a or --all).
+     */
+    [[nodiscard]] const std::string &setBy() const noexcept { return _setBy; }
 
-		/**
-		 * Returns a simple string representation of the argument.
-		 * Primarily for debugging.
-		 */
-		virtual std::string toString() const;
+    /**
+     * Indicates whether the argument can be ignored, if desired.
+     */
+    [[nodiscard]] bool isIgnoreable() const noexcept;
 
-		/**
-		 * Returns a short ID for the usage.
-		 * \param valueId - The value used in the id.
-		 */
-		virtual std::string shortID( const std::string& valueId = "val" ) const;
+    /**
+     * A method that tests whether a string matches this argument.
+     * This is generally called by the processArg() method.  This
+     * method could be re-implemented by a child to change how
+     * arguments are specified on the command line.
+     * \param s - The string to be compared to the flag/name to determine
+     * whether the arg matches.
+     */
+    [[nodiscard]] virtual bool argMatches(const std::string &s) const;
 
-		/**
-		 * Returns a long ID for the usage.
-		 * \param valueId - The value used in the id.
-		 */
-		virtual std::string longID( const std::string& valueId = "val" ) const;
+    /**
+     * Returns a simple string representation of the argument.
+     * Primarily for debugging.
+     */
+    [[nodiscard]] virtual std::string toString() const;
 
-		/**
-		 * Trims a value off of the flag.
-		 * \param flag - The string from which the flag and value will be
-		 * trimmed. Contains the flag once the value has been trimmed.
-		 * \param value - Where the value trimmed from the string will
-		 * be stored.
-		 */
-		virtual void trimFlag( std::string& flag, std::string& value ) const;
+    /**
+     * Returns a short ID for the usage.
+     * \param valueId - The value used in the id.
+     */
+    [[nodiscard]] virtual std::string shortID(
+        const std::string &valueId = "val") const;
 
-		/**
-		 * Checks whether a given string has blank chars, indicating that
-		 * it is a combined SwitchArg.  If so, return true, otherwise return
-		 * false.
-		 * \param s - string to be checked.
-		 */
-		bool _hasBlanks( const std::string& s ) const;
+    /**
+     * Returns a long ID for the usage.
+     * \param valueId - The value used in the id.
+     */
+    [[nodiscard]] virtual std::string longID(
+        const std::string &valueId = "val") const;
 
-		/**
-		 * Sets the requireLabel. Used by XorHandler.  You shouldn't ever
-		 * use this.
-		 * \param s - Set the requireLabel to this value.
-		 */
-		void setRequireLabel( const std::string& s );
+    /**
+     * Trims a value off of the flag.
+     * \param flag - The string from which the flag and value will be
+     * trimmed. Contains the flag once the value has been trimmed.
+     * \param value - Where the value trimmed from the string will
+     * be stored.
+     */
+    virtual void trimFlag(std::string &flag, std::string &value) const;
 
-		/**
-		 * Used for MultiArgs and XorHandler to determine whether args
-		 * can still be set.
-		 */
-		virtual bool allowMore();
+    /**
+     * Checks whether a given string has blank chars, indicating that
+     * it is a combined SwitchArg.  If so, return true, otherwise return
+     * false.
+     * \param s - string to be checked.
+     */
+    [[nodiscard]] bool _hasBlanks(const std::string &s) const;
 
-		/**
-		 * Use by output classes to determine whether an Arg accepts
-		 * multiple values.
-		 */
-		virtual bool acceptsMultipleValues();
+    /**
+     * Used for MultiArgs to determine whether args can still be
+     * set.
+     */
+    virtual bool allowMore();
 
-		/**
-		 * Clears the Arg object and allows it to be reused by new
-		 * command lines.
-		 */
-		 virtual void reset();
+    /**
+     * Use by output classes to determine whether an Arg accepts
+     * multiple values.
+     */
+    virtual bool acceptsMultipleValues();
+
+    /**
+     * Clears the Arg object and allows it to be reused by new
+     * command lines.
+     */
+    virtual void reset();
+
+    /**
+     * Hide this argument from the help output (e.g., when
+     * specifying the --help flag or on error.
+     */
+    virtual void hideFromHelp(bool hide = true) { _visibleInHelp = !hide; }
+
+    /**
+     * Returns true if this Arg is visible in the help output.
+     */
+    [[nodiscard]] virtual bool visibleInHelp() const { return _visibleInHelp; }
+
+    [[nodiscard]] virtual bool hasLabel() const { return true; }
 };
 
 /**
  * Typedef of an Arg list iterator.
  */
-typedef std::list<Arg*>::const_iterator ArgListIterator;
+using ArgListIterator = std::list<Arg *>::const_iterator;
 
 /**
  * Typedef of an Arg vector iterator.
  */
-typedef std::vector<Arg*>::const_iterator ArgVectorIterator;
+using ArgVectorIterator = std::vector<Arg *>::const_iterator;
 
 /**
  * Typedef of a Visitor list iterator.
  */
-typedef std::list<Visitor*>::const_iterator VisitorListIterator;
+using VisitorListIterator = std::list<Visitor *>::const_iterator;
+
+namespace detail {
+// Satisfied iff T can be read from a TCLAP::istringstream via operator>>
+// (the mechanism ExtractValue's ValueLike overload, below, actually uses).
+template <typename T>
+concept StreamExtractable = requires(istringstream &is, T &val) { is >> val; };
+
+// Satisfied iff T is usable as a ValueArg/MultiArg value type: either it can
+// be read with operator>> (the ValueLike path) or it has explicitly opted
+// into the StringLike path (via an ArgTraits<T> specialization or by
+// inheriting StringLikeTrait), in which case it's expected to provide its
+// own SetString/operator=(const std::string&) - that half can't usefully be
+// concept-checked here since the unconstrained default SetString template
+// always matches syntactically regardless of whether its body would
+// actually compile for T.
+template <typename T>
+concept ValidArgValueType =
+    StreamExtractable<T> ||
+    std::same_as<typename ArgTraits<T>::ValueCategory, StringLike>;
+}  // namespace detail
 
 /*
  * Extract a value of type T from it's string representation contained
@@ -402,35 +490,46 @@ typedef std::list<Visitor*>::const_iterator VisitorListIterator;
  * specialization of ExtractValue depending on the value traits of T.
  * ValueLike traits use operator>> to assign the value from strVal.
  */
-template<typename T> void
-ExtractValue(T &destVal, const std::string& strVal, ValueLike vl)
-{
-    static_cast<void>(vl); // Avoid warning about unused vl
+template <typename T>
+void ExtractValue(T &destVal, const std::string &strVal, ValueLike vl) {
+    static_cast<void>(vl);  // Avoid warning about unused vl
+#if !TCLAP_ALLOW_NUL_TRUNCATION
+    if (strVal.find('\0') != std::string::npos)
+        throw ArgParseException("Embedded NUL in argument value");
+#endif
     istringstream is(strVal.c_str());
 
     int valuesRead = 0;
-    while ( is.good() ) {
-	if ( is.peek() != EOF )
+    // Let the extractor decide whether an explicitly empty input is valid.
+    // Built-in numeric extraction fails; a custom extractor may accept it.
+    if (strVal.empty()) {
+        is >> destVal;
+        ++valuesRead;
+    }
+    while (is.good()) {
+        if (is.peek() != EOF)
 #ifdef TCLAP_SETBASE_ZERO
-	    is >> std::setbase(0) >> destVal;
+            is >> std::setbase(0) >> destVal;
 #else
-	    is >> destVal;
+            is >> destVal;
 #endif
-	else
-	    break;
+        else
+            break;
 
-	valuesRead++;
+        valuesRead++;
     }
 
-    if ( is.fail() )
-	throw( ArgParseException("Couldn't read argument value "
-				 "from string '" + strVal + "'"));
+    if (is.fail())
+        throw(
+            ArgParseException("Couldn't read argument value "
+                              "from string '" +
+                              strVal + "'"));
 
-
-    if ( valuesRead > 1 )
-	throw( ArgParseException("More than one valid value parsed from "
-				 "string '" + strVal + "'"));
-
+    if (valuesRead > 1)
+        throw(
+            ArgParseException("More than one valid value parsed from "
+                              "string '" +
+                              strVal + "'"));
 }
 
 /*
@@ -439,245 +538,294 @@ ExtractValue(T &destVal, const std::string& strVal, ValueLike vl)
  * specialization of ExtractValue depending on the value traits of T.
  * StringLike uses assignment (operator=) to assign from strVal.
  */
-template<typename T> void
-ExtractValue(T &destVal, const std::string& strVal, StringLike sl)
-{
-    static_cast<void>(sl); // Avoid warning about unused sl
+template <typename T>
+void ExtractValue(T &destVal, const std::string &strVal, StringLike sl) {
+    static_cast<void>(sl);  // Avoid warning about unused sl
     SetString(destVal, strVal);
 }
 
 //////////////////////////////////////////////////////////////////////
-//BEGIN Arg.cpp
+// BEGIN Arg.cpp
 //////////////////////////////////////////////////////////////////////
 
-inline Arg::Arg(const std::string& flag,
-         const std::string& name,
-         const std::string& desc,
-         bool req,
-         bool valreq,
-         Visitor* v) :
-  _flag(flag),
-  _name(name),
-  _description(desc),
-  _required(req),
-  _requireLabel("required"),
-  _valueRequired(valreq),
-  _alreadySet(false),
-  _visitor( v ),
-  _ignoreable(true),
-  _xorSet(false),
-  _acceptsMultipleValues(false)
-{
-	if ( _flag.length() > 1 )
-		throw(SpecificationException(
-				"Argument flag can only be one character long", toString() ) );
+inline Arg::Arg(std::string flag, std::string name, std::string desc,
+                bool req, bool valreq, Visitor *v)
+    : _parserDelimiter(nullptr),
+      _aliases(),
+      _flag(std::move(flag)),
+      _name(std::move(name)),
+      _description(std::move(desc)),
+      _required(req),
+      _requireLabel("required"),
+      _valueRequired(valreq),
+      _alreadySet(false),
+      _setBy(),
+      _visitor(v),
+      _ignoreable(true),
+      _acceptsMultipleValues(false),
+      _visibleInHelp(true) {
+    if (_flag.length() > 1)
+        throw(SpecificationException(
+            "Argument flag can only be one character long", Arg::toString()));
 
-	if ( _name != ignoreNameString() &&
-		 ( _flag == Arg::flagStartString() ||
-		   _flag == Arg::nameStartString() ||
-		   _flag == " " ) )
-		throw(SpecificationException("Argument flag cannot be either '" +
-							Arg::flagStartString() + "' or '" +
-							Arg::nameStartString() + "' or a space.",
-							toString() ) );
+    if (_name != ignoreNameString() &&
+        (_flag == Arg::flagStartString() || _flag == Arg::nameStartString() ||
+         _flag == " "))
+        throw(SpecificationException(
+            "Argument flag cannot be either '" + Arg::flagStartString() +
+                "' or '" + Arg::nameStartString() + "' or a space.",
+            Arg::toString()));
 
-	if ( ( _name.substr( 0, Arg::flagStartString().length() ) == Arg::flagStartString() ) ||
-		 ( _name.substr( 0, Arg::nameStartString().length() ) == Arg::nameStartString() ) ||
-		 ( _name.find( " ", 0 ) != std::string::npos ) )
-		throw(SpecificationException("Argument name begin with either '" +
-							Arg::flagStartString() + "' or '" +
-							Arg::nameStartString() + "' or space.",
-							toString() ) );
-
+    if ((_name.substr(0, Arg::flagStartString().length()) ==
+         Arg::flagStartString()) ||
+        (_name.substr(0, Arg::nameStartString().length()) ==
+         Arg::nameStartString()) ||
+        (_name.find(" ", 0) != std::string::npos))
+        throw(SpecificationException("Argument name begin with either '" +
+                                         Arg::flagStartString() + "' or '" +
+                                         Arg::nameStartString() + "' or space.",
+                                     Arg::toString()));
 }
 
-inline Arg::~Arg() { }
+inline std::string Arg::shortID(const std::string &valueId) const {
+    std::string id = "";
 
-inline std::string Arg::shortID( const std::string& valueId ) const
-{
-	std::string id = "";
+    if (!_flag.empty())
+        id = Arg::flagStartString() + _flag;
+    else
+        id = Arg::nameStartString() + _name;
 
-	if ( _flag != "" )
-		id = Arg::flagStartString() + _flag;
-	else
-		id = Arg::nameStartString() + _name;
+    if (_valueRequired) id += std::string(1, getDelimiter()) + valueId;
 
-	if ( _valueRequired )
-		id += std::string( 1, Arg::delimiter() ) + "<" + valueId  + ">";
-
-	if ( !_required )
-		id = "[" + id + "]";
-
-	return id;
+    return id;
 }
 
-inline std::string Arg::longID( const std::string& valueId ) const
-{
-	std::string id = "";
+inline std::string Arg::longID(const std::string &valueId) const {
+    std::string id = "";
 
-	if ( _flag != "" )
-	{
-		id += Arg::flagStartString() + _flag;
+    if (!_flag.empty()) {
+        id += Arg::flagStartString() + _flag;
 
-		if ( _valueRequired )
-			id += std::string( 1, Arg::delimiter() ) + "<" + valueId + ">";
+        if (_valueRequired) id += std::string(1, getDelimiter()) + valueId;
 
-		id += ",  ";
-	}
+        id += ",  ";
+    }
 
-	id += Arg::nameStartString() + _name;
+    id += Arg::nameStartString() + _name;
 
-	if ( _valueRequired )
-		id += std::string( 1, Arg::delimiter() ) + "<" + valueId + ">";
+    if (_valueRequired) id += std::string(1, getDelimiter()) + valueId;
 
-	return id;
-
+    for (const auto &alias : _aliases) {
+        if (!alias.flag.empty()) {
+            id += ",  " + flagStartString() + alias.flag;
+            if (_valueRequired) id += std::string(1, getDelimiter()) + valueId;
+        }
+        if (!alias.name.empty()) {
+            id += ",  " + nameStartString() + alias.name;
+            if (_valueRequired) id += std::string(1, getDelimiter()) + valueId;
+        }
+    }
+    return id;
 }
 
-inline bool Arg::operator==(const Arg& a) const
-{
-	if ( ( _flag != "" && _flag == a._flag ) || _name == a._name)
-		return true;
-	else
-		return false;
+inline bool Arg::_matchesDeclaredToken(const std::string &token,
+                                       const std::string &flagPrefix,
+                                       const std::string &namePrefix) const {
+    if ((!_flag.empty() && token == flagPrefix + _flag) ||
+        token == namePrefix + _name)
+        return true;
+    for (const auto &alias : _aliases)
+        if ((!alias.flag.empty() && token == flagPrefix + alias.flag) ||
+            (!alias.name.empty() && token == namePrefix + alias.name))
+            return true;
+    return false;
 }
 
-inline std::string Arg::getDescription() const
-{
-	std::string desc = "";
-	if ( _required )
-		desc = "(" + _requireLabel + ")  ";
-
-//	if ( _valueRequired )
-//		desc += "(value required)  ";
-
-	desc += _description;
-	return desc;
+inline bool Arg::_aliasConflictsWith(const Arg &other,
+                                     const std::string &flagPrefix,
+                                     const std::string &namePrefix) const {
+    for (const auto &alias : _aliases)
+        if ((!alias.flag.empty() &&
+             other._matchesDeclaredToken(flagPrefix + alias.flag, flagPrefix,
+                                         namePrefix)) ||
+            (!alias.name.empty() &&
+             other._matchesDeclaredToken(namePrefix + alias.name, flagPrefix,
+                                         namePrefix)))
+            return true;
+    return false;
 }
 
-inline const std::string& Arg::getFlag() const { return _flag; }
+inline void Arg::_validateAliases(char delimiter, const std::string &flagPrefix,
+                                  const std::string &namePrefix) const {
+    if (_aliases.empty()) return;
+    std::vector<std::string> tokens;
+    if (!_flag.empty()) tokens.push_back(flagPrefix + _flag);
+    tokens.push_back(namePrefix + _name);
+    for (const auto &alias : _aliases) {
+        if (_aliasConflictsWithDialect(alias, delimiter, flagPrefix,
+                                       namePrefix))
+            throw SpecificationException("Alias conflicts with parser dialect",
+                                         toString());
+        _validateAliasToken(alias.flag, flagPrefix, tokens);
+        _validateAliasToken(alias.name, namePrefix, tokens);
+    }
+}
 
-inline const std::string& Arg::getName() const { return _name; }
+inline bool Arg::matchesShortFlag(const std::string &flag) const {
+    if (flag.empty()) return false;
+    if (flag == _flag) return true;
+    for (const auto &alias : _aliases)
+        if (flag == alias.flag) return true;
+    return false;
+}
+
+inline bool Arg::matchesLongName(const std::string &name) const {
+    if (name.empty()) return false;
+    if (name == _name) return true;
+    for (const auto &alias : _aliases)
+        if (name == alias.name) return true;
+    return false;
+}
+
+inline Arg &Arg::addAlias(std::string flag, std::string name) {
+    if (_parserDelimiter)
+        throw SpecificationException("Aliases must be added before registration", toString());
+    if (!hasLabel())
+        throw SpecificationException("Positional arguments cannot have aliases", toString());
+    _validateAliasLabels(flag, name);
+    if (matchesShortFlag(flag) || matchesLongName(name))
+        throw SpecificationException("Duplicate argument alias", toString());
+    _aliases.emplace_back(std::move(flag), std::move(name));
+    return *this;
+}
+
+inline bool Arg::_aliasConflictsWithDialect(
+    const ArgAlias &alias, char delimiter, const std::string &flagPrefix,
+    const std::string &namePrefix) const {
+    return (!alias.flag.empty() &&
+            (alias.flag == flagPrefix || alias.flag == namePrefix)) ||
+           (!alias.name.empty() &&
+            ((!flagPrefix.empty() && alias.name.find(flagPrefix) == 0) ||
+             (!namePrefix.empty() && alias.name.find(namePrefix) == 0))) ||
+           (_valueRequired &&
+            (alias.flag.find(delimiter) != std::string::npos ||
+             alias.name.find(delimiter) != std::string::npos));
+}
+
+inline void Arg::_validateAliasToken(const std::string &label,
+                                     const std::string &prefix,
+                                     std::vector<std::string> &tokens) const {
+    if (label.empty()) return;
+    const std::string token = prefix + label;
+    for (const auto &existing : tokens)
+        if (existing == token)
+            throw SpecificationException("Duplicate argument alias token",
+                                         toString());
+    tokens.push_back(token);
+}
+
+inline void Arg::_validateAliasLabels(const std::string &flag,
+                                      const std::string &name) const {
+    if ((flag.empty() && name.empty()) || flag.size() > 1 ||
+        flag == flagStartString() || flag == nameStartString() ||
+        flag.find_first_of(" \t\r\n\v\f\a") != std::string::npos ||
+        flag.find('\0') != std::string::npos ||
+        name.find_first_of(" \t\r\n\v\f") != std::string::npos ||
+        name.find('\0') != std::string::npos ||
+        (!name.empty() && (name.find(flagStartString()) == 0 ||
+                          name.find(nameStartString()) == 0)))
+        throw SpecificationException("Invalid argument alias", toString());
+    const std::string labels = flag + name;
+    for (unsigned char c : labels)
+        if (c < 0x20 || c == '\x7f')
+            throw SpecificationException("Control byte in argument alias",
+                                         toString());
+}
+
+inline bool Arg::conflictsWith(const Arg &a) const noexcept {
+    if (this == &a || _name == a._name || matchesLongName(a._name) || matchesShortFlag(a._flag))
+        return true;
+    for (const auto &alias : a._aliases)
+        if (matchesShortFlag(alias.flag) || matchesLongName(alias.name)) return true;
+    return false;
+}
+
+inline bool Arg::operator==(const Arg &a) const {
+    return (!_flag.empty() && _flag == a._flag) || _name == a._name;
+}
+
+inline const std::string &Arg::getFlag() const noexcept { return _flag; }
+
+inline const std::string &Arg::getName() const noexcept { return _name; }
 
 inline bool Arg::isRequired() const { return _required; }
 
-inline bool Arg::isValueRequired() const { return _valueRequired; }
+inline bool Arg::isValueRequired() const noexcept { return _valueRequired; }
 
-inline bool Arg::isSet() const
-{
-	if ( _alreadySet && !_xorSet )
-		return true;
-	else
-		return false;
+inline bool Arg::isSet() const noexcept { return _alreadySet; }
+
+inline bool Arg::isIgnoreable() const noexcept { return _ignoreable; }
+
+inline bool Arg::argMatches(const std::string &argFlag) const {
+    const std::string shortPrefix = flagStartString();
+    const std::string longPrefix = nameStartString();
+    return argFlag == longPrefix + _name ||
+           (argFlag.find(shortPrefix) == 0 &&
+            matchesShortFlag(argFlag.substr(shortPrefix.size()))) ||
+           (argFlag.find(longPrefix) == 0 &&
+            matchesLongName(argFlag.substr(longPrefix.size())));
 }
 
-inline bool Arg::isIgnoreable() const { return _ignoreable; }
+inline std::string Arg::toString() const {
+    std::string s = "";
 
-inline void Arg::setRequireLabel( const std::string& s)
-{
-	_requireLabel = s;
+    if (!_flag.empty()) s += Arg::flagStartString() + _flag + " ";
+
+    s += "(" + Arg::nameStartString() + _name + ")";
+
+    return s;
 }
 
-inline bool Arg::argMatches( const std::string& argFlag ) const
-{
-	if ( ( argFlag == Arg::flagStartString() + _flag && _flag != "" ) ||
-	       argFlag == Arg::nameStartString() + _name )
-		return true;
-	else
-		return false;
-}
-
-inline std::string Arg::toString() const
-{
-	std::string s = "";
-
-	if ( _flag != "" )
-		s += Arg::flagStartString() + _flag + " ";
-
-	s += "(" + Arg::nameStartString() + _name + ")";
-
-	return s;
-}
-
-inline void Arg::_checkWithVisitor() const
-{
-	if ( _visitor != NULL )
-		_visitor->visit();
+inline void Arg::_checkWithVisitor() const {
+    if (_visitor != nullptr) _visitor->visit();
 }
 
 /**
  * Implementation of trimFlag.
  */
-inline void Arg::trimFlag(std::string& flag, std::string& value) const
-{
-	int stop = 0;
-	for ( int i = 0; static_cast<unsigned int>(i) < flag.length(); i++ )
-		if ( flag[i] == Arg::delimiter() )
-		{
-			stop = i;
-			break;
-		}
+inline void Arg::trimFlag(std::string &flag, std::string &value) const {
+    std::string::size_type stop = flag.find(getDelimiter());
 
-	if ( stop > 1 )
-	{
-		value = flag.substr(stop+1);
-		flag = flag.substr(0,stop);
-	}
-
+    if (stop != std::string::npos && stop > 1) {
+        value = flag.substr(stop + 1);
+        flag = flag.substr(0, stop);
+    }
 }
 
 /**
  * Implementation of _hasBlanks.
  */
-inline bool Arg::_hasBlanks( const std::string& s ) const
-{
-	for ( int i = 1; static_cast<unsigned int>(i) < s.length(); i++ )
-		if ( s[i] == Arg::blankChar() )
-			return true;
-
-	return false;
-}
-
-inline void Arg::forceRequired()
-{
-	_required = true;
-}
-
-inline void Arg::xorSet()
-{
-	_alreadySet = true;
-	_xorSet = true;
+inline bool Arg::_hasBlanks(const std::string &s) const {
+    return s.find(Arg::blankChar(), 1) != std::string::npos;
 }
 
 /**
  * Overridden by Args that need to added to the end of the list.
  */
-inline void Arg::addToList( std::list<Arg*>& argList ) const
-{
-	argList.push_front( const_cast<Arg*>(this) );
+inline void Arg::addToList(std::list<Arg *> &argList) const {
+    argList.push_front(const_cast<Arg *>(this));
 }
 
-inline bool Arg::allowMore()
-{
-	return false;
-}
+inline bool Arg::allowMore() { return false; }
 
-inline bool Arg::acceptsMultipleValues()
-{
-	return _acceptsMultipleValues;
-}
+inline bool Arg::acceptsMultipleValues() { return _acceptsMultipleValues; }
 
-inline void Arg::reset()
-{
-	_xorSet = false;
-	_alreadySet = false;
-}
+inline void Arg::reset() { _alreadySet = false; }
 
 //////////////////////////////////////////////////////////////////////
-//END Arg.cpp
+// END Arg.cpp
 //////////////////////////////////////////////////////////////////////
 
-} //namespace TCLAP
+}  // namespace TCLAP
 
-#endif
-
+#endif  // TCLAP_ARG_H

@@ -28,11 +28,12 @@ THIRD_PARTY = ROOT / 'third_party'
 # file names dropped from them (upstream build files: chaconlib builds only with CMake).
 VENDORED = {
     'tclap': {
-        'version': '1.2.5',
-        'sha256': 'bb649f76dae35e8d0dcba4b52acfd4e062d787e6a81b43f7a4b01275153165a6',
-        'url': 'https://downloads.sourceforge.net/project/tclap/tclap-{v}.tar.gz',
-        'keep': ['include/tclap', 'COPYING', 'AUTHORS', 'README'],
-        'drop': ['Makefile.am', 'Makefile.in'],
+        # 1.6 needs C++20 (std::format); chacon::cli asks for it (CMakeLists.txt).
+        'version': '1.6.0',
+        'sha256': '2ed4bb7655cb4feb7a0432311f1194875bf2d61d6624bf3e513fa101cb0bcb10',
+        'url': 'https://downloads.sourceforge.net/project/tclap/v{v}/tclap-{v}.tar.gz',
+        'keep': ['include/tclap', 'COPYING', 'AUTHORS', 'README', 'NEWS'],
+        'drop': ['Makefile.am', 'Makefile.in', 'CMakeLists.txt'],
     },
     'gemmi': {
         'version': '0.7.5',

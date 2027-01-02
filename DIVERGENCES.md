@@ -42,12 +42,24 @@ the union of the fixes.
 
 **Since 2026-12-29 there is one parser.** `cmdl/` turned out to be TCLAP 1.0.5 (2005) with a
 small patch, and `tclap/` was identical to the 1.2.5 release, not 1.4. Both copies were removed:
-TCLAP 1.2.5 is used unmodified (in `third_party/tclap` since 2027-01-02, downloaded at configure
+TCLAP is used unmodified (in `third_party/tclap` since 2027-01-02, downloaded at configure
 time before that) and `src/cli/CmdLine.h` keeps the patch
-as a derived class. `--help`, `--version`, `-v` and exit statuses of every program are
-unchanged. One message differs: a missing argument now gives "Required arguments missing: pdb,
-map" instead of "One or more required arguments missing!". 1.2.5 is the newest stable release;
-1.4.0 was still a release candidate. The rest of this section is the earlier state.
+as a derived class. It was 1.2.5 until 2027-01-02 and is 1.6.0 (the newest release, C++20) since
+then; every program is compiled as C++20 because of it. The wrapper rebuilds the 1.2.5 usage
+layout (brackets around optional arguments, `<type>` for positional ones, the old line
+wrapping), so `--help`, `-v` and exit statuses are unchanged apart from what follows.
+
+- Every program prints a fixed name, not `argv[0]`: `frodockgrid  version: 2.1` instead of
+  `/path/to/bin/frodockgrid_gcc  version: 2.1`, and every one has a description and a version
+  (`chacon::CmdLine(name, description, version)`; an empty name or version stops the program).
+- A missing argument gives "Required argument missing: pdb" instead of "One or more required
+  arguments missing!".
+- Programs that used plain TCLAP (`adpem_opt`, `frodock_opt`, `frodock_sco`, `korpm`, `rmsd`)
+  now have the common layout: required arguments first, `-v` as well as `--version`.
+- `inma`, `nmadl` and `nmadl0` read their positional arguments with TCLAP (same order, same
+  meaning) and so have `--help` and `--version` too.
+
+The rest of this section is the earlier state.
 
 
 Two different parsers, kept as two components, each with one copy:

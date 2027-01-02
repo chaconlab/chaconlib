@@ -9,7 +9,7 @@
 #include <libtools/include/timer.h>
 #include <libtools/include/Io.h>
 #include <libpdb/include/SS_DISICL.h>
-#include <tclap/CmdLine.h>
+#include <cli/CmdLine.h> // chacon::CmdLine, on top of TCLAP
 
 #define VERSION "v1.1"
 
@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
 {
 
 
-	CmdLine cmd(argv[0],' ', VERSION );
+	chacon::CmdLine cmd("rmsd", "RMSD between PDB structures", VERSION);
 
 	char file_ref[PATH_LEN]; // pdb input reference
 	char file_mob[PATH_LEN]; // pdb input

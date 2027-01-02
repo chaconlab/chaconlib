@@ -1,303 +1,389 @@
 // -*- Mode: c++; c-basic-offset: 4; tab-width: 4; -*-
 
-/****************************************************************************** 
- * 
+/******************************************************************************
+ *
  *  file:  DocBookOutput.h
- * 
+ *
  *  Copyright (c) 2004, Michael E. Smoot
  *  Copyright (c) 2017, Google LLC
  *  All rights reserved.
- * 
+ *
  *  See the file COPYING in the top directory of this distribution for
  *  more information.
- *  
- *  THE SOFTWARE IS PROVIDED _AS IS_, WITHOUT WARRANTY OF ANY KIND, EXPRESS 
- *  OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, 
- *  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL 
- *  THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER 
- *  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING 
- *  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER 
- *  DEALINGS IN THE SOFTWARE.  
- *  
- *****************************************************************************/ 
+ *
+ *  THE SOFTWARE IS PROVIDED _AS IS_, WITHOUT WARRANTY OF ANY KIND, EXPRESS
+ *  OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ *  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+ *  THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ *  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ *  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ *  DEALINGS IN THE SOFTWARE.
+ *
+ *****************************************************************************/
 
-#ifndef TCLAP_DOCBOOKOUTPUT_H
-#define TCLAP_DOCBOOKOUTPUT_H
+#ifndef TCLAP_DOC_BOOK_OUTPUT_H
+#define TCLAP_DOC_BOOK_OUTPUT_H
 
-#include <string>
-#include <vector>
-#include <list>
-#include <iostream>
-#include <algorithm>
-
+#include <tclap/Arg.h>
+#include <tclap/ArgGroup.h>
 #include <tclap/CmdLineInterface.h>
 #include <tclap/CmdLineOutput.h>
-#include <tclap/XorHandler.h>
-#include <tclap/Arg.h>
+
+#include <algorithm>
+#include <iostream>
+#include <list>
+#include <string>
+#include <vector>
 
 namespace TCLAP {
 
 /**
- * A class that generates DocBook output for usage() method for the 
+ * A class that generates DocBook output for usage() method for the
  * given CmdLine and its Args.
  */
-class DocBookOutput : public CmdLineOutput
-{
+class DocBookOutput : public CmdLineOutput {
+public:
+    /**
+     * Prints the usage to stdout.  Can be overridden to
+     * produce alternative behavior.
+     * \param c - The CmdLine object the output is generated for.
+     */
+    void usage(CmdLineInterface &c) override;
 
-	public:
+    /**
+     * Prints the version to stdout. Can be overridden
+     * to produce alternative behavior.
+     * \param c - The CmdLine object the output is generated for.
+     */
+    void version(CmdLineInterface &c) override;
 
-		/**
-		 * Prints the usage to stdout.  Can be overridden to 
-		 * produce alternative behavior.
-		 * \param c - The CmdLine object the output is generated for. 
-		 */
-		virtual void usage(CmdLineInterface& c);
+    /**
+     * Prints (to stderr) an error message, short usage
+     * Can be overridden to produce alternative behavior.
+     * \param c - The CmdLine object the output is generated for.
+     * \param e - The ArgException that caused the failure.
+     */
+    void failure(CmdLineInterface &c, ArgException &e) override;
 
-		/**
-		 * Prints the version to stdout. Can be overridden 
-		 * to produce alternative behavior.
-		 * \param c - The CmdLine object the output is generated for. 
-		 */
-		virtual void version(CmdLineInterface& c);
+    DocBookOutput() : theDelimiter('=') {}
 
-		/**
-		 * Prints (to stderr) an error message, short usage 
-		 * Can be overridden to produce alternative behavior.
-		 * \param c - The CmdLine object the output is generated for. 
-		 * \param e - The ArgException that caused the failure. 
-		 */
-		virtual void failure(CmdLineInterface& c, 
-						     ArgException& e );
+protected:
+    // Escape raw data once, at the XML output boundary (text and attributes).
+    static std::string escapeXml(const std::string &text) {
+        std::string result;
+        for (char character : text) {
+            switch (character) {
+            case '&': result += "&amp;"; break;
+            case '<': result += "&lt;"; break;
+            case '>': result += "&gt;"; break;
+            case '\"': result += "&quot;"; break;
+            case '\'': result += "&apos;"; break;
+            default: result += character; break;
+            }
+        }
+        return result;
+    }
 
-	    DocBookOutput() : theDelimiter('=') {}
-	protected:
+    static std::string valueLabel(const Arg &arg) {
+        const std::string id = arg.shortID();
+        const std::string label = arg.getFlag().empty()
+                                      ? arg.nameStartString() + arg.getName()
+                                      : arg.flagStartString() + arg.getFlag();
+        const std::string::size_type labelStart = id.find(label);
+        if (labelStart != std::string::npos) {
+            const std::string::size_type open = labelStart + label.size() + 1;
+            const std::string::size_type close = id.rfind('>');
+            if (open < id.size() && id[open] == '<' &&
+                close != std::string::npos && close > open)
+                return id.substr(open + 1, close - open - 1);
+        }
+        return id;  // Custom IDs without the usual value wrapper.
+    }
 
-		/**
-		 * Substitutes the char r for string x in string s.
-		 * \param s - The string to operate on. 
-		 * \param r - The char to replace. 
-		 * \param x - What to replace r with. 
-		 */
-		void substituteSpecialChars( std::string& s, char r, std::string& x );
-		void removeChar( std::string& s, char r);
-		void basename( std::string& s );
+    /**
+     * Substitutes the char r for string x in string s.
+     * \param s - The string to operate on.
+     * \param r - The char to replace.
+     * \param x - What to replace r with.
+     */
+    void substituteSpecialChars(std::string &s, char r,
+                                const std::string &x) const;
+    void removeChar(std::string &s, char r) const;
 
-		void printShortArg(Arg* it);
-		void printLongArg(Arg* it);
+    void printShortGroup(const ArgGroup &group, bool labelsOnly);
+    static bool hasVisiblePositional(const ArgGroup &group) {
+        for (const Arg *arg : group)
+            if (!arg->hasLabel() && arg->visibleInHelp()) return true;
+        return false;
+    }
 
-		char theDelimiter;
+    void printShortArg(Arg *it, bool required);
+    void printLongArg(const ArgGroup &it) const;
+
+    char theDelimiter;
+
+private:
+    void _printSynopsis(CmdLineInterface &cmd,
+                        const std::list<ArgGroup *> &groups,
+                        const std::string &programName);
+    static ArgGroup *_findArgGroup(const std::list<ArgGroup *> &groups,
+                                   const Arg *arg);
+    void _printLongEntry(const Arg &arg, bool forceRequired) const;
+    void _printAliasTerms(const Arg &arg) const;
+    void _printValuePlaceholder(const Arg &arg) const;
 };
 
-
-inline void DocBookOutput::version(CmdLineInterface& _cmd) 
-{ 
-	std::cout << _cmd.getVersion() << std::endl;
+inline void DocBookOutput::version(CmdLineInterface &_cmd) {
+    std::cout << _cmd.getVersion() << std::endl;
 }
 
-inline void DocBookOutput::usage(CmdLineInterface& _cmd ) 
-{
-	std::list<Arg*> argList = _cmd.getArgList();
-	std::string progName = _cmd.getProgramName();
-	std::string xversion = _cmd.getVersion();
-	theDelimiter = _cmd.getDelimiter();
-	XorHandler xorHandler = _cmd.getXorHandler();
-	const std::vector< std::vector<Arg*> > xorList = xorHandler.getXorList();
-	basename(progName);
+namespace internal {
+inline const char *GroupChoice(const ArgGroup &group) {
+    if (!group.showAsGroup()) {
+        return "plain";
+    }
 
-	std::cout << "<?xml version='1.0'?>" << std::endl;
-	std::cout << "<!DOCTYPE refentry PUBLIC \"-//OASIS//DTD DocBook XML V4.2//EN\"" << std::endl;
-	std::cout << "\t\"http://www.oasis-open.org/docbook/xml/4.2/docbookx.dtd\">" << std::endl << std::endl;
+    if (group.isRequired()) {
+        return "req";
+    }
 
-	std::cout << "<refentry>" << std::endl;
+    return "opt";
+}
+}  // namespace internal
 
-	std::cout << "<refmeta>" << std::endl;
-	std::cout << "<refentrytitle>" << progName << "</refentrytitle>" << std::endl;
-	std::cout << "<manvolnum>1</manvolnum>" << std::endl;
-	std::cout << "</refmeta>" << std::endl;
-
-	std::cout << "<refnamediv>" << std::endl;
-	std::cout << "<refname>" << progName << "</refname>" << std::endl;
-	std::cout << "<refpurpose>" << _cmd.getMessage() << "</refpurpose>" << std::endl;
-	std::cout << "</refnamediv>" << std::endl;
-
-	std::cout << "<refsynopsisdiv>" << std::endl;
-	std::cout << "<cmdsynopsis>" << std::endl;
-
-	std::cout << "<command>" << progName << "</command>" << std::endl;
-
-	// xor
-	for ( int i = 0; (unsigned int)i < xorList.size(); i++ )
-	{
-		std::cout << "<group choice='req'>" << std::endl;
-		for ( ArgVectorIterator it = xorList[i].begin(); 
-						it != xorList[i].end(); it++ )
-			printShortArg((*it));
-
-		std::cout << "</group>" << std::endl;
-	}
-
-	// rest of args
-	for (ArgListIterator it = argList.begin(); it != argList.end(); it++)
-		if ( !xorHandler.contains( (*it) ) )
-			printShortArg((*it));
-
- 	std::cout << "</cmdsynopsis>" << std::endl;
-	std::cout << "</refsynopsisdiv>" << std::endl;
-
-	std::cout << "<refsect1>" << std::endl;
-	std::cout << "<title>Description</title>" << std::endl;
-	std::cout << "<para>" << std::endl;
-	std::cout << _cmd.getMessage() << std::endl; 
-	std::cout << "</para>" << std::endl;
-	std::cout << "</refsect1>" << std::endl;
-
-	std::cout << "<refsect1>" << std::endl;
-	std::cout << "<title>Options</title>" << std::endl;
-
-	std::cout << "<variablelist>" << std::endl;
-	
-	for (ArgListIterator it = argList.begin(); it != argList.end(); it++)
-		printLongArg((*it));
-
-	std::cout << "</variablelist>" << std::endl;
-	std::cout << "</refsect1>" << std::endl;
-
-	std::cout << "<refsect1>" << std::endl;
-	std::cout << "<title>Version</title>" << std::endl;
-	std::cout << "<para>" << std::endl;
-	std::cout << xversion << std::endl; 
-	std::cout << "</para>" << std::endl;
-	std::cout << "</refsect1>" << std::endl;
-	
-	std::cout << "</refentry>" << std::endl;
-
+inline void DocBookOutput::printShortGroup(const ArgGroup &group, bool labelsOnly) {
+    int visible = 0;
+    for (const Arg *arg : group)
+        if (arg->visibleInHelp() && (!labelsOnly || arg->hasLabel())) ++visible;
+    if (visible > 1)
+        std::cout << "<group choice='" << internal::GroupChoice(group) << "'>\n";
+    for (Arg *arg : group) {
+        if (!arg->visibleInHelp() || (labelsOnly && !arg->hasLabel())) continue;
+        printShortArg(arg, arg->isRequired() || (visible == 1 && group.isRequired()));
+    }
+    if (visible > 1) std::cout << "</group>\n";
 }
 
-inline void DocBookOutput::failure( CmdLineInterface& _cmd,
-				    ArgException& e ) 
-{ 
-	static_cast<void>(_cmd); // unused
-	std::cout << e.what() << std::endl;
-	throw ExitException(1);
+inline void DocBookOutput::usage(CmdLineInterface &_cmd) {
+    std::list<ArgGroup *> argSets = _cmd.getArgGroups();
+    std::string progName = _cmd.getProgramName();
+    std::string xversion = _cmd.getVersion();
+    theDelimiter = _cmd.getDelimiter();
+
+    std::cout << "<?xml version='1.0'?>\n";
+    std::cout
+        << "<!DOCTYPE refentry PUBLIC \"-//OASIS//DTD DocBook XML V4.2//EN\"\n";
+    std::cout
+        << "\t\"http://www.oasis-open.org/docbook/xml/4.2/docbookx.dtd\">\n\n";
+
+    std::cout << "<refentry>\n";
+
+    std::cout << "<refmeta>\n";
+    std::cout << "<refentrytitle>" << escapeXml(progName) << "</refentrytitle>\n";
+    std::cout << "<manvolnum>1</manvolnum>\n";
+    std::cout << "</refmeta>\n";
+
+    std::cout << "<refnamediv>\n";
+    std::cout << "<refname>" << escapeXml(progName) << "</refname>\n";
+    std::cout << "<refpurpose>" << escapeXml(_cmd.getMessage()) << "</refpurpose>\n";
+    std::cout << "</refnamediv>\n";
+
+    _printSynopsis(_cmd, argSets, progName);
+
+    std::cout << "<refsect1>\n";
+    std::cout << "<title>Description</title>\n";
+    std::cout << "<para>\n";
+    std::cout << escapeXml(_cmd.getMessage()) << '\n';
+    std::cout << "</para>\n";
+    std::cout << "</refsect1>\n";
+
+    std::cout << "<refsect1>\n";
+    std::cout << "<title>Options</title>\n";
+
+    std::cout << "<variablelist>\n";
+
+    for (ArgGroup *group : argSets) {
+        printLongArg(*group);
+    }
+
+    std::cout << "</variablelist>\n";
+    std::cout << "</refsect1>\n";
+
+    std::cout << "<refsect1>\n";
+    std::cout << "<title>Version</title>\n";
+    std::cout << "<para>\n";
+    std::cout << escapeXml(xversion) << '\n';
+    std::cout << "</para>\n";
+    std::cout << "</refsect1>\n";
+
+    std::cout << "</refentry>" << std::endl;
 }
 
-inline void DocBookOutput::substituteSpecialChars( std::string& s,
-				                                   char r,
-												   std::string& x )
-{
-	size_t p;
-	while ( (p = s.find_first_of(r)) != std::string::npos )
-	{
-		s.erase(p,1);
-		s.insert(p,x);
-	}
+inline void DocBookOutput::failure(CmdLineInterface &_cmd, ArgException &e) {
+    static_cast<void>(_cmd);  // unused
+    std::cout << e.what() << std::endl;
+    throw ExitException(1);
 }
 
-inline void DocBookOutput::removeChar( std::string& s, char r)
-{
-	size_t p;
-	while ( (p = s.find_first_of(r)) != std::string::npos )
-	{
-		s.erase(p,1);
-	}
+inline void DocBookOutput::substituteSpecialChars(std::string &s, char r,
+                                                  const std::string &x) const {
+    size_t p;
+    while ((p = s.find_first_of(r)) != std::string::npos) {
+        s.erase(p, 1);
+        s.insert(p, x);
+    }
 }
 
-inline void DocBookOutput::basename( std::string& s )
-{
-	size_t p = s.find_last_of('/');
-	if ( p != std::string::npos )
-	{
-		s.erase(0, p + 1);
-	}
+inline void DocBookOutput::removeChar(std::string &s, char r) const {
+    size_t p;
+    while ((p = s.find_first_of(r)) != std::string::npos) {
+        s.erase(p, 1);
+    }
 }
 
-inline void DocBookOutput::printShortArg(Arg* a)
-{
-	std::string lt = "&lt;"; 
-	std::string gt = "&gt;"; 
+inline void DocBookOutput::printShortArg(Arg *a, bool required) {
 
-	std::string id = a->shortID();
-	substituteSpecialChars(id,'<',lt);
-	substituteSpecialChars(id,'>',gt);
-	removeChar(id,'[');
-	removeChar(id,']');
-	
-	std::string choice = "opt";
-	if ( a->isRequired() )
-		choice = "plain";
+    std::string choice = "opt";
+    if (required) {
+        choice = "plain";
+    }
 
-	std::cout << "<arg choice='" << choice << '\'';
-	if ( a->acceptsMultipleValues() )
-		std::cout << " rep='repeat'";
+    std::cout << "<arg choice='" << choice << '\'';
+    if (a->acceptsMultipleValues()) std::cout << " rep='repeat'";
 
+    std::cout << '>';
+    if (!a->hasLabel()) {
+        std::cout << "<replaceable>" << escapeXml(a->getName())
+                  << "</replaceable></arg>" << std::endl;
+        return;
+    }
 
-	std::cout << '>';
-	if ( !a->getFlag().empty() )
-		std::cout << a->flagStartChar() << a->getFlag();
-	else
-		std::cout << a->nameStartString() << a->getName();
-	if ( a->isValueRequired() )
-	{
-		std::string arg = a->shortID();
-		removeChar(arg,'[');
-		removeChar(arg,']');
-		removeChar(arg,'<');
-		removeChar(arg,'>');
-		removeChar(arg,'.');
-		arg.erase(0, arg.find_last_of(theDelimiter) + 1);
-		std::cout << theDelimiter;
-		std::cout << "<replaceable>" << arg << "</replaceable>";
-	}
-	std::cout << "</arg>" << std::endl;
-
+    if (!a->getFlag().empty())
+        std::cout << escapeXml(std::string(1, a->flagStartChar()) + a->getFlag());
+    else
+        std::cout << escapeXml(a->nameStartString() + a->getName());
+    if (a->isValueRequired()) {
+        _printValuePlaceholder(*a);
+    }
+    std::cout << "</arg>" << std::endl;
 }
 
-inline void DocBookOutput::printLongArg(Arg* a)
-{
-	std::string lt = "&lt;"; 
-	std::string gt = "&gt;"; 
+inline void DocBookOutput::printLongArg(const ArgGroup &group) const {
 
-	std::string desc = a->getDescription();
-	substituteSpecialChars(desc,'<',lt);
-	substituteSpecialChars(desc,'>',gt);
-
-	std::cout << "<varlistentry>" << std::endl;
-
-	if ( !a->getFlag().empty() )
-	{
-		std::cout << "<term>" << std::endl;
-		std::cout << "<option>";
-		std::cout << a->flagStartChar() << a->getFlag();
-		std::cout << "</option>" << std::endl;
-		std::cout << "</term>" << std::endl;
-	}
-
-	std::cout << "<term>" << std::endl;
-	std::cout << "<option>";
-	std::cout << a->nameStartString() << a->getName();
-	if ( a->isValueRequired() )
-	{
-		std::string arg = a->shortID();
-		removeChar(arg,'[');
-		removeChar(arg,']');
-		removeChar(arg,'<');
-		removeChar(arg,'>');
-		removeChar(arg,'.');
-		arg.erase(0, arg.find_last_of(theDelimiter) + 1);
-		std::cout << theDelimiter;
-		std::cout << "<replaceable>" << arg << "</replaceable>";
-	}
-	std::cout << "</option>" << std::endl;
-	std::cout << "</term>" << std::endl;
-
-	std::cout << "<listitem>" << std::endl;
-	std::cout << "<para>" << std::endl;
-	std::cout << desc << std::endl;
-	std::cout << "</para>" << std::endl;
-	std::cout << "</listitem>" << std::endl;
-
-	std::cout << "</varlistentry>" << std::endl;
+    bool forceRequired = group.isRequired() && CountVisibleArgs(group) == 1;
+    for (const Arg *arg : group) {
+        const Arg &a = *arg;
+        if (!a.visibleInHelp()) {
+            continue;
+        }
+        _printLongEntry(a, forceRequired);
+    }
 }
 
-} //namespace TCLAP
-#endif 
+inline void DocBookOutput::_printSynopsis(CmdLineInterface &cmd,
+                                          const std::list<ArgGroup *> &groups,
+                                          const std::string &programName) {
+    std::cout << "<refsynopsisdiv>\n";
+    std::cout << "<cmdsynopsis>\n";
+
+    std::cout << "<command>" << escapeXml(programName) << "</command>\n";
+
+    for (const ArgGroup *groupPtr : groups) {
+        const ArgGroup &group = *groupPtr;
+        if (group.isExclusive() && hasVisiblePositional(group)) continue;
+        printShortGroup(group, true);
+    }
+    const std::list<Arg *> operands = cmd.getArgList();
+    std::list<ArgGroup *> shown;
+    for (Arg *arg : operands) {
+        if (arg->hasLabel() || !arg->visibleInHelp()) continue;
+        ArgGroup *owner = _findArgGroup(groups, arg);
+        if (owner && owner->isExclusive()) {
+            if (std::ranges::find(shown, owner) == shown.end()) {
+                printShortGroup(*owner, false);
+                shown.push_back(owner);
+            }
+        } else {
+            printShortArg(arg, arg->isRequired());
+        }
+    }
+
+    std::cout << "</cmdsynopsis>\n";
+    std::cout << "</refsynopsisdiv>\n";
+}
+
+inline ArgGroup *DocBookOutput::_findArgGroup(
+    const std::list<ArgGroup *> &groups, const Arg *arg) {
+    for (ArgGroup *group : groups)
+        if (std::ranges::find(*group, arg) != group->end()) return group;
+    return nullptr;
+}
+
+inline void DocBookOutput::_printLongEntry(const Arg &a,
+                                           bool forceRequired) const {
+    std::string desc = a.getDescription(forceRequired || a.isRequired());
+
+    std::cout << "<varlistentry>\n";
+    if (!a.hasLabel()) {
+        std::cout << "<term><replaceable>" << escapeXml(a.getName())
+                  << "</replaceable></term>\n<listitem><para>"
+                  << escapeXml(desc) << "</para></listitem>\n</varlistentry>"
+                  << std::endl;
+        return;
+    }
+
+    if (!a.getFlag().empty()) {
+        std::cout << "<term>\n";
+        std::cout << "<option>";
+        std::cout << escapeXml(std::string(1, a.flagStartChar()) + a.getFlag());
+        std::cout << "</option>\n";
+        std::cout << "</term>\n";
+    }
+
+    std::cout << "<term>\n";
+    std::cout << "<option>";
+    std::cout << escapeXml(a.nameStartString() + a.getName());
+    if (a.isValueRequired()) {
+        _printValuePlaceholder(a);
+    }
+
+    std::cout << "</option>\n";
+    std::cout << "</term>\n";
+
+    _printAliasTerms(a);
+
+    std::cout << "<listitem>\n";
+    std::cout << "<para>\n";
+    std::cout << escapeXml(desc) << '\n';
+    std::cout << "</para>\n";
+    std::cout << "</listitem>\n";
+
+    std::cout << "</varlistentry>" << std::endl;
+}
+
+inline void DocBookOutput::_printAliasTerms(const Arg &a) const {
+    for (const auto &alias : a.aliases()) {
+        for (int spelling = 0; spelling < 2; ++spelling) {
+            const std::string &label = spelling == 0 ? alias.flag : alias.name;
+            if (label.empty()) continue;
+            std::cout << "<term><option>"
+                      << escapeXml((spelling == 0 ? a.flagStartString()
+                                                  : a.nameStartString()) +
+                                   label);
+            if (a.isValueRequired())
+                std::cout << escapeXml(std::string(1, theDelimiter))
+                          << "<replaceable>" << escapeXml(valueLabel(a))
+                          << "</replaceable>";
+            std::cout << "</option></term>\n";
+        }
+    }
+}
+
+inline void DocBookOutput::_printValuePlaceholder(const Arg &arg) const {
+    const std::string label = valueLabel(arg);
+    std::cout << escapeXml(std::string(1, theDelimiter));
+    std::cout << "<replaceable>" << escapeXml(label) << "</replaceable>";
+}
+
+}  // namespace TCLAP
+#endif  // TCLAP_DOC_BOOK_OUTPUT_H

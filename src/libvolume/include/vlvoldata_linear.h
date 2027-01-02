@@ -51,10 +51,10 @@ public:
   friend class vlVolIter<DataType, vlLayout::Linear>;
 
   /// Default constructor
-  vlVolDataLayout<DataType, vlLayout::Linear>(const vlDim & dim, const vlUnit & units = vlUnit(1.0, 1.0, 1.0));
+  vlVolDataLayout(const vlDim & dim, const vlUnit & units = vlUnit(1.0, 1.0, 1.0));
 
   /// Default destructor
-  virtual ~vlVolDataLayout<DataType, vlLayout::Linear>();
+  virtual ~vlVolDataLayout();
 
   /// Get the voxel value at the given position
   DataType getVoxel(const vlPoint3ui & position) const;

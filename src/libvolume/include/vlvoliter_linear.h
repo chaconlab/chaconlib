@@ -41,25 +41,25 @@ class vlVolIter<DataType, vlLayout::Linear>
 public:
 
 	/// Constructor when volume pointer is provided
-	vlVolIter<DataType, vlLayout::Linear>(vlVolume * vol)
+	vlVolIter(vlVolume * vol)
 		: vlVolIterConst<DataType, vlLayout::Linear>(vol)
 	{
 	};
 
 	/// Constructor when volume data pointer is provided
-	vlVolIter<DataType, vlLayout::Linear>(vlVolData * data)
+	vlVolIter(vlVolData * data)
 		: vlVolIterConst<DataType, vlLayout::Linear>(data)
 	{
 	};
 
 	/// Constructor when volume data in linear layout pointer is provided
-	vlVolIter<DataType, vlLayout::Linear>(vlVolDataLayout<DataType, vlLayout::Linear> * data)
+	vlVolIter(vlVolDataLayout<DataType, vlLayout::Linear> * data)
 		: vlVolIterConst<DataType, vlLayout::Linear>(data)
 	{
 	};
 
   /// default destructor
-  virtual ~vlVolIter<DataType, vlLayout::Linear>() { };
+  virtual ~vlVolIter() { };
 
   /// Set the value of voxel at current position
   bool set(const DataType & value);

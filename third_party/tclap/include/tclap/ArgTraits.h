@@ -24,8 +24,8 @@
 // This is an internal tclap file, you should probably not have to
 // include this directly
 
-#ifndef TCLAP_ARGTRAITS_H
-#define TCLAP_ARGTRAITS_H
+#ifndef TCLAP_ARG_TRAITS_H
+#define TCLAP_ARG_TRAITS_H
 
 namespace TCLAP {
 
@@ -37,8 +37,8 @@ namespace TCLAP {
  * operator>>. This is the default value type.
  */
 struct ValueLike {
-    typedef ValueLike ValueCategory;
-	virtual ~ValueLike() {}
+    using ValueCategory = ValueLike;
+    virtual ~ValueLike() = default;
 };
 
 /**
@@ -47,28 +47,38 @@ struct ValueLike {
  * will be broken up into individual tokens by operator>>.
  */
 struct StringLike {
-	virtual ~StringLike() {}
+    virtual ~StringLike() = default;
 };
 
 /**
  * A class can inherit from this object to make it have string like
- * traits. This is a compile time thing and does not add any overhead
- * to the inherenting class.
+ * traits. The category selects parsing behavior at compile time.
+ * This helper has a virtual destructor, so inheriting from it makes
+ * the derived type polymorphic. Specialize ArgTraits instead if that
+ * is undesirable.
  */
 struct StringLikeTrait {
-    typedef StringLike ValueCategory;
-	virtual ~StringLikeTrait() {}
+    using ValueCategory = StringLike;
+    virtual ~StringLikeTrait() = default;
 };
 
 /**
  * A class can inherit from this object to make it have value like
- * traits. This is a compile time thing and does not add any overhead
- * to the inherenting class.
+ * traits. The category selects parsing behavior at compile time.
+ * This helper has a virtual destructor, so inheriting from it makes
+ * the derived type polymorphic. Specialize ArgTraits instead if that
+ * is undesirable.
  */
 struct ValueLikeTrait {
-    typedef ValueLike ValueCategory;
-	virtual ~ValueLikeTrait() {}
+    using ValueCategory = ValueLike;
+    virtual ~ValueLikeTrait() = default;
 };
+
+namespace detail {
+// Satisfied iff C has a nested C::ValueCategory type.
+template <typename C>
+concept HasValueCategory = requires { typename C::ValueCategory; };
+}  // namespace detail
 
 /**
  * Arg traits are used to get compile type specialization when parsing
@@ -78,45 +88,31 @@ struct ValueLikeTrait {
  * default and means that operator>> will be used to assign values to
  * the type.
  */
-template<typename T>
+template <typename T>
 class ArgTraits {
-	// This is a bit silly, but what we want to do is:
-	// 1) If there exists a specialization of ArgTraits for type X,
-	// use it.
-	//
-	// 2) If no specialization exists but X has the typename
-	// X::ValueCategory, use the specialization for X::ValueCategory.
-	//
-	// 3) If neither (1) nor (2) defines the trait, use the default
-	// which is ValueLike.
+    // What we want to do is:
+    // 1) If there exists a specialization of ArgTraits for type X,
+    // use it.
+    //
+    // 2) If no specialization exists but X has the typename
+    // X::ValueCategory, use the specialization for X::ValueCategory.
+    //
+    // 3) If neither (1) nor (2) defines the trait, use the default
+    // which is ValueLike.
+    template <typename C, bool = detail::HasValueCategory<C>>
+    struct DefaultArgTrait {
+        using ValueCategory = ValueLike;
+    };
 
-	// This is the "how":
-	//
-	// test<T>(0) (where 0 is the NULL ptr) will match
-	// test(typename C::ValueCategory*) iff type T has the
-	// corresponding typedef. If it does not test(...) will be
-	// matched. This allows us to determine if T::ValueCategory
-	// exists by checking the sizeof for the test function (return
-	// value must have different sizeof).
-	template<typename C> static short test(typename C::ValueCategory*);
-	template<typename C> static long  test(...);
-	static const bool hasTrait = sizeof(test<T>(0)) == sizeof(short);
-
-	template <typename C, bool>
-	struct DefaultArgTrait {
-		typedef ValueLike ValueCategory;
-	};
-
-	template <typename C>
-	struct DefaultArgTrait<C, true> {
-		typedef typename C::ValueCategory ValueCategory;
- 	};
+    template <typename C>
+    struct DefaultArgTrait<C, true> {
+        using ValueCategory = typename C::ValueCategory;
+    };
 
 public:
-	typedef typename DefaultArgTrait<T, hasTrait>::ValueCategory ValueCategory;
+    using ValueCategory = typename DefaultArgTrait<T>::ValueCategory;
 };
 
-} // namespace
+}  // namespace TCLAP
 
-#endif
-
+#endif  // TCLAP_ARG_TRAITS_H

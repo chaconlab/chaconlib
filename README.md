@@ -37,7 +37,7 @@ with `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=<path>`.
 |---|---|---|
 | CMake 3.16 or later | the whole tree | `cmake_minimum_required(VERSION 3.16)` |
 | A C++ compiler | the whole tree | `project(chaconlib LANGUAGES CXX)` |
-| TCLAP 1.2.5 | `chacon::cli`, and every program that links it | header only, in `third_party/tclap` |
+| TCLAP 1.6.0 | `chacon::cli`, and every program that links it (C++20) | header only, in `third_party/tclap` |
 | gemmi 0.7.5 | `chacon::gemmi` (PDB, mmCIF and gzip reading and writing) | in `third_party/gemmi`, built from source. Its interface asks for C++14. gzip needs zlib: by default the copy in `third_party/gemmi/third_party/zlib`, compiled in (a C compiler is enabled for it), so the programs gain no run-time dependency and `-static` links still work; `-DCHACONLIB_SYSTEM_ZLIB=ON`, or no C compiler, uses the system zlib. With neither, `chacon::gemmi` is not defined |
 | FFTW3 single precision (`fftw3.h`, `libfftw3f`) | `chacon::volume`, and `chacon::pdb_volume`, `frm`, `nmafit`, `ga`, `adp`, `protprot` and `frodock`, which link it | found by `find_path`/`find_library`; when either is missing those components are dropped from `chaconlib_check` with a notice |
 | LAPACK/BLAS, ARPACK, NLopt | not needed to build this tree | `libnma` declares the ARPACK entry points by hand in `libnma/include/nma.h` and `libadp` only names NLopt in a comment, so neither header is required here. The consumer that links `chacon::nma` or `chacon::adp` finds and links them |
@@ -185,7 +185,7 @@ How each third-party library arrives:
 
 | Library | How | Where the version is fixed |
 |---|---|---|
-| TCLAP 1.2.5, gemmi 0.7.5, xdrfile 1.1.4 | copied into `third_party/<name>/`: an exact subset of the upstream release tarball | `tools/vendor.py` (version and SHA256 of the tarball) |
+| TCLAP 1.6.0, gemmi 0.7.5, xdrfile 1.1.4 | copied into `third_party/<name>/`: an exact subset of the upstream release tarball | `tools/vendor.py` (version and SHA256 of the tarball) |
 | FFTW3, LAPACK/BLAS, ARPACK, NLopt | installed package (`apt`, conda-forge, MKL), found by CMake | the environment you build in |
 
 `cmake/Dependencies.cmake` turns the copies into targets. Do not edit files under `third_party/`

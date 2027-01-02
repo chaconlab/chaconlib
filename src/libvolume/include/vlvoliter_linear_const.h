@@ -47,7 +47,7 @@ class vlVolIterConst<DataType, vlLayout::Linear>
 public:
 
 	/// Constructor when volume pointer is provided
-	vlVolIterConst<DataType, vlLayout::Linear>(const vlVolume * vol)
+	vlVolIterConst(const vlVolume * vol)
 		: vlVolIterBaseConst<DataType>(vol),
       m_endOfNeighborhood(true),
 			m_voxelCount(0), m_pFirstVoxel(NULL), m_pCurrVoxel(NULL), m_pLastVoxel(NULL), // stay NULL for a wrong layout
@@ -75,7 +75,7 @@ public:
 	};
 
 	/// Constructor when volume data pointer is provided
-	vlVolIterConst<DataType, vlLayout::Linear>(const vlVolData * data)
+	vlVolIterConst(const vlVolData * data)
 		: vlVolIterBaseConst<DataType>(data),
       m_endOfNeighborhood(true),
 			m_voxelCount(0), m_pFirstVoxel(NULL), m_pCurrVoxel(NULL), m_pLastVoxel(NULL), // stay NULL for a wrong layout
@@ -101,7 +101,7 @@ public:
 	};
 
 	/// Constructor when volume data in linear layout pointer is provided
-	vlVolIterConst<DataType, vlLayout::Linear>(const vlVolDataLayout<DataType, vlLayout::Linear> * data)
+	vlVolIterConst(const vlVolDataLayout<DataType, vlLayout::Linear> * data)
 		: vlVolIterBaseConst<DataType>((vlVolDataLayoutBase<DataType>*)data),
       m_endOfNeighborhood(true),
 			m_voxelCount(0), m_pFirstVoxel(NULL), m_pCurrVoxel(NULL), m_pLastVoxel(NULL), // stay NULL for a wrong layout
@@ -120,7 +120,7 @@ public:
 	};
 
   /// default destructor
-  virtual ~vlVolIterConst<DataType, vlLayout::Linear>()
+  virtual ~vlVolIterConst()
   {
     if(m_nativeIpolator)
     {

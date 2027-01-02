@@ -37,10 +37,10 @@ class vlTriple
 {
 public:
   /// default constructor
-  vlTriple<T>(T const & x = 0, T const & y = 0, T const & z = 0);
+  vlTriple(T const & x = 0, T const & y = 0, T const & z = 0);
 
   /// default destructor - no virtual.. it adds 4 bytes everytime
-  ~vlTriple<T>();
+  ~vlTriple();
 
   /// get value of x
   T x() const { return m_x; }
