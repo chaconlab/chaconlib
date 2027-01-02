@@ -206,6 +206,10 @@ public:
 	/// Reads a PDB File to fill the system
 	///@param name: Name of the file to be read
 	bool readPDB_pdb(char*name);
+	/// Reads an mmCIF File (.cif, .mmcif, optionally .gz) to fill the system, through the same
+	/// residue, segment and chain rules as readPDB_pdb()
+	///@param name: Name of the file to be read
+	bool readPDB_cif(char*name);
 	bool readPDB_old(char*name);
 	/// Reads a SDF File to fill the system
 	///@param name: Name of the file to be read

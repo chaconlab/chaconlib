@@ -22,13 +22,16 @@ endif()
 # EXCLUDE_FROM_ALL like every component: it is compiled only by a target that
 # links it. Its interface asks for C++14, which a consumer linking it inherits.
 #
-# gzip reading needs zlib: the system zlib when CMake finds it, otherwise the
-# copy gemmi ships (C sources, so a C compiler is enabled for it). With neither,
-# chacon::gemmi is not defined and the rest of chaconlib is unaffected.
+# gzip reading needs zlib. By default it is the copy gemmi ships, compiled into
+# chacon::gemmi (C sources, so a C compiler is enabled for it): no run-time
+# dependency is added to the programs, and the ones linked with -static (frodockgrid,
+# frodockonstraints) still link. -DCHACONLIB_SYSTEM_ZLIB=ON, or no C compiler,
+# uses the system zlib instead. With neither, chacon::gemmi is not defined.
+option(CHACONLIB_SYSTEM_ZLIB "gemmi uses the system zlib instead of its bundled copy" OFF)
 set(_gemmi "${CHACONLIB_THIRD_PARTY}/gemmi")
-find_package(ZLIB QUIET)
 set(_gemmi_zlib)
-if(NOT ZLIB_FOUND)
+set(ZLIB_FOUND FALSE)
+if(NOT CHACONLIB_SYSTEM_ZLIB)
   include(CheckLanguage)
   check_language(C)
   if(CMAKE_C_COMPILER)
@@ -37,6 +40,9 @@ if(NOT ZLIB_FOUND)
     list(TRANSFORM _gemmi_zlib PREPEND "${_gemmi}/third_party/zlib/")
     list(TRANSFORM _gemmi_zlib APPEND ".c")
   endif()
+endif()
+if(NOT _gemmi_zlib)
+  find_package(ZLIB QUIET)
 endif()
 
 if(ZLIB_FOUND OR _gemmi_zlib)
@@ -54,7 +60,7 @@ if(ZLIB_FOUND OR _gemmi_zlib)
   target_compile_features(chacon_gemmi PUBLIC cxx_std_14)
   target_compile_definitions(chacon_gemmi PRIVATE GEMMI_BUILD)
   set_property(TARGET chacon_gemmi PROPERTY POSITION_INDEPENDENT_CODE ON)
-  if(ZLIB_FOUND)
+  if(NOT _gemmi_zlib)
     target_link_libraries(chacon_gemmi PRIVATE ZLIB::ZLIB)
   else()
     # The same definitions upstream uses for its bundled zlib (reading only).

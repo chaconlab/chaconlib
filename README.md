@@ -38,7 +38,7 @@ with `-DFETCHCONTENT_SOURCE_DIR_CHACONLIB=<path>`.
 | CMake 3.16 or later | the whole tree | `cmake_minimum_required(VERSION 3.16)` |
 | A C++ compiler | the whole tree | `project(chaconlib LANGUAGES CXX)` |
 | TCLAP 1.2.5 | `chacon::cli`, and every program that links it | header only, in `third_party/tclap` |
-| gemmi 0.7.5 | `chacon::gemmi` (PDB, mmCIF and gzip reading and writing) | in `third_party/gemmi`, built from source. Its interface asks for C++14. gzip needs zlib: the system one when CMake finds it, otherwise the copy in `third_party/gemmi/third_party/zlib`, which needs a C compiler (enabled only in that case). With neither, `chacon::gemmi` is not defined |
+| gemmi 0.7.5 | `chacon::gemmi` (PDB, mmCIF and gzip reading and writing) | in `third_party/gemmi`, built from source. Its interface asks for C++14. gzip needs zlib: by default the copy in `third_party/gemmi/third_party/zlib`, compiled in (a C compiler is enabled for it), so the programs gain no run-time dependency and `-static` links still work; `-DCHACONLIB_SYSTEM_ZLIB=ON`, or no C compiler, uses the system zlib. With neither, `chacon::gemmi` is not defined |
 | FFTW3 single precision (`fftw3.h`, `libfftw3f`) | `chacon::volume`, and `chacon::pdb_volume`, `frm`, `nmafit`, `ga`, `adp`, `protprot` and `frodock`, which link it | found by `find_path`/`find_library`; when either is missing those components are dropped from `chaconlib_check` with a notice |
 | Armadillo 7.960 to 9.x | `chacon::korp` | found by `find_path`; dropped from `chaconlib_check` when missing. `korp_gmm.cpp` needs `gmm_full` (added in 7.960) and the `sort_index(X, 0/1)` form removed in 10. Built and checked with 9.900.5 |
 | LAPACK/BLAS, ARPACK, NLopt | not needed to build this tree | `libnma` declares the ARPACK entry points by hand in `libnma/include/nma.h` and `libadp` only names NLopt in a comment, so neither header is required here. The consumer that links `chacon::nma` or `chacon::adp` finds and links them |
@@ -98,8 +98,9 @@ hashes, IMODFIT 10, NMA 4, rcd 406, ADP_EM 522, Korp 12, korpm 26, clust 6.
 |---|---|---|---|
 | `src/cli` | `chacon::cli` | command line: `chacon::CmdLine` on top of TCLAP (`third_party/tclap`, header only) | all |
 | `src/libtools` | `chacon::tools` | I/O, memory helpers, timers, Mersenne Twister | all |
-| `third_party/gemmi` | `chacon::gemmi` | gemmi 0.7.5: PDB, mmCIF and gzip reading and writing (upstream's `gemmi_cpp`) | none yet |
-| `src/libpdb` | `chacon::pdb`, `chacon::pdb_volume` | PDB parser and macromolecule model | all |
+| `third_party/gemmi` | `chacon::gemmi` | gemmi 0.7.5: PDB, mmCIF and gzip reading and writing (upstream's `gemmi_cpp`) | through `chacon::structio` |
+| `src/libstructio` | `chacon::structio` | mmCIF and gzip input of libpdb, on gemmi; the only code that includes gemmi | every libpdb |
+| `src/libpdb` | `chacon::pdb`, `chacon::pdb_volume` | PDB and mmCIF parser and macromolecule model: `readPDB()` reads `.pdb`, `.ent`, `.pqr`, `.cif`, `.mmcif` (each also as `.gz`), `.mol2` and `.sdf` | all |
 | `src/libvolume` | `chacon::volume` | density maps (needs FFTW3F) | FRODOCK, IMOD, IMODFIT, rcd, ADP_EM |
 | `src/libenergy` | `chacon::energy` | KORP and other energy models | korpm, rcd, IMOD |
 | `src/libnma` | `chacon::nma` | normal modes in internal coordinates | IMOD, IMODFIT, NMA |

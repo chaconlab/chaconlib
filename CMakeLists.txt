@@ -41,6 +41,21 @@ target_include_directories(chacon_cli INTERFACE "${CHACONLIB_SRC}" "${CHACONLIB_
 target_include_directories(chacon_cli SYSTEM INTERFACE "${CHACONLIB_TCLAP_INCLUDE_DIR}")
 add_library(chacon::cli ALIAS chacon_cli)
 
+# mmCIF and gzip input of libpdb (src/libstructio): the only code that includes
+# gemmi. It is compiled here with its own flags, not with those of the program,
+# and every libpdb links it (see chacon_add_library in cmake/ChaconLib.cmake; a
+# program with its own libpdb helper adds `target_link_libraries(<its libpdb>
+# PUBLIC chacon::structio)`). Its header needs nothing beyond C++98.
+if(TARGET chacon_gemmi)
+  add_library(chacon_structio STATIC EXCLUDE_FROM_ALL "${CHACONLIB_SRC}/libstructio/structio.cpp")
+  add_library(chacon::structio ALIAS chacon_structio)
+  target_include_directories(chacon_structio PUBLIC "${CHACONLIB_SRC}/libstructio/include" "${CHACONLIB_SRC}")
+  target_link_libraries(chacon_structio PRIVATE chacon::gemmi)
+  target_compile_features(chacon_structio PRIVATE cxx_std_14)
+  target_compile_options(chacon_structio PRIVATE ${CHACONLIB_DEFAULT_OPTIONS})
+  set_property(TARGET chacon_structio PROPERTY POSITION_INDEPENDENT_CODE ON)
+endif()
+
 find_path(CHACONLIB_FFTW3_INCLUDE_DIR fftw3.h)
 find_library(CHACONLIB_FFTW3F_LIBRARY fftw3f)
 

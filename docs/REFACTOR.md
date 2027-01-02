@@ -100,7 +100,8 @@ consumer compiles only what it links:
 - `chacon::cli` (`chacon_cli`, INTERFACE): header only. Adds `src/cli/CmdLine.h` over the
   TCLAP headers in `third_party/tclap`.
 - `chacon::gemmi` (`chacon_gemmi`, static): upstream's `gemmi_cpp` built from
-  `third_party/gemmi`, with the system zlib or gemmi's bundled copy. Its interface asks for C++14.
+  `third_party/gemmi`, with gemmi's bundled zlib compiled in (the system zlib with
+  `-DCHACONLIB_SYSTEM_ZLIB=ON`). Its interface asks for C++14.
 - `chacon::<name>` for each component, made by the `chacon_default()` helper out of
   `${CHACONLIB_SRC}/<component>` with `CHACONLIB_DEFAULT_OPTIONS` (default `-O2`).
 - `chacon::pdb_volume`: `libpdb` a second time with `-DVOLUME_INCLUDED`, because the family has
@@ -130,6 +131,42 @@ itself only ever applies `CHACONLIB_DEFAULT_OPTIONS`.
 ## Code changes
 
 Only what this repository's own history shows.
+
+### mmCIF and gzip input in libpdb (2027-01-02)
+
+`Macromolecule::readPDB()` also reads `.cif` and `.mmcif` files, and every PDB or mmCIF name
+ending in `.gz`. Before, those names stopped the program with "Unknown atomic structure
+datatype"; nothing that worked before behaves differently.
+
+- `readPDB_pdb()` was split, with no change to any statement of its logic, into the fixed-column
+  parser of PDB text and the rules that turn atoms into molecules, chains, segments and residues
+  (`PdbBuilder::feed()`, the body of the old read loop with its locals as members). A plain `.pdb`
+  goes through the same code as before; a `.pdb.gz` is uncompressed in memory and fed to the same
+  parser, line by line with `fgets()` semantics.
+- `readPDB_cif()` feeds those same rules with the rows of `_atom_site`, in file order, as the
+  fields of a PDB line: author fields, atom names aligned as the PDB format aligns them, residue
+  names right-justified, TER after the polymer part of each chain and MODEL records when there
+  are several models, as the wwPDB writes them. Serial numbers follow the PDB convention too
+  (from 1 in each model, one number taken by each TER), because `writePDB()` writes them back.
+- The mmCIF reading is in `src/libstructio` (`chacon::structio`), the only code that includes
+  gemmi; it is compiled with its own flags and C++14, and its header needs nothing beyond C++98,
+  so libpdb keeps the flags of each program. `chacon_add_library()` links it into every libpdb; a
+  program with its own libpdb helper adds `target_link_libraries(<its libpdb> PUBLIC
+  chacon::structio)`.
+- Limits, reported instead of guessed: a chain ID of more than one character is an error (libpdb
+  stores one character; cutting could merge chains), and residue names over 3 characters or atom
+  names over 4 are cut with a warning.
+
+Verified: for eleven wwPDB entries (4AKE, 3HSZ, 1N18, 1OEL, 1MLC, 1KX5, 1D3Z, 1CWP, 1AB3, 2LZM,
+1EHZ: ligands, 30 chains, DNA, RNA, NMR ensembles of 10 and more models, alternate locations) the
+whole libpdb tree read from the `.cif` (and `.cif.gz`, `.pdb.gz`) equals the one read from the
+`.pdb`, floats bit for bit; `imode` gives byte-identical modes and models from the `.pdb`, `.cif`
+and `.cif.gz` of 4AKE, 1N18 and 1D3Z. With the PDB path, the golden suites of ADP_EM (518 files),
+FRODOCK, rcd, NMA, IMOD, IMODFIT and korpm give the same hashes as the previous chaconlib. 3J3Q
+(2.4 million atoms, two-character chains) stops with the chain-ID message. PDB files with
+non-standard columns (residue or atom names left-aligned, serial numbers not in the wwPDB
+pattern) keep those only in PDB form: mmCIF has no columns, so a conversion gives what a standard
+PDB file would.
 
 | Kind | Date | What |
 |---|---|---|

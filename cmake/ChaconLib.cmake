@@ -66,4 +66,13 @@ function(chacon_add_library target component)
   if(A_OUTPUT_NAME)
     set_target_properties(${target} PROPERTIES OUTPUT_NAME ${A_OUTPUT_NAME})
   endif()
+  # libpdb reads mmCIF and gzip files through chacon::structio (gemmi).
+  if(component STREQUAL "libpdb")
+    if(NOT TARGET chacon_structio)
+      message(FATAL_ERROR "chacon_add_library(${target} libpdb): chacon::structio is not defined, "
+                          "because gemmi found neither zlib nor a C compiler for its bundled copy. "
+                          "Install zlib (e.g. 'sudo apt install zlib1g-dev') or a C compiler.")
+    endif()
+    target_link_libraries(${target} PUBLIC chacon_structio)
+  endif()
 endfunction()

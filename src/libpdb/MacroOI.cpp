@@ -1,6 +1,9 @@
 #include "Macromolecule.h"
+#include <libstructio/include/structio.h>
 
 #include <stdio.h>
+#include <string>
+#include <vector>
 
 #define RESIDUE_DIST 25 // Mon: RESIDUE_DIST= d^2  , where "d" is the inter-CA distance between consecutive aminoacids
 #define NUCLE_DIST 99999 // Mon: NUCLE_DIST= d^2  , where "d" is the inter-P distance between consecutive nucleotides
@@ -15,11 +18,673 @@ float sqrt_dist(float *d1, float *d2)
 }
 
 
+// ---------------------------------------------------------------------------
+// Reading. readPDB_pdb() has two layers: the fixed-column parser of PDB text
+// (pdb_parse_lines) and the rules that turn atoms into Protein/NAcid/SMol,
+// Chain, Segment and Residue/Nucleotide (PdbBuilder::feed). readPDB_cif() feeds
+// the same rules with the atoms of an mmCIF file, read by libstructio (gemmi).
+// feed() is the body of the old read loop, unchanged: its state variables are
+// the members below, named as the loop's locals were, and the parsed fields
+// are the caller's buffers, which it modifies in place as the loop did.
+// ---------------------------------------------------------------------------
+
+// The fields of one input record, in the buffers the old read loop used.
+struct PdbFields
+{
+	char rec_type[7], atom_name[5], alt_loc, res_name[4], entity_id[2], insert_code;
+	int res_no, atom_no;
+	double x, y, z, occ, tfac;
+	char line[100];
+	PdbFields()
+	{
+		memset(rec_type, 0, sizeof(rec_type));
+		memset(atom_name, 0, sizeof(atom_name));
+		memset(res_name, 0, sizeof(res_name));
+		memset(entity_id, 0, sizeof(entity_id));
+		memset(line, 0, sizeof(line));
+		alt_loc = insert_code = ' ';
+		res_no = atom_no = 0;
+		x = y = z = occ = tfac = 0.0;
+	}
+};
+
+struct PdbBuilder
+{
+	Macromolecule *macro;
+	char *name;
+	int k, cont_CA, cont_res;
+	char old_res_name[4];
+	char old_insert_code;
+	Molecule * mol;
+	Chain * ch;
+	Segment * seg;
+	Fragment * frag;
+	Atom * at;
+	float pos[3];
+	char sym[3];
+	char old_entity_id[2];
+	int old_res_no;
+	float old_pos[3],old_ca_pos[3];
+	INPUT_MOL mol_type,old_mol_type;
+	float dist_ca;
+	bool CA_previous;
+	bool res_found;
+	bool jump;
+	bool inserted_frag,newsegment;
+	bool first_model;
+	bool first_warning;
+
+	PdbBuilder(Macromolecule *m, char *filename) : macro(m), name(filename)
+	{
+		k=0; cont_CA=0; cont_res=0;
+		mol=NULL; ch=NULL; seg=NULL; frag=NULL; at=NULL;
+		sym[0]=sym[1]=' ';
+		sym[2] = '\0';
+		mol_type=input_null;
+		dist_ca=-1.0;
+		CA_previous=false;
+		res_found=false;
+		jump=true;
+		inserted_frag=false; newsegment=false;
+		first_model=true;
+		first_warning=true;
+		pos[0]=pos[1]=pos[2]=0;
+
+		old_mol_type=input_null;
+		strcpy(old_res_name,"");
+		old_insert_code='Z';
+		strcpy( old_entity_id, "" );
+		old_res_no = -1;
+		old_pos[0]=old_pos[1]=old_pos[2]=-1000000;
+		old_ca_pos[0]=old_ca_pos[1]=old_ca_pos[2]=-1000000;
+	}
+
+	// One record (ATOM, HETATM, TER, MODEL or any other line).
+	void feed(PdbFields &f)
+	{
+		char *rec_type=f.rec_type, *atom_name=f.atom_name, *res_name=f.res_name,
+		     *entity_id=f.entity_id, *line=f.line;
+		char &alt_loc=f.alt_loc, &insert_code=f.insert_code;
+		int &res_no=f.res_no, &atom_no=f.atom_no;
+		double &x=f.x, &y=f.y, &z=f.z, &occ=f.occ, &tfac=f.tfac;
+
+		jump=true;
+		if( strcmp( rec_type, "ATOM  " ) == 0 || strcmp( rec_type, "HETATM" ) == 0)
+			jump=false;
+
+
+	if(alt_loc>65 && alt_loc<=90)
+	{
+		if( strcmp( rec_type, "ATOM  " ) == 0)
+		{
+			if (first_warning)
+			{
+				first_warning=false;
+				// Mon: Harto de ver estos warnings... con uno va que chuta!
+				fprintf(stderr,"WARNING Alternate locations found in %s. E.g: Alt-loc[%d %s] (only \"A\" location considered)",name,atom_no,atom_name);
+			}
+
+		}
+
+		jump=true;
+	}
+
+	if ( strcmp( rec_type, "     " ) == 0
+			||  strcmp( rec_type, "" ) == 0
+			||  strcmp( rec_type, "END   " ) == 0 )
+	{
+		jump=true;
+	}
+	if(rec_type[0]=='T' && rec_type[1]=='E' && rec_type[2]=='R')
+	{
+
+		old_mol_type=input_null;
+		strcpy(old_res_name,"");
+		old_insert_code='Z';
+		strcpy( old_entity_id, "" );
+		old_res_no = -1;
+		old_pos[0]=old_pos[1]=old_pos[2]=-1000000;
+		old_ca_pos[0]=old_ca_pos[1]=old_ca_pos[2]=-1000000;
+		dist_ca=0;
+		CA_previous=false;
+		cont_CA=0;
+		jump=true;
+	}
+
+	if ( strcmp( rec_type, "MODEL " ) == 0 )
+	{
+		if(first_model)
+		{
+			fprintf(stderr,"WARNING: ReadPDB. File %s has multiple models. Models are read as different Molecule sets\n",name);
+			first_model=false;
+		}
+		old_mol_type=input_null;
+		strcpy(old_res_name,"");
+		old_insert_code='Z';
+		strcpy( old_entity_id, "" );
+		old_res_no = -1;
+		old_pos[0]=old_pos[1]=old_pos[2]=-1000000;
+		old_ca_pos[0]=old_ca_pos[1]=old_ca_pos[2]=-1000000;
+		dist_ca=0;
+		CA_previous=false;
+		cont_CA=0;
+		jump=true;
+	}
+	//IF VALID ATOM LINE
+	if(!jump)
+	{
+		//DETERMINE ATOM TYPE
+
+		if ((strcmp(res_name,old_res_name)==0))   mol_type=old_mol_type;
+
+		else if ( strcmp( rec_type, "ATOM  " ) == 0 )
+		{
+			if(     (strcmp(res_name,"  A")==0) ||
+					(strcmp(res_name,"  C")==0) ||
+					(strcmp(res_name,"  G")==0) ||
+					(strcmp(res_name,"  T")==0) ||
+					(strcmp(res_name,"  U")==0) ||
+					(strcmp(res_name," DA")==0) ||
+					(strcmp(res_name," DG")==0) ||
+					(strcmp(res_name," DT")==0) ||
+					(strcmp(res_name," DC")==0) ||
+					(strcmp(res_name," DU")==0)
+			)
+			{
+				mol_type=input_nucleacid;
+			}
+			else
+			{
+				int ii;
+				res_found=false;
+				for (ii = 0; ii < 30; ii++ ) {
+					if ( strcmp( res_name, AA[ii].aa_name3 ) == 0 )  { res_found=true; break; }
+				}
+
+				if (res_found) mol_type=input_protein;
+				else { mol_type=input_smol;
+				strcpy(rec_type,"HETATM");
+				}
+
+			}
+		}
+		else
+			if ( strcmp( rec_type, "HETATM" ) == 0 )
+			{
+				mol_type=input_smol;
+			}
+			else
+			{
+				mol_type=input_null;
+			}
+
+
+		//MODIFICATIONS IN READ VALUES
+		//**************rename hydrogens
+		if(strcmp(atom_name," HN ")==0) // ????
+		{
+			strcpy(atom_name, " H  "); // ????
+		}
+
+
+		k=0;
+		while (!isalpha(atom_name[k]) &&  (k<4) )
+			k++; // Index "k" pointing to first letter
+
+		if (k==4) {
+			fprintf(stderr," Non atom name in line: \n %s \n\n",line);
+			exit(1);
+		}
+
+
+		sym[0] = atom_name[k]; // atom identity for 1 Char (C,N,...)
+		k++;
+		sym[1] =' ';
+
+		if  (isalpha(atom_name[k]) && (mol_type==input_smol) ) {
+
+			if (islower(atom_name[k]))
+				atom_name[k]=toupper(atom_name[k]);
+
+			if ((sym[0] =='C')&&(atom_name[k] =='A')&&(strcmp( res_name, "CA ") == 0 )) sym[1] ='A';
+			if ((sym[0] =='M')&&(atom_name[k] =='G')) sym[1] ='G';
+			if ((sym[0] =='M')&&(atom_name[k] =='N')) sym[1] ='N';
+			if ((sym[0] =='N')&&(atom_name[k] =='A')&&(strcmp( res_name, "NA ") == 0 )) sym[1] ='A';
+			if ((sym[0] =='Z')&&(atom_name[k] =='N')) sym[1] ='N';
+			if ((sym[0] =='F')&&(atom_name[k] =='E')) sym[1] ='E';
+			if ((sym[0] =='N')&&(atom_name[k] =='I')) sym[1] ='I';
+			if ((sym[0] =='C')&&(atom_name[k] =='U')&&(strcmp( res_name, "CU ") == 0 )) sym[1] ='U';
+			if ((sym[0] =='A')&&(atom_name[k] =='L')) sym[1] ='L';
+			if ((sym[0] =='C')&&(atom_name[k] =='L')&&(strcmp( res_name, "CL ") == 0 )) sym[1] ='L';
+			if ((sym[0] =='C')&&(atom_name[k] =='O')&&(strcmp( res_name, "CO ") == 0 )) sym[1] ='O';
+			if ((sym[0] =='B')&&(atom_name[k] =='R')) sym[1] ='R';
+			if ((sym[0] =='A')&&(atom_name[k] =='U')) sym[1] ='U';
+			if ((sym[0] =='P')&&(atom_name[k] =='T')&&(strcmp( res_name, "PT ") == 0 ) ) sym[1] ='T';
+			if ((sym[0] =='H')&&(atom_name[k] =='G')&&(strcmp( res_name, "HG ") == 0 ) ) sym[1] ='G';
+
+
+		}
+
+
+
+		//*****************Pos
+		pos[0] = ( float )x;
+		pos[1] = ( float )y;
+		pos[2] = ( float )z;
+
+		//ATOM CREATION
+		if(strcmp( entity_id, old_entity_id ) != 0  ||  mol_type!=old_mol_type)
+		{
+			cont_res=0;
+		}
+
+		Element *elem = Table_Elements::getElement(sym);
+		if (elem == NULL)
+		{
+			fprintf(stderr,"Warning! Unknown atom: [%c%c]->[%s] resname [%s], changed to C (carbon).\n",sym[0],sym[1], atom_name, res_name);
+			at = new Atom( Table_Elements::getElement((char *)"C "), pos, 0.0, (char *)" C  ", atom_no, occ, tfac );
+		}
+		else
+			at = new Atom( elem, pos, 0.0, atom_name, atom_no, occ, tfac );
+
+		//CASE PROTEIN
+		if(mol_type==input_protein)
+		{
+
+			//*****************CA
+			if(strcmp( atom_name, " CA " ) == 0) // ????
+			{
+				cont_CA++;
+				if(!CA_previous)
+					dist_ca=0.0;
+				else
+					dist_ca=sqrt_dist(pos,old_ca_pos);
+				old_ca_pos[0]=pos[0];
+				old_ca_pos[1]=pos[1];
+				old_ca_pos[2]=pos[2];
+				CA_previous=true;
+			}
+			else
+				dist_ca=0;
+
+			//No New residue?
+			if ( old_res_no == res_no
+					&& insert_code==old_insert_code
+					&& strcmp(res_name,old_res_name)==0
+					&&  (cont_CA<2)
+					&& strcmp( entity_id, old_entity_id ) == 0
+					&& mol_type==old_mol_type)
+			{
+				frag->add(at);
+			}
+			else //New Residue
+			{
+
+				frag=new Residue(res_name,res_no,cont_res, insert_code );
+				cont_res++;
+				if(cont_res==9999)
+					cont_res=0;
+
+				inserted_frag=false;
+				frag->add(at);
+				if(strcmp( at->getName(), " CA " ) == 0) // ????
+					cont_CA=1;
+				else
+					cont_CA=0;
+
+			}
+
+			if( (dist_ca>=RESIDUE_DIST) || !inserted_frag)
+			{
+				//No New Segment?
+				if(res_no==(old_res_no+1)
+						&& dist_ca<RESIDUE_DIST
+						&& strcmp( entity_id, old_entity_id ) == 0
+						&& mol_type==old_mol_type)
+				{
+					seg->add(frag);
+					inserted_frag=true;
+				}
+				else //New Segment
+				{
+					newsegment=false;
+					if( inserted_frag )
+					{
+						if(seg->getLimit()>1)
+						{
+							seg->remove(seg->getLimit()-1);
+							seg=new Segment((char *)"Segment" );
+							seg->add(frag);
+							inserted_frag=true;
+							newsegment=true;
+						}
+					}
+					else
+					{
+						seg=new Segment((char *)"Segment" );
+						seg->add(frag);
+						inserted_frag=true;
+						newsegment=true;
+					}
+
+					if(newsegment)
+					{
+						//No New Chain?
+						if(strcmp( entity_id, old_entity_id ) == 0
+								&& mol_type==old_mol_type)
+						{
+							ch->add(seg);
+						}
+						else //New Chain
+						{
+
+							ch=new Chain( entity_id );
+
+							ch->add(seg);
+							CA_previous=false;
+
+							//No new Molecule?
+							if(mol_type==old_mol_type)
+							{
+								mol->add(ch);
+							}
+							else //New Protein
+							{
+								mol=new Protein( ( char * ) "Protein" );
+								mol->add(ch);
+								macro->add(mol);
+							}
+						}
+					}
+				}
+			}
+		}
+		//END CASE PROTEIN
+
+
+		//CASE NUCLEACID
+		if(mol_type==input_nucleacid)
+		{
+			//*****************CA
+			if(strcmp( atom_name, " P  " ) == 0)
+			{
+				cont_CA++;
+				if(!CA_previous) {
+					dist_ca=0.0;
+				}
+				else {
+					dist_ca=sqrt_dist(pos,old_ca_pos);
+				}
+				old_ca_pos[0]=pos[0];
+				old_ca_pos[1]=pos[1];
+				old_ca_pos[2]=pos[2];
+				CA_previous=true;
+			}
+			else
+				dist_ca=0;
+
+
+			//No New residue?
+			if ( old_res_no == res_no
+					&& insert_code==old_insert_code
+					&& strcmp(res_name,old_res_name)==0 &&  (cont_CA<2)
+					&& strcmp( entity_id, old_entity_id ) == 0
+					&& mol_type==old_mol_type)
+			{
+				frag->add(at);
+			}
+			else //New Nucleotide
+			{
+				frag=new Nucleotide(res_name,res_no,cont_res, insert_code );
+				inserted_frag=false;
+				frag->add(at);
+				if(strcmp( at->getName(), " P  " ) == 0) // ????
+					cont_CA=1;
+				else
+					cont_CA=0;
+
+				cont_res++;
+			}
+
+			if( dist_ca>=NUCLE_DIST || !inserted_frag)
+			{
+				//No New Segment?
+				if(res_no==(old_res_no+1)
+						&& strcmp( entity_id, old_entity_id ) == 0
+						&& dist_ca<NUCLE_DIST
+						&& mol_type==old_mol_type)
+				{
+					seg->add(frag);
+					inserted_frag=true;
+				}
+				else //New Fragment
+				{
+					newsegment=false;
+					if( inserted_frag )
+					{
+						if(seg->getLimit()>1)
+						{
+							seg->remove(seg->getLimit()-1);
+							seg=new Segment((char *)"Segment" );
+							seg->add(frag);
+							inserted_frag=true;
+							newsegment=true;
+						}
+					}
+					else
+					{
+						seg=new Segment((char *)"Segment" );
+						seg->add(frag);
+						inserted_frag=true;
+						newsegment=true;
+					}
+
+
+					if(newsegment)
+					{
+						//No New Chain?
+						if(strcmp( entity_id, old_entity_id ) == 0
+								&& mol_type==old_mol_type)
+						{
+							ch->add(seg);
+						}
+						else //New Chain
+						{
+							ch=new Chain( entity_id );
+							ch->add(seg);
+							CA_previous=false;
+
+							//No new Molecule?
+							if(mol_type==old_mol_type)
+							{
+								mol->add(ch);
+							}
+							else //New NAcid
+							{
+								mol=new NAcid( ( char * ) "NAcid" );
+								mol->add(ch);
+								macro->add(mol);
+							}
+						}
+					}
+				}
+			}
+		}
+		//END CASE NUCLEACID
+
+		//CASE SMOL
+		if(mol_type==input_smol)
+		{
+			//No New residue?
+			if ( old_res_no == res_no
+					&& insert_code==old_insert_code
+					&& strcmp(res_name,old_res_name)==0
+					&& strcmp( entity_id, old_entity_id ) == 0
+					&& mol_type==old_mol_type)
+			{
+				mol->add(at);
+			}
+			else //New SMOL
+			{
+				mol=new SMol(res_name,res_no,cont_res );
+				mol->add(at);
+				macro->add(mol);
+				CA_previous=false;
+				cont_res++;
+			}
+		}
+		//END CASE SMOL
+
+
+		if ( strcmp( rec_type, "ATOM  " ) == 0
+				|| strcmp( rec_type, "HETATM" ) == 0 )
+		{
+			old_mol_type=mol_type;
+			strcpy(old_res_name,res_name);
+			old_insert_code=insert_code;
+			strcpy( old_entity_id, entity_id );
+			old_res_no = res_no;
+			old_pos[0]=pos[0];
+			old_pos[1]=pos[1];
+			old_pos[2]=pos[2];
+		}
+
+	}//JUMP
+	}
+
+	// After the last record.
+	void finish()
+	{
+		if (!first_warning)  fprintf(stderr,"\n");
+	}
+};
+
+// fgets() over a FILE or over text in memory, with identical semantics: at most
+// n-1 characters, up to and including a newline, always NUL-terminated.
+struct PdbLineSource
+{
+	FILE *file;
+	const char *p, *end;
+	PdbLineSource(FILE *f) : file(f), p(NULL), end(NULL) {}
+	PdbLineSource(const std::string &text) : file(NULL), p(text.data()), end(text.data()+text.size()) {}
+	char *gets(char *buf, int n)
+	{
+		if(file!=NULL)
+			return fgets(buf, n, file);
+		if(p>=end)
+			return NULL;
+		int i=0;
+		while(i<n-1 && p<end)
+		{
+			char c=*p++;
+			buf[i++]=c;
+			if(c=='\n')
+				break;
+		}
+		buf[i]='\0';
+		return buf;
+	}
+};
+
+// The fixed-column parser of the old read loop. fmt_name decides the PDB or
+// PQR column layout by its extension; name is the file name for messages.
+// Returns true like the old loop, including its early return (without the
+// closing newline after an alt-loc warning) when sscanf() hits the end of a line.
+static bool pdb_parse_lines(Macromolecule *m, char *name, const char *fmt_name, PdbLineSource &src)
+{
+	char * fmt;
+	const char *ext=strrchr(fmt_name,'.');
+
+	if(ext!=NULL)
+	{
+		if(strcmp(ext,".pqr")!=0)
+			fmt = ( char * ) "%6c%5c%*c%4c%c%3c%*c%c%4d%c%*3c%8c%8c%8c%6c%6c%c%3c";
+		else
+		{
+			fmt = ( char * ) "%6c%5c%*c%4c%c%3c%*c%c%4d%c%*3c%8c%8c%8c%8c%8c%c%3c";
+		}
+	}
+	else
+	{
+		fmt = ( char * ) "%6c%5c%*c%4c%c%3c%*c%c%4d%c%*3c%8c%8c%8c%6c%6c%c%3c";
+	}
+
+	char x_c[9],y_c[9],z_c[9],occ_c[9], tfac_c[9];
+	char number[6];
+	char blank, no[4];
+	int i;
+	for(i=0;i<9;i++)
+	{
+		x_c[i]=y_c[i]=z_c[i]=occ_c[i]=tfac_c[i]='\0';
+	}
+	for(i=0;i<4;i++)
+		no[i] = '\0';
+	number[5] = '\0';
+	bool hexadecimal=false;
+
+	PdbFields f;
+	PdbBuilder b(m, name);
+	while ( src.gets( f.line, 82 ) != 0 )
+	{
+		//Interprets the read line
+		if ( sscanf( f.line, fmt, f.rec_type, number, f.atom_name, & f.alt_loc, f.res_name, & f.entity_id[0], & f.res_no, & f.insert_code, x_c,
+				y_c, z_c, occ_c, tfac_c, & blank, & no[0] ) == EOF )
+		{
+			return true;
+		}
+		f.x=atof(x_c);
+		f.y=atof(y_c);
+		f.z=atof(z_c);
+		f.occ=atof(occ_c);
+		f.tfac=atof(tfac_c);
+		f.atom_name[4] = '\0';
+
+		f.atom_no=atoi(number);
+		if( strcmp( f.rec_type, "ATOM  " ) == 0 || strcmp( f.rec_type, "HETATM" ) == 0)
+		{
+			if(hexadecimal)
+			{
+				f.atom_no=0;
+			}
+			for(i=0;i<5;i++)
+			{
+				if((number[i]>=65 && number[i]<=70) || (number[i]>=97 && number[i]<=102))
+				{
+					f.atom_no=0;
+					hexadecimal=true;
+					i=6;
+				}
+				if(number[i]=='\0')
+					i=5;
+			}
+		}
+		b.feed(f);
+	}
+	b.finish();
+	return true;
+}
+
+// True when name ends in .gz (any case). without_gz gets the name without that
+// suffix ("x.pdb" for "x.pdb.gz"), or the whole name when it has none.
+static bool pdb_gz_name(const char *name, std::string &without_gz)
+{
+	size_t n=strlen(name);
+	if(n>3 && pdb_strcasecmp(name+n-3, ".gz")==0)
+	{
+		without_gz.assign(name, n-3);
+		return true;
+	}
+	without_gz=name;
+	return false;
+}
+
 bool Macromolecule::readPDB( char *name)
 {
 	const char *extension="";
-	char *point;
-	point = strrchr(name, '.');
+	const char *point;
+	std::string plain;
+	bool gz=pdb_gz_name(name, plain);
+	point = strrchr(plain.c_str(), '.');
 	int type=0;
 
 	if(point!=NULL)
@@ -39,13 +704,17 @@ bool Macromolecule::readPDB( char *name)
 		{
 			type=0;
 		}
-		if(pdb_strcasecmp(extension,".mol2")==0)
+		if(pdb_strcasecmp(extension,".mol2")==0 && !gz)
 		{
 			type=1;
 		}
-		if(pdb_strcasecmp(extension,".sdf")==0)
+		if(pdb_strcasecmp(extension,".sdf")==0 && !gz)
 		{
 			type=2;
+		}
+		if(pdb_strcasecmp(extension,".cif")==0 || pdb_strcasecmp(extension,".mmcif")==0)
+		{
+			type=4;
 		}
 	}
 
@@ -57,8 +726,10 @@ bool Macromolecule::readPDB( char *name)
 		return readMol2(name);
 	case 2:
 		return readSDF(name);
+	case 4:
+		return readPDB_cif(name);
 	default:
-		fprintf(stderr,"Unknown atomic structure datatype (%s). Please use .pdb, .ent, .mol or .sdf extension\n",extension);
+		fprintf(stderr,"Unknown atomic structure datatype (%s). Please use .pdb, .ent, .pqr, .cif, .mmcif (those five also gzipped, .gz), .mol2 or .sdf extension\n",extension);
 		exit(1);
 		break;
 	}
@@ -67,579 +738,76 @@ bool Macromolecule::readPDB( char *name)
 
 bool Macromolecule::readPDB_pdb( char *name)
 {
-	FILE *file;
-
-	char line[100];
-	char x_c[9],y_c[9],z_c[9],occ_c[9], tfac_c[9];
-	char * fmt;
-	int atom_no, res_no, i,k, cont_CA=0,cont_res=0;
-	double occ, tfac;
-	char atom_name[5], res_name[4],old_res_name[4], rec_type[7];
-	char number[6];
-
-
-	char *ext;
-	ext=strrchr(name,'.');
-
-	if(ext!=NULL)
+	std::string plain;
+	if(pdb_gz_name(name, plain))
 	{
-		if(strcmp(ext,".pqr")!=0)
-			fmt = ( char * ) "%6c%5c%*c%4c%c%3c%*c%c%4d%c%*3c%8c%8c%8c%6c%6c%c%3c";
-		else
+		std::string text, error;
+		if(!structio::read_text(name, text, error))
 		{
-			fmt = ( char * ) "%6c%5c%*c%4c%c%3c%*c%c%4d%c%*3c%8c%8c%8c%8c%8c%c%3c";
+			fprintf(stderr,"    Can't read -%s-: %s\n\n",name,error.c_str());
+			exit(1);
 		}
-	}
-	else
-	{
-		fmt = ( char * ) "%6c%5c%*c%4c%c%3c%*c%c%4d%c%*3c%8c%8c%8c%6c%6c%c%3c";
+		PdbLineSource src(text);
+		return pdb_parse_lines(this, name, plain.c_str(), src);
 	}
 
-	for(i=0;i<9;i++)
-	{
-		x_c[i]=y_c[i]=z_c[i]=occ_c[i]=tfac_c[i]='\0';
-	}
-
-
-	char blank, alt_loc, entity_id[2], insert_code,old_insert_code, no[4];
-	entity_id[1] = '\0';
-
-	for(i=0;i<4;i++)
-	{
-		no[i] = '\0';
-		res_name[i] = '\0';
-	}
-	for(i=0;i<7;i++)
-	{
-		rec_type[i] = '\0';
-	}
-
-	number[5] = '\0';
-
-	Molecule * mol=NULL;
-	Chain * ch=NULL;
-	Segment * seg=NULL;
-	Fragment * frag=NULL;
-	Atom * at=NULL;
-
-	double x, y, z;
-	float pos[3];
-	char sym[3];
-	sym[2] = '\0';
-	char old_entity_id[2];
-	int old_res_no;
-	float old_pos[3],old_ca_pos[3];
-	INPUT_MOL mol_type,old_mol_type;
-	float dist_ca=-1.0;
-	bool CA_previous=false;
-	bool res_found;
-	bool jump=true;
-	bool inserted_frag=false,newsegment;
-	bool hexadecimal=false;
-	bool first_model=true;
-	bool first_warning=true;
-
-	old_mol_type=input_null;
-	strcpy(old_res_name,"");
-	old_insert_code='Z';
-	strcpy( old_entity_id, "" );
-	old_res_no = -1;
-	old_pos[0]=old_pos[1]=old_pos[2]=-1000000;
-	old_ca_pos[0]=old_ca_pos[1]=old_ca_pos[2]=-1000000;
-
+	FILE *file;
 	//Open the file
 	file=fopen(name,"rt");
 	if(file==NULL) {
 		fprintf(stderr,"    Can't open -%s- for reading: No such pdb file\n\n",name);
 		exit(1);
 	}
-
-
-	//Reads file line
-	cont_res=0;
-	while ( fgets( line, 82, file ) != 0 )
-	{
-		occ = 1.0;
-		jump=true;
-		//Interprets the read line
-		if ( sscanf( line, fmt, rec_type, number, atom_name, & alt_loc, res_name, & entity_id[0], & res_no, & insert_code, x_c,
-				y_c, z_c, occ_c, tfac_c, & blank, & no[0] ) == EOF )
-		{
-			fclose(file);
-			return true;
-		}
-		x=atof(x_c);
-		y=atof(y_c);
-		z=atof(z_c);
-		occ=atof(occ_c);
-		tfac=atof(tfac_c);
-		atom_name[4] = '\0';
-
-		atom_no=atoi(number);
-		if( strcmp( rec_type, "ATOM  " ) == 0 || strcmp( rec_type, "HETATM" ) == 0)
-		{
-			jump=false;
-			if(hexadecimal)
-
-			{
-				atom_no=0;
-			}
-			for(i=0;i<5;i++)
-			{
-				if((number[i]>=65 && number[i]<=70) || (number[i]>=97 && number[i]<=102))
-				{
-					atom_no=0;
-					hexadecimal=true;
-					i=6;
-				}
-				if(number[i]=='\0')
-					i=5;
-			}
-		}
-
-
-
-		if(alt_loc>65 && alt_loc<=90)
-		{
-			if( strcmp( rec_type, "ATOM  " ) == 0)
-			{
-				if (first_warning)
-				{
-					first_warning=false;
-					// Mon: Harto de ver estos warnings... con uno va que chuta!
-					fprintf(stderr,"WARNING Alternate locations found in %s. E.g: Alt-loc[%d %s] (only \"A\" location considered)",name,atom_no,atom_name);
-				}
-
-			}
-
-			jump=true;
-		}
-
-		if ( strcmp( rec_type, "     " ) == 0
-				||  strcmp( rec_type, "" ) == 0
-				||  strcmp( rec_type, "END   " ) == 0 )
-		{
-			jump=true;
-		}
-		if(rec_type[0]=='T' && rec_type[1]=='E' && rec_type[2]=='R')
-		{
-
-			old_mol_type=input_null;
-			strcpy(old_res_name,"");
-			old_insert_code='Z';
-			strcpy( old_entity_id, "" );
-			old_res_no = -1;
-			old_pos[0]=old_pos[1]=old_pos[2]=-1000000;
-			old_ca_pos[0]=old_ca_pos[1]=old_ca_pos[2]=-1000000;
-			dist_ca=0;
-			CA_previous=false;
-			cont_CA=0;
-			jump=true;
-		}
-
-		if ( strcmp( rec_type, "MODEL " ) == 0 )
-		{
-			if(first_model)
-			{
-				fprintf(stderr,"WARNING: ReadPDB. File %s has multiple models. Models are read as different Molecule sets\n",name);
-				first_model=false;
-			}
-			old_mol_type=input_null;
-			strcpy(old_res_name,"");
-			old_insert_code='Z';
-			strcpy( old_entity_id, "" );
-			old_res_no = -1;
-			old_pos[0]=old_pos[1]=old_pos[2]=-1000000;
-			old_ca_pos[0]=old_ca_pos[1]=old_ca_pos[2]=-1000000;
-			dist_ca=0;
-			CA_previous=false;
-			cont_CA=0;
-			jump=true;
-		}
-		//IF VALID ATOM LINE
-		if(!jump)
-		{
-			//DETERMINE ATOM TYPE
-
-			if ((strcmp(res_name,old_res_name)==0))   mol_type=old_mol_type;
-
-			else if ( strcmp( rec_type, "ATOM  " ) == 0 )
-			{
-				if(     (strcmp(res_name,"  A")==0) ||
-						(strcmp(res_name,"  C")==0) ||
-						(strcmp(res_name,"  G")==0) ||
-						(strcmp(res_name,"  T")==0) ||
-						(strcmp(res_name,"  U")==0) ||
-						(strcmp(res_name," DA")==0) ||
-						(strcmp(res_name," DG")==0) ||
-						(strcmp(res_name," DT")==0) ||
-						(strcmp(res_name," DC")==0) ||
-						(strcmp(res_name," DU")==0)
-				)
-				{
-					mol_type=input_nucleacid;
-				}
-				else
-				{
-					int ii;
-					res_found=false;
-					for (ii = 0; ii < 30; ii++ ) {
-						if ( strcmp( res_name, AA[ii].aa_name3 ) == 0 )  { res_found=true; break; }
-					}
-
-					if (res_found) mol_type=input_protein;
-					else { mol_type=input_smol;
-					strcpy(rec_type,"HETATM");
-					}
-
-				}
-			}
-			else
-				if ( strcmp( rec_type, "HETATM" ) == 0 )
-				{
-					mol_type=input_smol;
-				}
-				else
-				{
-					mol_type=input_null;
-				}
-
-
-			//MODIFICATIONS IN READ VALUES
-			//**************rename hydrogens
-			if(strcmp(atom_name," HN ")==0) // ????
-			{
-				strcpy(atom_name, " H  "); // ????
-			}
-
-
-			k=0;
-			while (!isalpha(atom_name[k]) &&  (k<4) )
-				k++; // Index "k" pointing to first letter
-
-			if (k==4) {
-				fprintf(stderr," Non atom name in line: \n %s \n\n",line);
-				exit(1);
-			}
-
-
-			sym[0] = atom_name[k]; // atom identity for 1 Char (C,N,...)
-			k++;
-			sym[1] =' ';
-
-			if  (isalpha(atom_name[k]) && (mol_type==input_smol) ) {
-
-				if (islower(atom_name[k]))
-					atom_name[k]=toupper(atom_name[k]);
-
-				if ((sym[0] =='C')&&(atom_name[k] =='A')&&(strcmp( res_name, "CA ") == 0 )) sym[1] ='A';
-				if ((sym[0] =='M')&&(atom_name[k] =='G')) sym[1] ='G';
-				if ((sym[0] =='M')&&(atom_name[k] =='N')) sym[1] ='N';
-				if ((sym[0] =='N')&&(atom_name[k] =='A')&&(strcmp( res_name, "NA ") == 0 )) sym[1] ='A';
-				if ((sym[0] =='Z')&&(atom_name[k] =='N')) sym[1] ='N';
-				if ((sym[0] =='F')&&(atom_name[k] =='E')) sym[1] ='E';
-				if ((sym[0] =='N')&&(atom_name[k] =='I')) sym[1] ='I';
-				if ((sym[0] =='C')&&(atom_name[k] =='U')&&(strcmp( res_name, "CU ") == 0 )) sym[1] ='U';
-				if ((sym[0] =='A')&&(atom_name[k] =='L')) sym[1] ='L';
-				if ((sym[0] =='C')&&(atom_name[k] =='L')&&(strcmp( res_name, "CL ") == 0 )) sym[1] ='L';
-				if ((sym[0] =='C')&&(atom_name[k] =='O')&&(strcmp( res_name, "CO ") == 0 )) sym[1] ='O';
-				if ((sym[0] =='B')&&(atom_name[k] =='R')) sym[1] ='R';
-				if ((sym[0] =='A')&&(atom_name[k] =='U')) sym[1] ='U';
-				if ((sym[0] =='P')&&(atom_name[k] =='T')&&(strcmp( res_name, "PT ") == 0 ) ) sym[1] ='T';
-				if ((sym[0] =='H')&&(atom_name[k] =='G')&&(strcmp( res_name, "HG ") == 0 ) ) sym[1] ='G';
-
-
-			}
-
-
-
-			//*****************Pos
-			pos[0] = ( float )x;
-			pos[1] = ( float )y;
-			pos[2] = ( float )z;
-
-			//ATOM CREATION
-			if(strcmp( entity_id, old_entity_id ) != 0  ||  mol_type!=old_mol_type)
-			{
-				cont_res=0;
-			}
-
-			Element *elem = Table_Elements::getElement(sym);
-			if (elem == NULL)
-			{
-				fprintf(stderr,"Warning! Unknown atom: [%c%c]->[%s] resname [%s], changed to C (carbon).\n",sym[0],sym[1], atom_name, res_name);
-				at = new Atom( Table_Elements::getElement((char *)"C "), pos, 0.0, (char *)" C  ", atom_no, occ, tfac );
-			}
-			else
-				at = new Atom( elem, pos, 0.0, atom_name, atom_no, occ, tfac );
-
-			//CASE PROTEIN
-			if(mol_type==input_protein)
-			{
-
-				//*****************CA
-				if(strcmp( atom_name, " CA " ) == 0) // ????
-				{
-					cont_CA++;
-					if(!CA_previous)
-						dist_ca=0.0;
-					else
-						dist_ca=sqrt_dist(pos,old_ca_pos);
-					old_ca_pos[0]=pos[0];
-					old_ca_pos[1]=pos[1];
-					old_ca_pos[2]=pos[2];
-					CA_previous=true;
-				}
-				else
-					dist_ca=0;
-
-				//No New residue?
-				if ( old_res_no == res_no
-						&& insert_code==old_insert_code
-						&& strcmp(res_name,old_res_name)==0
-						&&  (cont_CA<2)
-						&& strcmp( entity_id, old_entity_id ) == 0
-						&& mol_type==old_mol_type)
-				{
-					frag->add(at);
-				}
-				else //New Residue
-				{
-
-					frag=new Residue(res_name,res_no,cont_res, insert_code );
-					cont_res++;
-					if(cont_res==9999)
-						cont_res=0;
-
-					inserted_frag=false;
-					frag->add(at);
-					if(strcmp( at->getName(), " CA " ) == 0) // ????
-						cont_CA=1;
-					else
-						cont_CA=0;
-
-				}
-
-				if( (dist_ca>=RESIDUE_DIST) || !inserted_frag)
-				{
-					//No New Segment?
-					if(res_no==(old_res_no+1)
-							&& dist_ca<RESIDUE_DIST
-							&& strcmp( entity_id, old_entity_id ) == 0
-							&& mol_type==old_mol_type)
-					{
-						seg->add(frag);
-						inserted_frag=true;
-					}
-					else //New Segment
-					{
-						newsegment=false;
-						if( inserted_frag )
-						{
-							if(seg->getLimit()>1)
-							{
-								seg->remove(seg->getLimit()-1);
-								seg=new Segment((char *)"Segment" );
-								seg->add(frag);
-								inserted_frag=true;
-								newsegment=true;
-							}
-						}
-						else
-						{
-							seg=new Segment((char *)"Segment" );
-							seg->add(frag);
-							inserted_frag=true;
-							newsegment=true;
-						}
-
-						if(newsegment)
-						{
-							//No New Chain?
-							if(strcmp( entity_id, old_entity_id ) == 0
-									&& mol_type==old_mol_type)
-							{
-								ch->add(seg);
-							}
-							else //New Chain
-							{
-
-								ch=new Chain( entity_id );
-
-								ch->add(seg);
-								CA_previous=false;
-
-								//No new Molecule?
-								if(mol_type==old_mol_type)
-								{
-									mol->add(ch);
-								}
-								else //New Protein
-								{
-									mol=new Protein( ( char * ) "Protein" );
-									mol->add(ch);
-									this->add(mol);
-								}
-							}
-						}
-					}
-				}
-			}
-			//END CASE PROTEIN
-
-
-			//CASE NUCLEACID
-			if(mol_type==input_nucleacid)
-			{
-				//*****************CA
-				if(strcmp( atom_name, " P  " ) == 0)
-				{
-					cont_CA++;
-					if(!CA_previous) {
-						dist_ca=0.0;
-					}
-					else {
-						dist_ca=sqrt_dist(pos,old_ca_pos);
-					}
-					old_ca_pos[0]=pos[0];
-					old_ca_pos[1]=pos[1];
-					old_ca_pos[2]=pos[2];
-					CA_previous=true;
-				}
-				else
-					dist_ca=0;
-
-
-				//No New residue?
-				if ( old_res_no == res_no
-						&& insert_code==old_insert_code
-						&& strcmp(res_name,old_res_name)==0 &&  (cont_CA<2)
-						&& strcmp( entity_id, old_entity_id ) == 0
-						&& mol_type==old_mol_type)
-				{
-					frag->add(at);
-				}
-				else //New Nucleotide
-				{
-					frag=new Nucleotide(res_name,res_no,cont_res, insert_code );
-					inserted_frag=false;
-					frag->add(at);
-					if(strcmp( at->getName(), " P  " ) == 0) // ????
-						cont_CA=1;
-					else
-						cont_CA=0;
-
-					cont_res++;
-				}
-
-				if( dist_ca>=NUCLE_DIST || !inserted_frag)
-				{
-					//No New Segment?
-					if(res_no==(old_res_no+1)
-							&& strcmp( entity_id, old_entity_id ) == 0
-							&& dist_ca<NUCLE_DIST
-							&& mol_type==old_mol_type)
-					{
-						seg->add(frag);
-						inserted_frag=true;
-					}
-					else //New Fragment
-					{
-						newsegment=false;
-						if( inserted_frag )
-						{
-							if(seg->getLimit()>1)
-							{
-								seg->remove(seg->getLimit()-1);
-								seg=new Segment((char *)"Segment" );
-								seg->add(frag);
-								inserted_frag=true;
-								newsegment=true;
-							}
-						}
-						else
-						{
-							seg=new Segment((char *)"Segment" );
-							seg->add(frag);
-							inserted_frag=true;
-							newsegment=true;
-						}
-
-
-						if(newsegment)
-						{
-							//No New Chain?
-							if(strcmp( entity_id, old_entity_id ) == 0
-									&& mol_type==old_mol_type)
-							{
-								ch->add(seg);
-							}
-							else //New Chain
-							{
-								ch=new Chain( entity_id );
-								ch->add(seg);
-								CA_previous=false;
-
-								//No new Molecule?
-								if(mol_type==old_mol_type)
-								{
-									mol->add(ch);
-								}
-								else //New NAcid
-								{
-									mol=new NAcid( ( char * ) "NAcid" );
-									mol->add(ch);
-									this->add(mol);
-								}
-							}
-						}
-					}
-				}
-			}
-			//END CASE NUCLEACID
-
-			//CASE SMOL
-			if(mol_type==input_smol)
-			{
-				//No New residue?
-				if ( old_res_no == res_no
-						&& insert_code==old_insert_code
-						&& strcmp(res_name,old_res_name)==0
-						&& strcmp( entity_id, old_entity_id ) == 0
-						&& mol_type==old_mol_type)
-				{
-					mol->add(at);
-				}
-				else //New SMOL
-				{
-					mol=new SMol(res_name,res_no,cont_res );
-					mol->add(at);
-					this->add(mol);
-					CA_previous=false;
-					cont_res++;
-				}
-			}
-			//END CASE SMOL
-
-
-			if ( strcmp( rec_type, "ATOM  " ) == 0
-					|| strcmp( rec_type, "HETATM" ) == 0 )
-			{
-				old_mol_type=mol_type;
-				strcpy(old_res_name,res_name);
-				old_insert_code=insert_code;
-				strcpy( old_entity_id, entity_id );
-				old_res_no = res_no;
-				old_pos[0]=pos[0];
-				old_pos[1]=pos[1];
-				old_pos[2]=pos[2];
-			}
-
-		}//JUMP
-	}//WHILE
-
-	if (!first_warning)  fprintf(stderr,"\n");
+	PdbLineSource src(file);
+	pdb_parse_lines(this, name, name, src);
 	fclose(file);
+	return true;
+}
+
+bool Macromolecule::readPDB_cif( char *name)
+{
+	std::vector<structio::Record> records;
+	std::vector<std::string> warnings;
+	std::string error;
+	if(!structio::read_mmcif(name, records, warnings, error))
+	{
+		fprintf(stderr,"    Can't read -%s-: %s\n\n",name,error.c_str());
+		exit(1);
+	}
+	for(size_t i=0; i<warnings.size(); i++)
+		fprintf(stderr,"WARNING: ReadPDB. %s: %s\n",name,warnings[i].c_str());
+
+	PdbFields f;
+	PdbBuilder b(this, name);
+	for(size_t i=0; i<records.size(); i++)
+	{
+		const structio::Record &r = records[i];
+		f.alt_loc = ' ';
+		if(r.kind == structio::RECORD_TER)
+			strcpy(f.rec_type, "TER   ");
+		else if(r.kind == structio::RECORD_MODEL)
+			strcpy(f.rec_type, "MODEL ");
+		else
+		{
+			strcpy(f.rec_type, r.hetatm ? "HETATM" : "ATOM  ");
+			memcpy(f.atom_name, r.atom_name, 5);
+			f.alt_loc = r.alt_loc;
+			memcpy(f.res_name, r.res_name, 4);
+			f.entity_id[0] = r.chain;
+			f.entity_id[1] = '\0';
+			f.res_no = r.res_no;
+			f.insert_code = r.insert_code;
+			f.x = r.x; f.y = r.y; f.z = r.z;
+			f.occ = r.occ; f.tfac = r.tfac;
+			f.atom_no = r.serial;
+			// The line as a PDB file would hold it, for the reader's messages.
+			snprintf(f.line, sizeof(f.line), "%-6s%5d %4s%c%3s %c%4d%c   %8.3f%8.3f%8.3f%6.2f%6.2f\n",
+			         f.rec_type, r.serial, r.atom_name, r.alt_loc, r.res_name, r.chain, r.res_no,
+			         r.insert_code, r.x, r.y, r.z, r.occ, r.tfac);
+		}
+		b.feed(f);
+	}
+	b.finish();
 	return true;
 }
 
