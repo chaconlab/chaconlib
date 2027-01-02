@@ -66,6 +66,16 @@ vlSpherical ** volumetric_samplingN2( vlVolume ** vol,bool *eval, int * rmax, in
 
        size = ( bw << 1 );
 
+       // Voxel data of each volume read below, and the bounds of vol[0], fetched once: the
+       // loop used to make a virtual call per voxel (getVoxelSpecial(p) is m_pData[p], the
+       // only layout there is) and three dim() calls per point. Same values, same order.
+       float *vdata[NUM_POT];
+       for(k=0;k<NUM_POT;k++)
+    	   vdata[k] = eval[k] ? (float *) vol[k]->getVoxelVoidPtr(vlPoint3ui(0,0,0)) : NULL;
+       const double lim_x = vol[0] ? vol[0]->dim().x() - 1.0 : 0.0;
+       const double lim_y = vol[0] ? vol[0]->dim().y() - 1.0 : 0.0;
+       const double lim_z = vol[0] ? vol[0]->dim().z() - 1.0 : 0.0;
+
        //Explore all the spherical positions
        for(cont=0;cont<num;cont++)
        {	r=sps[cont].r;
@@ -79,8 +89,8 @@ vlSpherical ** volumetric_samplingN2( vlVolume ** vol,bool *eval, int * rmax, in
 	      		z=sps[cont].z +cz;
 
                // interpolation
-               if ( x < 0.0 || x >= vol[0]->dim().x() - 1.0 || y < 0.0 || y >= vol[0]->dim().y() - 1.0 || z < 0.0
-                || z >= vol[0]->dim().z() - 1.0 )
+               if ( x < 0.0 || x >= lim_x || y < 0.0 || y >= lim_y || z < 0.0
+                || z >= lim_z )
                 {
             	// Do nothing
                 }
@@ -110,14 +120,14 @@ vlSpherical ** volumetric_samplingN2( vlVolume ** vol,bool *eval, int * rmax, in
 	            	     if(eval[k] && r<maxext[k])
 		       			 {
 
-							 f111 = vol[k]->getVoxelSpecial(pointer[0]);
-		       				 f112 = vol[k]->getVoxelSpecial(pointer[1]);
-		       				 f121 = vol[k]->getVoxelSpecial(pointer[2]);
-		       				 f122 = vol[k]->getVoxelSpecial(pointer[3]);
-		       				 f211 = vol[k]->getVoxelSpecial(pointer[4]);
-		       				 f212 = vol[k]->getVoxelSpecial(pointer[5]);
-		       				 f221 = vol[k]->getVoxelSpecial(pointer[6]);
-		       				 f222 = vol[k]->getVoxelSpecial(pointer[7]);
+							 f111 = vdata[k][(int) pointer[0]];
+		       				 f112 = vdata[k][(int) pointer[1]];
+		       				 f121 = vdata[k][(int) pointer[2]];
+		       				 f122 = vdata[k][(int) pointer[3]];
+		       				 f211 = vdata[k][(int) pointer[4]];
+		       				 f212 = vdata[k][(int) pointer[5]];
+		       				 f221 = vdata[k][(int) pointer[6]];
+		       				 f222 = vdata[k][(int) pointer[7]];
 
 							 if(f111!=0.0 || f112!=0.0 || f121!=0.0 || f122!=0.0 ||
 									   f211!=0.0 || f212!=0.0 || f221!=0.0 || f222!=0.0 )

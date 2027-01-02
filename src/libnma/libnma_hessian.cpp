@@ -5614,7 +5614,7 @@ void hess_naiveVW0(float *coord,twid *decint,double ***V,double ***W,int **body1
 // Avoids zero derivatives computation (Mon, 1/12/2009) (warning zero-tolerance=0.0000000001)
 void hess_naive0(twid *decint,trd *der,int nipa,int size,float *coord,floating **p_hess_matrix)
 {
-	double prod,prod1;
+	double prod1;
 	float r[3];
 	int k,l,ind2,ind3,ls,ks;
 	double *dummy;
@@ -5648,6 +5648,12 @@ void hess_naive0(twid *decint,trd *der,int nipa,int size,float *coord,floating *
 	}
 	for(int i=0; i<size; i++)
 		dummy[i]=0.0; // initialization
+	double *pdummy = (double *) malloc(size * sizeof(double)); // prod1*dummy[i] of the current contact
+	if(!pdummy)
+	{
+		printf("Sorry, unable to allocate Dummy memory!!!\nForcing exit!!!\n\n");
+		exit(1);
+	}
 
 	for(int index=0;index<nipa;index++) // screens contacts (k vs. l)
 	{
@@ -5684,15 +5690,21 @@ void hess_naive0(twid *decint,trd *der,int nipa,int size,float *coord,floating *
 					lim_r=i;
 		}
 
-		// fill upper triangular part (including diagonal)
+		// fill upper triangular part (including diagonal). Column by column, so that the
+		// packed entries i + j*(j+1)/2 of column j are contiguous in i; every entry still gets
+		// the same single product per contact, (floating)(prod1*dummy[i]) * dummy[j].
 		for(int i=lim_l ;i<=lim_r; i++)
+			pdummy[i] = prod1 * dummy[i];
+		for(int j=lim_l ;j<=lim_r; j++)
 		{
-			prod = prod1 * dummy[i]; // eigval is used as dummy var
-			for(int j=i;j<=lim_r;j++)
-				hess_matrix[ i + j*(j+1)/2 ] += (floating) prod * dummy[j];
+			floating *col = hess_matrix + j*(j+1)/2;
+			double dj = dummy[j];
+			for(int i=lim_l;i<=j;i++)
+				col[i] += (floating) pdummy[i] * dj;
 		}
 	}
 	free(dummy);
+	free(pdummy);
 }
 
 // Hessian matrix computation by Kovack's "naive" method O(n^4)

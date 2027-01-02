@@ -1861,6 +1861,7 @@ int main(int argc, char **argv)
 	// The trial model swaps places with "molt" (and "forward2" with "molt2") after every
 	// accepted move, so remember which object is the copy made here: it owns its atoms.
 	Macromolecule *trial_copy = (model == 0) ? forward2 : forward;
+	bool orig_replaced = false; // set when pose_ref() replaced the model that is not the trial copy
 
 #ifdef GAUSS
 	// GAUSSIAN MIXTURE MODEL RELATED STUFF... (Future work)
@@ -2133,6 +2134,9 @@ int main(int argc, char **argv)
 				// Based on: Numerical Recipes, pag 402. 10.2 Parabolic Interpolation (1D x 6)
 				// Returns: correlation --> if pose improvement is significative
 				//          -1.0 --> if pose improvement is neglected (due to "refine_tol")
+				// On an accepted pose pose_ref() deletes the moving model and puts a fresh copy
+				// (which owns its atoms) in its place; pre_moved lets the ownership records follow.
+				Macromolecule *pre_moved = (model==0) ? molt2 : molt;
 				if(model==0) // CA-model
 				{
 					corr = pose_ref(
@@ -2174,6 +2178,19 @@ int main(int argc, char **argv)
 							,nthreads // Number of threads used in parallelization
 #endif
 					);
+				}
+
+				Macromolecule *now_moved = (model==0) ? molt2 : molt;
+				if(now_moved != pre_moved) // replaced: pre_moved no longer exists
+				{
+					if(pre_moved == trial_copy)
+						trial_copy = now_moved; // the trial copy is now this one
+					else
+					{
+						if(pre_moved == moltini) // HA, or C5 without 3BB2R: the moving model was moltini
+							moltini = now_moved;
+						orig_replaced = true; // the other model now owns its atoms too
+					}
 				}
 
 				if( corr > 0 ) // Pose refinement improved correlation
@@ -3719,16 +3736,19 @@ int main(int argc, char **argv)
 		delete_selection(molt);    // CA trees: reference the atoms of their N,CA,C models
 		delete_selection(forward);
 		Macromolecule *ncac_sel = (molt2 == trial_copy) ? forward2 : molt2;
-		delete_selection(ncac_sel); // N,CA,C selection of moltini
+		if(orig_replaced)
+			delete ncac_sel; // a pose_ref() copy, owns its atoms
+		else
+			delete_selection(ncac_sel); // N,CA,C selection of moltini
 		delete trial_copy;
 	}
 	else
 	{
 		Macromolecule *orig = (molt == trial_copy) ? forward : molt;
 		delete trial_copy;
-		if(model == 3)
+		if(model == 3 && !orig_replaced)
 			delete_selection(orig); // N,CA,C selection of moltini
-		else if(orig != moltini) // 3BB2R copy
+		else if(orig != moltini) // 3BB2R copy, or a pose_ref() copy
 			delete orig;
 	}
 	delete moltini;

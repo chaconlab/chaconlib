@@ -144,7 +144,7 @@ double parab_iterpol(double fx, double fa, double fb, double offset)
 void rotrans(Macromolecule *mol, float x, float y, float z, float a, float b, float c, int n_chain)
 {
 	bool debug=false;
-	EulerRot *rotEuler;
+	EulerRot *rotEuler = NULL; // set by whichever branch rotates; freed at the end
 	Tcoor pos;
 	float mov[3] = { x, y, z };
 	float rot[3] = { a, b, c };
@@ -217,6 +217,8 @@ void rotrans(Macromolecule *mol, float x, float y, float z, float a, float b, fl
 	}
 	else // < 0  ==> then old method (full rigid body rotation)
 	{
+		delete prot;  // the chain selection above is not needed here (it was leaked on
+		delete molec; // every call of this branch)
 		if( rotation && traslation )
 		{ // ROT + TRAS
 			if(debug) printf("Msg(rotrans): Rotation + Traslation Detected!\n");
@@ -254,6 +256,7 @@ void rotrans(Macromolecule *mol, float x, float y, float z, float a, float b, fl
 			}
 		}
 	}
+	delete rotEuler;
 	delete( iter );
 }
 

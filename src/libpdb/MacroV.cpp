@@ -1401,6 +1401,8 @@ vlVolume * Macromolecule::createVDW(float voxel_size, int opt, ConventionNames /
 					//      limit_min[1],limit_max[1],
 
 
+					// units().x()/VDW_STEP (a double) is the same for every voxel: one virtual call per atom.
+					const double vdw_ufac = vol->units().x()/VDW_STEP;
 					for(ii=limit_min[0];ii<limit_max[0];ii++)
 						for(jj=limit_min[1];jj<limit_max[1];jj++)
 							for(kidx=limit_min[2];kidx<limit_max[2];kidx++)
@@ -1408,12 +1410,13 @@ vlVolume * Macromolecule::createVDW(float voxel_size, int opt, ConventionNames /
 								dist=sqrt(((position->x()-ii)*(position->x()-ii))+
 										((position->y()-jj)*(position->y()-jj))+
 										((position->z()-kidx)*(position->z()-kidx)));
-								dist*=vol->units().x()/VDW_STEP;
+								dist*=vdw_ufac;
 								dist_down=(int)floor(dist);
 								if(dist_down<MAX_VDW-1)
 								{
 									dist_pos=dist-(float)dist_down;
-									pos_aux = new vlPoint3ui( ii, jj, kidx );
+									vlPoint3ui pos_here( ii, jj, kidx ); // was new/delete for every voxel
+									pos_aux = &pos_here;
 									vol->getVoxel( *pos_aux, value );
 									switch(opt)
 									{
@@ -1422,7 +1425,7 @@ vlVolume * Macromolecule::createVDW(float voxel_size, int opt, ConventionNames /
 										break;
 									}
 									vol->setVoxel( *pos_aux, value );
-									delete( pos_aux );
+									// pos_aux points to the stack point above: nothing to delete
 
 								}
 							}
@@ -1589,6 +1592,8 @@ vlVolume * Macromolecule::createVDW(int start, int end, float voxel_size, int op
 				//      limit_min[0],limit_max[0],
 				//      limit_min[1],limit_max[1],
 
+				// units().x()/VDW_STEP (a double) is the same for every voxel: one virtual call per atom.
+				const double vdw_ufac = vol->units().x()/VDW_STEP;
 				for(ii=limit_min[0];ii<limit_max[0];ii++)
 					for(jj=limit_min[1];jj<limit_max[1];jj++)
 						for(kidx=limit_min[2];kidx<limit_max[2];kidx++)
@@ -1596,12 +1601,13 @@ vlVolume * Macromolecule::createVDW(int start, int end, float voxel_size, int op
 							dist=sqrt(((position->x()-ii)*(position->x()-ii))+
 									((position->y()-jj)*(position->y()-jj))+
 									((position->z()-kidx)*(position->z()-kidx)));
-							dist*=vol->units().x()/VDW_STEP;
+							dist*=vdw_ufac;
 							dist_down=(int)floor(dist);
 							if(dist_down<MAX_VDW-1)
 							{
 								dist_pos=dist-(float)dist_down;
-								pos_aux = new vlPoint3ui( ii, jj, kidx );
+								vlPoint3ui pos_here( ii, jj, kidx ); // was new/delete for every voxel
+								pos_aux = &pos_here;
 								vol->getVoxel( *pos_aux, value );
 								switch(opt)
 								{
@@ -1610,7 +1616,7 @@ vlVolume * Macromolecule::createVDW(int start, int end, float voxel_size, int op
 									break;
 								}
 								vol->setVoxel( *pos_aux, value );
-								delete( pos_aux );
+								// pos_aux points to the stack point above: nothing to delete
 
 							}
 						}

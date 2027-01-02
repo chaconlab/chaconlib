@@ -926,6 +926,35 @@ float correlation_weight(vlVolume *vol2, vlVolume *vol, vlVolume *volw, int size
 }
 
 
+// The kernel reordered so that x is its innermost index: kt[((kz*size)+ky)*size+kx] holds
+// kernel[((kx*size)+ky)*size+kz], the order the convolution loops below read it in. Caller frees.
+static float *kernel_x_innermost(const float *kernel, int size)
+{
+	float *kt = (float *) malloc(sizeof(float) * size * size * size);
+	int cont = 0;
+	for(int kx=0; kx<size; kx++)
+		for(int ky=0; ky<size; ky++)
+			for(int kz=0; kz<size; kz++)
+				kt[(kz*size + ky)*size + kx] = kernel[cont++];
+	return kt;
+}
+
+// Adds kt*voxval to the size^3 voxels centred on out (a volume whose x step is 1). Each output
+// voxel gets one product, as in the kx/ky/kz loops it replaces, so any visiting order of the
+// kernel gives the same sums; with x innermost both arrays are read contiguously.
+static inline void scatter_kernel_x1(float *out, const float *kt, int size, int stepy, int stepz, float voxval)
+{
+	int border = (size-1)/2;
+	for(int kz=-border; kz<=border; kz++)
+		for(int ky=-border; ky<=border; ky++, kt+=size)
+		{
+			float * __restrict__ row = out + kz*stepz + ky*stepy - border;
+			const float * __restrict__ k = kt;
+			for(int kx=0; kx<size; kx++)
+				row[kx] += k[kx]*voxval;
+		}
+}
+
 //Convolucion de un kernel sobre un mapa
 // vlm= Mapa sobre el que se aplica el kernel
 // kernel= Kernel a aplicar
@@ -960,6 +989,20 @@ vlVolume* convoluteK(vlVolume *vlm,float *kernel, int size, bool self)
     float *container2= (float*)n->getVoxelVoidPtr(vlPoint3ui(border,border,border));
     float voxval;
 
+    if(stepx2==1 && size==2*border+1) // x-contiguous output, odd kernel: same sums, contiguous loops
+    {
+      float *kt = kernel_x_innermost(kernel, size);
+      for(i=0;i<dim.x();i++)
+        for(j=0;j<dim.y();j++)
+          for(z=0;z<dim.z();z++)
+          {
+            voxval= *(container+(i*stepx)+(j*stepy)+(z*stepz));
+            if (voxval!=0)
+              scatter_kernel_x1(container2+i+(j*stepy2)+(z*stepz2), kt, size, stepy2, stepz2, voxval);
+          }
+      free(kt);
+    }
+    else
     for(i=0;i<dim.x();i++)
       for(j=0;j<dim.y();j++)
         for(z=0;z<dim.z();z++)
@@ -1017,6 +1060,20 @@ vlVolume* convoluteK_nopad(vlVolume *vlm, vlVolume *n, float *kernel, int size, 
     int yf = dim.y()-border;
     int zf = dim.z()-border;
 
+    if(stepx==1 && size==2*border+1) // x-contiguous volume, odd kernel: same sums, contiguous loops
+    {
+      float *kt = kernel_x_innermost(kernel, size);
+      for(i=border;i<xf;i++)
+        for(j=border;j<yf;j++)
+          for(z=border;z<zf;z++)
+          {
+            voxval= *(container+i+(j*stepy)+(z*stepz));
+            if (voxval!=0)
+              scatter_kernel_x1(container2+i+(j*stepy)+(z*stepz), kt, size, stepy, stepz, voxval);
+          }
+      free(kt);
+    }
+    else
     for(i=border;i<xf;i++)
       for(j=border;j<yf;j++)
         for(z=border;z<zf;z++)

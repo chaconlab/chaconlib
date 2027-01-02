@@ -267,6 +267,89 @@ algorithms themselves (`libsas` arc integration, `libga` closure, `libfrm` rotat
 of it can be made faster without changing the numbers, except by work on the algorithms.
 `libnma`'s `hessianMFAx()` was not changed: it is a fifth of a run under one second.
 
+#### Every program under callgrind (2027-01-02, second pass)
+
+All 37 programs were run under callgrind: every invocation of every golden suite (the binaries
+replaced by wrappers that run the real one under valgrind), plus one or more cases for the
+programs no golden suite runs. Self cost, summed over the runs; the last column is the change
+from this pass, measured on the same invocations (identical output in every case).
+
+| Program | Case | Instructions | Top functions | By library | This pass |
+|---|---|---|---|---|---|
+| adpem | golden suite (56 runs) | 424.7 G | FOPS::convoluteK_nopad 35%; vlVolDataLayout<float, 14%; FOPS::volumetric_sampling_fast 5% | libvolume 57%, libfrm 18%, FFTW 9% | -11.7% |
+| adpem_opt | golden suite (8 runs) | 6.7 G | FOPS::convoluteK_nopad 75%; vlVolDataLayout<float, 5%; __memset_avx2_unaligned_erms 4% | libvolume 81%, libadp 9%, libc 8% | -20.8% |
+| clust | golden suite (2 runs) | 5 M | _dl_lookup_symbol_x 31%; do_lookup_x 24%; _dl_relocate_object 18% | ld.so 53%, own code 38%, libc 8% |  |
+| diag | 1oel Hessian, 10 modes (1 run) | 2.0 G | daxpy_kernel_8 35%; ddot_kernel_8.constprop.0 27%; dot_compute 9% | BLAS/LAPACK 88%, libc 9%, own code 2% |  |
+| frodock | golden suite (5 runs) | 183.5 G | volumetric_samplingN2 40%; createIntegral 13%; vlVolDataLayout<float, 6% | libprotprot 43%, libvolume 16%, FFTW 10% | -20.4% |
+| frodock_opt | 1WEJ, 3 solutions (1 run) | 2.1 G | pp_score_data 80%; main 14%; fread 1% | own code 94%, libc 5%, libpdb 1% |  |
+| frodock_sco | 1WEJ, SOAP, clustered solutions (1 run) | 4.7 G | main 97%; fread 0%; _IO_file_xsgetn 0% | own code 98%, libc 2%, libpdb 0% | -55% |
+| frodockcheck | golden suite (4 runs) | 4.3 G | PDB_Container::initAll 16%; _int_free 9%; pdbIter::pdbIter 9% | libpdb 60%, libc 37%, own code 2% |  |
+| frodockcluster | golden suite (3 runs) | 734 M | PDB_Container::initAll 20%; PDB_Container::getCurrent 15%; Macromolecule::nextAtom 14% | libpdb 95%, libc 4%, own code 1% |  |
+| frodockgrid | golden suite (21 runs) | 504.3 G | Macromolecule::createVDW 18%; ASA::new_arcs 16%; vlVolume::units 13% | own code 36%, libvolume 26%, libpdb 21% | -18.8% (the 13 runs compared) |
+| frodockonstraints | golden suite (2 runs) | 261 M | PDB_Container::initAll 12%; __vfscanf_internal 10%; PDB_Container::getCurrent 10% | libpdb 50%, own code 50%, third_party 0% |  |
+| frodockview | golden suite (6 runs) | 221 M | __printf_fp_buffer_1.isra.0 17%; __vfscanf_internal 11%; __printf_buffer 9% | libc 78%, own code 10%, libpdb 9% |  |
+| ilmode | golden suite (10 runs) | 63.0 G | hessianC5x 50%; main 22%; dhgeqz_ 7% | own code 76%, BLAS/LAPACK 15%, libpdb 5% |  |
+| imc | golden suite (7 runs) | 1.7 G | dydqMFAx 17%; main 16%; __printf_fp_buffer_1.isra.0 9% | libc 40%, libnma 21%, own code 20% |  |
+| imode | golden suite (9 runs) | 4.1 G | hess_naive0 45%; __printf_fp_buffer_1.isra.0 5%; kinetic_naive 4% | libnma 58%, libc 21%, BLAS/LAPACK 8% | -32.8% |
+| imodfit | golden suite (2 runs) | 477.3 G | FOPS::convoluteK_nopad 16%; dlasr_ 8%; ddot_kernel_8.constprop.0 8% | BLAS/LAPACK 33%, libvolume 19%, libnma 15% | -5.7% |
+| imodview | golden suite (1 run) | 146 M | __vfscanf_internal 44%; ____strtof_l_internal 16%; str_to_mpn.isra.0 6% | libc 87%, ld.so 6%, own code 5% |  |
+| imorph | golden plus `-m 2 -i 100` (3 runs) | 378.1 G | dgemm_kernel_HASWELL 32%; dsymv_kernel_4x4.constprop.0 10%; hessianMFAx 5% | BLAS/LAPACK 60%, libnma 15%, libc 12% |  |
+| imove | golden suite (7 runs) | 961 M | dydqMFAx 12%; __printf_fp_buffer_1.isra.0 10%; move_VWthread 9% | libc 51%, libnma 24%, libpdb 15% |  |
+| inma | 1ab3, 10 modes (1 run) | 113 M | hessianMFAx 9%; make_ipas_new0 7%; calcTij 6% | libc 26%, libnma 25%, BLAS/LAPACK 21% |  |
+| korp | 5 PDBs, `--disk --notest` (1 run) | 1.8 G | PDB_Container::initAll 16%; pdbIter::pdbIter 12%; _int_free 9% | libpdb 56%, libc 40%, own code 4% | -85% |
+| korpe | golden suite (6 runs) | 18.8 G | __fread_chk 22%; _IO_file_xsgetn 13%; getMap 9% | libc 65%, own code 27%, libpdb 5% |  |
+| korpm | golden suite (14 runs) | 30.3 G | __fread_chk 32%; _IO_file_xsgetn 19%; getMap 12% | libc 71%, own code 27%, libpdb 2% |  |
+| korpm_opt | `-r 5 -k 5` (1 run) | 10.4 G | bobyqa 55%; trsbox_ 22%; update_.isra.0 13% | nlopt 91%, own code 9%, libc 0% |  |
+| montool | `--segment` (1 run) | 116 M | FOPS::convoluteK_nopad 31%; __vfscanf_internal 11%; ____strtod_l_internal 7% | libvolume 54%, libc 36%, own code 6% |  |
+| nmacm | golden suite (1 run) | 85 M | daxpy_kernel_8 12%; daxpy_k_HASWELL 11%; do_lookup_x 7% | BLAS/LAPACK 45%, libc 29%, ld.so 11% |  |
+| nmadl0 | 3hsz loop (1 run) | 1.9 G | printf_positional 18%; __printf_fp_buffer_1.isra.0 16%; __parse_one_specmb 8% | libc 81%, own code 15%, BLAS/LAPACK 2% |  |
+| nmadl | 3hsz loop (1 run) | 289 M | lnomad 16%; __printf_fp_buffer_1.isra.0 9%; printf_positional 8% | libc 54%, own code 25%, BLAS/LAPACK 18% |  |
+| nmatool | `--3BB2R` (1 run) | 87 M | __vfscanf_internal 14%; __printf_fp_buffer_1.isra.0 9%; ____strtod_l_internal 9% | libc 74%, libpdb 18%, own code 7% |  |
+| pcatool | `--pca --align -p` (1 run) | 8.2 G | daxpy_kernel_8 64%; ddot_kernel_8.constprop.0 16%; daxpy_k_HASWELL 7% | BLAS/LAPACK 94%, own code 3%, libc 2% |  |
+| pdb2vol | golden suite (15 runs) | 7.3 G | Macromolecule::pdb2map_real 36%; vlVolDataLayout<float, 24%; __expf_fma 18% | libvolume 46%, libm 19%, own code 18% | -0.2% |
+| pdbtool | golden suite (10 runs) | 239 M | __vfscanf_internal 15%; __printf_fp_buffer_1.isra.0 12%; ____strtod_l_internal 9% | libc 72%, own code 18%, ld.so 5% |  |
+| rang | `-p 1oel.pdb` (1 run) | 692 M | accunorm 36%; _int_malloc 12%; MatrixDivision 6% | own code 57%, libc 43%, ld.so 0% |  |
+| rcd | bench (seok12, `-n 30`) (1 run) | 28.5 G | clash_cg_atom 22%; rotatetree_cg 18%; clash_cg_scan 8% | libga 83%, libc 6%, own code 5% |  |
+| rmsd | golden suite (9 runs) | 286 M | __vfscanf_internal 22%; ____strtod_l_internal 14%; str_to_mpn.isra.0 4% | libc 70%, libpdb 18%, own code 8% |  |
+| voltool | `-r 10` (1 run) | 181 M | apply'2 23%; FOPS::GaussFilter 9%; fftwf_cpy2d 9% | FFTW 62%, libvolume 20%, libc 8% |  |
+| xtctool | PDB to xtc (1 run) | 21 M | ____strtod_l_internal 20%; __printf_fp_buffer_1.isra.0 10%; str_to_mpn.isra.0 6% | libc 72%, own code 21%, ld.so 6% |  |
+
+Changes of this pass (all bit for bit, the goldens and the old-vs-new comparisons unchanged):
+
+- `libvolume` `convoluteK()` / `convoluteK_nopad()`: the kernel is stored once with x innermost
+  and each input voxel is added to contiguous x-rows. Each output voxel still receives one
+  product per input voxel, in the same input order. Used when the volume's x step is 1 and the
+  kernel size is odd (always, in practice); otherwise the old loops run.
+- `libnma` `hess_naive0()`: the packed upper triangle is filled column by column, so the
+  entries of a column are contiguous; same single product per entry and contact.
+- `libprotprot` `volumetric_samplingN2()` (frodock's spherical sampling): voxels are read
+  straight from the data array instead of one virtual call each, and the bounds are fetched
+  once.
+- `libpdb` `createVDW()` (frodockgrid's van der Waals map): the unit factor is computed once
+  per atom and the voxel position is a stack object instead of a `new`/`delete` per voxel.
+- `libkorp` `contactPDB()`, `contactPDB_ADC()`, `contactPDB_OA()` (korp): one atom iterator
+  per residue and one residue iterator per chain are built once, instead of one for every
+  residue pair (korp -85%). The selected-chain `break` also frees its residue iterator.
+- frodock_sco: receptor atoms more than 16 A outside the box of the moved ligand are skipped;
+  they cannot pass the 15 A cut (frodock_sco -55%).
+- ilmode `hessianC5x()`: see (**) above.
+
+The same runs under AddressSanitizer found three bugs that the earlier sweep had not reached.
+All three are fixed:
+- iMODFIT/iMORPH (`apps/nmafit`, `libnmafit`): an accepted pose refinement replaces the
+  moving model, and the final cleanup then deleted a stale pointer (double delete, and
+  `moltini` was freed twice with the HA model). The ownership records now follow the
+  replacement.
+- `rotrans()` leaked its Euler operator and, when it rotated the whole molecule, the empty
+  selection it had built.
+- korpe printed two anchor dihedrals it never set. They are now zeroed; the normal build
+  printed 0 there, so the output does not change.
+
+Left as they are: the numerical libraries (OpenBLAS, FFTW, nlopt: korpm_opt is 91% nlopt),
+printf/scanf in the small tools (PDB text I/O), rcd's own clash and rotation arithmetic
+(`libga`), `ASA::new_arcs()`, frodock_opt (already uses a neighbour list) and rang's
+`accunorm()` (a serial running sum).
+
 ### Memory leaks removed (2027-01-02)
 
 Every consumer's golden suite was run under AddressSanitizer with leak detection (gcc 13,

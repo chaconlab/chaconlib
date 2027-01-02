@@ -1125,6 +1125,66 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 }
 
 
+// Atom iterators of every residue of pdb, built once and indexed in the global residue order
+// that seq[] uses. The contact loops below used to build and free one for every residue pair,
+// which was most of korp's run time.
+struct ResAtomIters { int n; Residue **res; pdbIter **it; };
+
+static ResAtomIters res_atom_iters(Macromolecule *pdb, int num_res)
+{
+	ResAtomIters c;
+	c.n = num_res;
+	c.res = (Residue **) malloc(sizeof(Residue *) * num_res);
+	c.it = (pdbIter **) malloc(sizeof(pdbIter *) * num_res);
+	pdbIter *iter = new pdbIter( pdb );
+	int i = 0;
+	for( iter->pos_fragment = 0; !iter->gend_fragment() && i < num_res; iter->next_fragment(), i++ )
+	{
+		c.res[i] = (Residue *) iter->get_fragment();
+		c.it[i] = new pdbIter( c.res[i] );
+	}
+	for( ; i < num_res; i++ ) { c.res[i] = NULL; c.it[i] = NULL; }
+	delete iter;
+	return c;
+}
+
+// The cached atom iterator of residue ires if it is res; otherwise a new one (own = true, the
+// caller deletes it), so the result is always the iterator new pdbIter(res) would give.
+static inline pdbIter *res_atom_iter(ResAtomIters &c, int ires, Residue *res, bool &own)
+{
+	own = !(ires >= 0 && ires < c.n && c.res[ires] == res);
+	return own ? new pdbIter( res ) : c.it[ires];
+}
+
+static void free_res_atom_iters(ResAtomIters &c)
+{
+	for(int i = 0; i < c.n; i++)
+		delete c.it[i];
+	free(c.it);
+	free(c.res);
+}
+
+// Residue iterator of every chain that iter_ch visits, by chain position. The contact loops
+// used to build one for every (residue, chain) pair; all they read is the fragment list and
+// its counts, which do not change, and they set pos_fragment before each scan.
+static pdbIter **chain_res_iters(pdbIter *iter_ch)
+{
+	int n = iter_ch->num_chain();
+	pdbIter **it = (pdbIter **) malloc(sizeof(pdbIter *) * (n > 0 ? n : 1));
+	int pos = iter_ch->pos_chain;
+	for( iter_ch->pos_chain = 0; !iter_ch->gend_chain(); iter_ch->next_chain() )
+		it[iter_ch->pos_chain] = new pdbIter( iter_ch->get_chain() );
+	iter_ch->pos_chain = pos;
+	return it;
+}
+
+static void free_chain_res_iters(pdbIter **it, pdbIter *iter_ch)
+{
+	for(int i = 0; i < iter_ch->num_chain(); i++)
+		delete it[i];
+	free(it);
+}
+
 // Compute contacts for given PDB structure and dump contacts directly to disk in binary format.
 //   Contacts are detected by ADC: i-th residue atoms are checked against all j-th residue atoms
 //   ADC, Atom Distance Criteria from Sun and He, PlosONE (2011).
@@ -1193,6 +1253,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 	for( iter_res->pos_fragment = 0; !iter_res->gend_fragment(); iter_res->next_fragment() ) // iter residues
 		seq[iter_res->pos_fragment] = (iter_res->get_fragment())->fragid; // Get residue identifier
 	delete iter_res;
+	ResAtomIters res_atoms = res_atom_iters(pdb, num_res);
 
 	// Maximum number of interaction frames per residue (to allocate memory for the maximum number of FRames of Interest)
 	int maxint = 0;
@@ -1222,6 +1283,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 
 		iter_ch = new pdbIter( pdb ); // iter to screen chains
 		iter_ch2 = new pdbIter( pdb ); // iter to screen chains
+		pdbIter **chain_res = chain_res_iters(iter_ch2); // residue iterator of each chain, built once
 		ires = 0; // Residue index
 		int iatom = 0; // Atom index
 		for ( iter_ch->pos_chain = 0; !iter_ch->gend_chain(); iter_ch->next_chain() ) // iter chains
@@ -1244,7 +1306,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 					for( iter_ch2->pos_chain = 0; !iter_ch2->gend_chain(); iter_ch2->next_chain() ) // iter all chains again
 					{
 						ch2 = ( Chain * ) iter_ch2->get_chain();
-						iter_res2 = new pdbIter( ch2 ); // screens residue atoms of the same chain
+						iter_res2 = chain_res[iter_ch2->pos_chain]; // screens residue atoms of the same chain
 
 						// Non-redundant screening of the same chain
 						int begin;
@@ -1252,7 +1314,6 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 						{
 							if(!use_intra) // If "intra" contacts doesn't have to be used
 							{
-								delete iter_res2;
 								continue; // go-to next chain...
 							}
 
@@ -1265,7 +1326,6 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 						{
 							if(!use_inter) // If "inter" contacts doesn't have to be used
 							{
-								delete iter_res2;
 								continue; // go-to next chain...
 							}
 
@@ -1276,7 +1336,8 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 						for( iter_res2->pos_fragment = begin; !iter_res2->gend_fragment(); iter_res2->next_fragment() )
 						{
 							res2 = ( Residue * ) iter_res2->get_fragment();
-							iter_atom2 = new pdbIter( res2 ); // screens residue atoms
+							bool own_atom2; // a residue missing from the cache gets its own iterator
+							iter_atom2 = res_atom_iter(res_atoms, ires2, res2, own_atom2); // screens residue atoms
 
 							jmap = mapping[ (int)(iaa[ (int)(seq[ires2]) ]) ]; // get the mapping index for current residue
 
@@ -1414,16 +1475,16 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 
 							iatom2 += iter_atom2->num_atom(); // count atoms
 							ires2 ++; // count residues
-							delete iter_atom2;
+							if(own_atom2) delete iter_atom2;
 						}
 
-						delete iter_res2;
 					}
 
 					iatom += iter_atom->num_atom(); // atom index
 					ires++; // count residues
 					delete iter_atom;
 				}
+				delete iter_res; // the break skips the delete after the if/else
 				break; // Exit loop once selected chain has been screened!
 			}
 			else
@@ -1442,6 +1503,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 		frames = (frame *) realloc(frames, sizeof(frame) * ifroi ); // Reallocating to exactly store "ifroi" residue frame types.
 
 		delete iter_ch;
+		free_chain_res_iters(chain_res, iter_ch2);
 		delete iter_ch2;
 		free(mask);
 	}
@@ -1489,6 +1551,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 
 	// Free memory
 	free(frames);
+	free_res_atom_iters(res_atoms);
 	free(seq);
 	if(compute_ss)
 		free(ss);
@@ -1547,6 +1610,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 	for( iter_res->pos_fragment = 0; !iter_res->gend_fragment(); iter_res->next_fragment() ) // iter residues
 		seq[iter_res->pos_fragment] = (iter_res->get_fragment())->fragid; // Get residue identifier
 	delete iter_res;
+	ResAtomIters res_atoms = res_atom_iters(pdb, num_res);
 
 	// Maximum number of interaction frames per residue (to allocate memory for the maximum number of FRames of Interest)
 	int maxint = 0;
@@ -1563,6 +1627,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 	{
 		iter_ch = new pdbIter( pdb ); // iter to screen chains
 		iter_ch2 = new pdbIter( pdb ); // iter to screen chains
+		pdbIter **chain_res = chain_res_iters(iter_ch2); // residue iterator of each chain, built once
 		ires = 0; // Residue index
 		int iatom = 0; // Atom index
 		for( iter_ch->pos_chain = 0; !iter_ch->gend_chain(); iter_ch->next_chain() ) // iter chains
@@ -1585,7 +1650,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 					for( iter_ch2->pos_chain = 0; !iter_ch2->gend_chain(); iter_ch2->next_chain() ) // iter all chains again
 					{
 						ch2 = ( Chain * ) iter_ch2->get_chain();
-						iter_res2 = new pdbIter( ch2 ); // screens residue atoms of current chain
+						iter_res2 = chain_res[iter_ch2->pos_chain]; // screens residue atoms of current chain
 
 						// Non-redundant screening of the same chain
 						int begin;
@@ -1593,7 +1658,6 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 						{
 							if(!use_intra) // If "intra" contacts doesn't have to be used
 							{
-								delete iter_res2;
 								continue; // go-to next chain...
 							}
 
@@ -1606,7 +1670,6 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 						{
 							if(!use_inter) // If "inter" contacts doesn't have to be used
 							{
-								delete iter_res2;
 								continue; // go-to next chain...
 							}
 
@@ -1617,7 +1680,8 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 						for( iter_res2->pos_fragment = begin; !iter_res2->gend_fragment(); iter_res2->next_fragment() )
 						{
 							res2 = ( Residue * ) iter_res2->get_fragment();
-							iter_atom2 = new pdbIter( res2 ); // screens residue atoms
+							bool own_atom2; // a residue missing from the cache gets its own iterator
+							iter_atom2 = res_atom_iter(res_atoms, ires2, res2, own_atom2); // screens residue atoms
 
 							// Get previous j-th residue iterator
 							if(iter_res2->pos_fragment > 0) // If not first residue, get previous residue
@@ -1749,12 +1813,11 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 
 							iatom2 += iter_atom2->num_atom(); // count atoms
 							ires2 ++; // count residues
-							delete iter_atom2;
+							if(own_atom2) delete iter_atom2;
 
 							if(iter_res2->pos_fragment > 0) // If not first iteration, delete previous iterator
 								delete iter_prev2; // delete previous residue iterator
 						}
-						delete iter_res2;
 					}
 
 					iatom += iter_atom->num_atom(); // atom index
@@ -1766,6 +1829,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 					iter_prev = new pdbIter( res ); // screens residue atoms
 				}
 				delete iter_prev; // delete previous residue iterator
+				delete iter_res; // the break skips the delete after the if/else
 				break; // Exit loop once selected chain has been screened!
 			}
 			else
@@ -1781,6 +1845,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 		}
 
 		delete iter_ch;
+		free_chain_res_iters(chain_res, iter_ch2);
 		delete iter_ch2;
 	}
 	else // Not implemented
@@ -1794,6 +1859,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 	printf("%s> Memory used for contacts: %ld bytes (%.1f MB)\n\n", prog, sizeof(contact)*ncont, (float)sizeof(contact)*ncont/powf(2,20));
 
 	// Free memory
+	free_res_atom_iters(res_atoms);
 	free(seq);
 
 	return ncont; // Return number of contacts
@@ -1854,6 +1920,7 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, 
 	for( iter_res->pos_fragment = 0; !iter_res->gend_fragment(); iter_res->next_fragment() ) // iter residues
 		seq[iter_res->pos_fragment] = (iter_res->get_fragment())->fragid; // Get residue identifier
 	delete iter_res;
+	ResAtomIters res_atoms = res_atom_iters(pdb, num_res);
 
 	// Maximum number of interaction frames per residue (to allocate memory for the maximum number of FRames of Interest)
 	int maxint = 0;
@@ -1879,6 +1946,7 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, 
 
 		iter_ch = new pdbIter( pdb ); // iter to screen chains
 		iter_ch2 = new pdbIter( pdb ); // iter to screen chains
+		pdbIter **chain_res = chain_res_iters(iter_ch2); // residue iterator of each chain, built once
 		ires = 0; // Residue index
 		int iatom = 0; // Atom index
 		for( iter_ch->pos_chain = 0; !iter_ch->gend_chain(); iter_ch->next_chain() ) // iter chains
@@ -1901,7 +1969,7 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, 
 					for( iter_ch2->pos_chain = 0; !iter_ch2->gend_chain(); iter_ch2->next_chain() ) // iter all chains again
 					{
 						ch2 = ( Chain * ) iter_ch2->get_chain();
-						iter_res2 = new pdbIter( ch2 ); // screens residue atoms of current chain
+						iter_res2 = chain_res[iter_ch2->pos_chain]; // screens residue atoms of current chain
 
 						// Non-redundant screening of the same chain
 						int begin;
@@ -1911,7 +1979,6 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, 
 							{
 								iatom2 += iter_res2->num_atom(); // skipping the 2nd chain so "iatom2" must be updated accordingly
 								ires2 +=  iter_res2->num_fragment(); // skipping the 2nd chain so "ires2" must be updated accordingly
-								delete iter_res2;
 								continue; // go-to next chain...
 							}
 
@@ -1926,7 +1993,6 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, 
 							{
 								iatom2 += iter_res2->num_atom(); // skipping the 2nd chain so "iatom2" must be updated accordingly
 								ires2 +=  iter_res2->num_fragment(); // skipping the 2nd chain so "ires2" must be updated accordingly
-								delete iter_res2;
 								continue; // go-to next chain...
 							}
 
@@ -1937,7 +2003,8 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, 
 						for( iter_res2->pos_fragment = begin; !iter_res2->gend_fragment(); iter_res2->next_fragment() )
 						{
 							res2 = ( Residue * ) iter_res2->get_fragment();
-							iter_atom2 = new pdbIter( res2 ); // screens residue atoms
+							bool own_atom2; // a residue missing from the cache gets its own iterator
+							iter_atom2 = res_atom_iter(res_atoms, ires2, res2, own_atom2); // screens residue atoms
 
 							jmap = mapping[ (int)(iaa[ (int)(seq[ires2]) ]) ]; // get the mapping index for current j-th residue
 
@@ -2076,16 +2143,16 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, 
 
 							iatom2 += iter_atom2->num_atom(); // count atoms
 							ires2 ++; // count residues
-							delete iter_atom2;
+							if(own_atom2) delete iter_atom2;
 						}
 
-						delete iter_res2;
 					}
 
 					iatom += iter_atom->num_atom(); // atom index
 					ires++; // count residues
 					delete iter_atom;
 				}
+				delete iter_res; // the break skips the delete after the if/else
 				break; // Exit loop once selected chain has been screened!
 			}
 			else
@@ -2102,6 +2169,7 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, 
 		frames = (frame *) realloc(frames, sizeof(frame) * ifroi ); // Reallocating to exactly store "ifroi" residue frame types.
 
 		delete iter_ch;
+		free_chain_res_iters(chain_res, iter_ch2);
 		delete iter_ch2;
 		free(mask);
 	}
@@ -2149,6 +2217,7 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, 
 
 	// Free memory
 	free(frames);
+	free_res_atom_iters(res_atoms);
 	free(seq);
 
 	return ncont; // Return number of contacts
@@ -2357,6 +2426,7 @@ int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res
 					ires++; // count residues
 					delete iter_atom;
 				}
+				delete iter_res; // the break skips the delete after the if/else
 				break; // Exit loop once selected chain has been screened!
 			}
 			else
