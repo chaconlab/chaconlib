@@ -25,4 +25,53 @@ void compute_def (int , float *, double *, float *, float *, int, int, double **
 void save_ascii_defmob (int, double *, double *);
 void norm_defmob (int , double *);
 
+// ---------------------------------------------------------------------------------------
+// Deformability (order 1) and flexibility (order 2) from the covariance of internal angles
+// ---------------------------------------------------------------------------------------
+// Order 1 is the variance of an angle q_i; order 2 the variance of its change between
+// consecutive residues, q_(i+1) - q_i. Both are in rad^2, in units of KbT over the force
+// constant unit. Every one of them is the variance of a sparse linear combination of the
+// coordinates of the model, so the same two functions serve internal and Cartesian modes.
+
+// Sparse linear combination of coordinates: sum_k c[k]*x[i[k]]
+typedef struct
+{
+	int n; // number of terms (0 = the angle does not exist)
+	int i[15];
+	double c[15];
+} linform;
+
+// Mobile internal coordinate: its residue and its kind
+// kind: 'f' phi, 'p' psi, 'x' chi, 'a','b','g','e','z' nucleotide backbone, 't','r' inter-segment
+typedef struct
+{
+	int res; // residue index (the first one of the segment for 't' and 'r')
+	int seg; // segment index
+	char kind;
+} icinfo;
+
+// Inverts a symmetric positive definite matrix in place (packed upper triangle, a[i+j*(j+1)/2], i<=j).
+// Returns 0, or the LAPACK error code (>0: not positive definite).
+int invert_packed(double *a, int n);
+
+// Adds to a (mass-weighted) Cartesian Hessian the six rigid-body modes, as stiff ones, so it can be inverted.
+// The variance of any angle is the same with them. mass = NULL if there is no mass-weighting.
+void stiffen_rigid_body(double *hess, const float *coord, const double *mass, int num_atoms);
+
+// Variance of a linear form from a packed covariance matrix. mass: if not NULL, the covariance
+// is that of mass-weighted Cartesian coordinates.
+double var_packed(const linform *f, const double *covar, const double *mass=NULL);
+// Variance of a linear form from the modes [first,last)
+double var_modes(const linform *f, const double *eigval, const double *eigvec, int size, int first, int last);
+
+// a - b
+linform diff_linform(const linform *a, const linform *b);
+
+// Derivatives of the angle (r0,r1,r2) and of the dihedral (r0,r1,r2,r3). at[] = atom indices in coord.
+linform bend_linform(const float *coord, const int *at);
+linform dihedral_linform(const float *coord, const int *at);
+
+// Lists the mobile internal coordinates, in the order of the modes. Returns their number.
+int list_ics(Macromolecule *mol, tri *props, bool *fixed, int model, int type, bool *addrot, icinfo **p_ics);
+
 #endif /*LIBNMA_DEF_H_*/

@@ -742,3 +742,288 @@ if (deform[j]>=maxd) deform[j]=100;
 else deform[j]= 100*(deform[j]-mind)/(maxd-mind);
 }
 }
+
+// ---------------------------------------------------------------------------------------
+// Deformability (order 1) and flexibility (order 2) from the covariance of internal angles
+// ---------------------------------------------------------------------------------------
+
+extern "C"
+{
+	// Rectangular full packed storage: memory of a packed matrix, speed of a full one
+	void dtpttf_(const char *transr, const char *uplo, const int *n, const double *ap, double *arf, int *info);
+	void dtfttp_(const char *transr, const char *uplo, const int *n, const double *arf, double *ap, int *info);
+	void dpftrf_(const char *transr, const char *uplo, const int *n, double *a, int *info);
+	void dpftri_(const char *transr, const char *uplo, const int *n, double *a, int *info);
+}
+
+int invert_packed(double *a, int n)
+{
+	int info;
+	double *rfp = (double *) malloc( sizeof(double) * ((size_t) n*(n+1)/2) );
+	ptr_check(rfp);
+	dtpttf_("N","U",&n,a,rfp,&info);
+	if(info == 0)
+		dpftrf_("N","U",&n,rfp,&info); // Cholesky
+	if(info == 0)
+		dpftri_("N","U",&n,rfp,&info); // inverse
+	if(info == 0)
+		dtfttp_("N","U",&n,rfp,a,&info);
+	free(rfp);
+	return info;
+}
+
+void stiffen_rigid_body(double *hess, const float *coord, const double *mass, int num_atoms)
+{
+	int size = 3*num_atoms;
+	double com[3] = {0,0,0}, stiff = 0.0;
+	double *rb = (double *) calloc( 6*(size_t)size, sizeof(double) );
+	ptr_check(rb);
+
+	for(int a=0; a<num_atoms; a++)
+		for(int m=0; m<3; m++)
+			com[m] += coord[3*a+m]/num_atoms;
+
+	// Three translations and three rotations, mass-weighted as the Hessian
+	for(int a=0; a<num_atoms; a++)
+	{
+		double w = (mass != NULL) ? sqrt(mass[a]) : 1.0;
+		for(int m=0; m<3; m++)
+		{
+			int m1 = (m+1)%3, m2 = (m+2)%3;
+			rb[m*size + 3*a+m] = w;
+			rb[(3+m)*size + 3*a+m1] = -w*(coord[3*a+m2]-com[m2]);
+			rb[(3+m)*size + 3*a+m2] =  w*(coord[3*a+m1]-com[m1]);
+		}
+	}
+
+	// Gram-Schmidt (twice, for accuracy)
+	for(int k=0; k<6; k++)
+	{
+		double *v = rb + k*(size_t)size, norm = 0.0;
+		for(int pass=0; pass<2; pass++)
+			for(int l=0; l<k; l++)
+			{
+				double dot = 0.0, *u = rb + l*(size_t)size;
+				for(int i=0; i<size; i++) dot += u[i]*v[i];
+				for(int i=0; i<size; i++) v[i] -= dot*u[i];
+			}
+		for(int i=0; i<size; i++) norm += v[i]*v[i];
+		norm = sqrt(norm);
+		for(int i=0; i<size; i++) v[i] /= norm;
+	}
+
+	for(int i=0; i<size; i++)
+		stiff += hess[i + (size_t)i*(i+1)/2]/size; // of the order of the other eigenvalues
+
+	for(int j=0; j<size; j++)
+		for(int i=0; i<=j; i++)
+		{
+			double sum = 0.0;
+			for(int k=0; k<6; k++)
+				sum += rb[k*(size_t)size+i] * rb[k*(size_t)size+j];
+			hess[i + (size_t)j*(j+1)/2] += stiff*sum;
+		}
+	free(rb);
+}
+
+double var_packed(const linform *f, const double *covar, const double *mass)
+{
+	double var = 0.0;
+	for(int k=0; k<f->n; k++)
+		for(int l=0; l<f->n; l++)
+		{
+			size_t i = f->i[k], j = f->i[l];
+			double c = covar[ i<=j ? i + j*(j+1)/2 : j + i*(i+1)/2 ];
+			if(mass != NULL)
+				c /= sqrt(mass[i/3]*mass[j/3]);
+			var += f->c[k] * f->c[l] * c;
+		}
+	return var;
+}
+
+double var_modes(const linform *f, const double *eigval, const double *eigvec, int size, int first, int last)
+{
+	double var = 0.0;
+	for(int n=first; n<last; n++)
+	{
+		const double *v = eigvec + (size_t)n*size;
+		double d = 0.0;
+		for(int k=0; k<f->n; k++)
+			d += f->c[k] * v[f->i[k]];
+		var += d*d/eigval[n];
+	}
+	return var;
+}
+
+linform diff_linform(const linform *a, const linform *b)
+{
+	linform d;
+	d.n = 0;
+	if(a->n == 0 || b->n == 0)
+		return d; // one of the angles does not exist
+	d = *a;
+	for(int k=0; k<b->n; k++)
+	{
+		int l = 0;
+		while(l < d.n && d.i[l] != b->i[k])
+			l++;
+		if(l == d.n)
+		{
+			if(d.n == 15)
+			{
+				fprintf(stderr,"Msg(diff_linform): Too many terms. Forcing exit!\n");
+				exit(1);
+			}
+			d.i[l] = b->i[k];
+			d.c[l] = 0.0;
+			d.n++;
+		}
+		d.c[l] -= b->c[k];
+	}
+	return d;
+}
+
+// Fills a form with the derivatives g of an angle w.r.t. its atoms
+static linform atoms_linform(const int *at, int nat, double g[][3])
+{
+	linform f;
+	f.n = 3*nat;
+	for(int a=0; a<nat; a++)
+		for(int m=0; m<3; m++)
+		{
+			f.i[3*a+m] = 3*at[a]+m;
+			f.c[3*a+m] = g[a][m];
+		}
+	return f;
+}
+
+static double dot3(const double *a, const double *b) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+
+linform bend_linform(const float *coord, const int *at)
+{
+	double u[3], v[3], g[3][3];
+	for(int m=0; m<3; m++)
+	{
+		u[m] = (double) coord[3*at[0]+m] - coord[3*at[1]+m];
+		v[m] = (double) coord[3*at[2]+m] - coord[3*at[1]+m];
+	}
+	double lu = sqrt(dot3(u,u)), lv = sqrt(dot3(v,v));
+	double cosa = dot3(u,v)/(lu*lv);
+	double sina = sqrt( fmax(1.0-cosa*cosa, 1e-12) );
+	for(int m=0; m<3; m++)
+	{
+		g[0][m] = (cosa*u[m]/lu - v[m]/lv) / (lu*sina);
+		g[2][m] = (cosa*v[m]/lv - u[m]/lu) / (lv*sina);
+		g[1][m] = -g[0][m] - g[2][m];
+	}
+	return atoms_linform(at,3,g);
+}
+
+// Blondel and Karplus, J. Comput. Chem. 1996, 17, 1132
+linform dihedral_linform(const float *coord, const int *at)
+{
+	double b1[3], b2[3], b3[3], n1[3], n2[3], g[4][3];
+	for(int m=0; m<3; m++)
+	{
+		b1[m] = (double) coord[3*at[1]+m] - coord[3*at[0]+m];
+		b2[m] = (double) coord[3*at[2]+m] - coord[3*at[1]+m];
+		b3[m] = (double) coord[3*at[3]+m] - coord[3*at[2]+m];
+	}
+	for(int m=0; m<3; m++)
+	{
+		int m1 = (m+1)%3, m2 = (m+2)%3;
+		n1[m] = b1[m1]*b2[m2] - b1[m2]*b2[m1];
+		n2[m] = b2[m1]*b3[m2] - b2[m2]*b3[m1];
+	}
+	double sq1 = fmax(dot3(n1,n1),1e-12), sq2 = fmax(dot3(n2,n2),1e-12);
+	double l2 = sqrt(dot3(b2,b2));
+	double c1 = dot3(b1,b2)/(l2*l2), c2 = dot3(b3,b2)/(l2*l2);
+	for(int m=0; m<3; m++)
+	{
+		g[0][m] = -l2*n1[m]/sq1;
+		g[3][m] =  l2*n2[m]/sq2;
+		g[1][m] = -(1.0+c1)*g[0][m] + c2*g[3][m];
+		g[2][m] = -(1.0+c2)*g[3][m] + c1*g[0][m];
+	}
+	return atoms_linform(at,4,g);
+}
+
+// The order and the conditions are those of seg_props()
+int list_ics(Macromolecule *mol, tri *props, bool *fixed, int model, int type, bool *addrot, icinfo **p_ics)
+{
+	int total = 0, n = 0, j = 0, res_index = 0, atoms = 0, atoms_old;
+	bool may_have_rot = false;
+	pdbIter *iter_seg = new pdbIter( mol, true, true, true, true );
+	total = 6*iter_seg->num_segment() + 6*mol->get_num_fragments();
+	icinfo *ics = (icinfo *) malloc( sizeof(icinfo) * total );
+	ptr_check(ics);
+
+	for( iter_seg->pos_segment = 0; !iter_seg->gend_segment(); iter_seg->next_segment() )
+	{
+		Segment *seg = iter_seg->get_segment();
+		pdbIter *iter_frag = new pdbIter( seg );
+		int num_res = iter_frag->num_fragment();
+		TMOL fragtype = seg->getMolType();
+		char kinds[16];
+
+		atoms_old = atoms;
+		atoms = seg->num_atoms();
+		if(atoms_old > 1)
+			may_have_rot = true;
+
+		kinds[0] = '\0';
+		if(iter_seg->pos_segment != 0)
+			strcpy(kinds, (atoms != 1 && (atoms_old != 1 || may_have_rot)) ? "tttrrr" : "ttt");
+		if(addrot != NULL && addrot[iter_seg->pos_segment]) // rotations added due to fixing, always mobile
+			strcat(kinds,"RRR");
+
+		for( iter_frag->pos_fragment = 0; ; iter_frag->next_fragment() )
+		{
+			bool last = iter_frag->gend_fragment();
+			if(!last)
+			{
+				Residue *res = (Residue *) iter_frag->get_fragment();
+				int pos = iter_frag->pos_fragment;
+				int resn = (fragtype != tmol_smol) ? resnum_from_resname( res->getName() ) : 666;
+				bool ends = (model == 0 || model == 3); // no dihedrals at the ends
+				if( fragtype == tmol_protein )
+				{
+					if( !(pos == 0 || resn == PRO || (pos == num_res-1 && ends)) )
+						strcat(kinds,"f");
+					if( type == 2 && !ends && ( props[res_index].nan == 3 ||
+							(props[res_index].nan == 2 && (pos == 0 || (pos == num_res-1 && model == 1))) ) )
+						strcat(kinds,"x");
+					if( !(pos == num_res-1 || (pos == 0 && ends)) || model == 2 )
+						strcat(kinds,"p");
+				}
+				else if( resn == GUA || resn == ADE || resn == CYT || resn == URA ||
+						resn == DGUA || resn == DADE || resn == DCYT || resn == DTHY )
+				{
+					strcat(kinds,"abg");
+					if(type == 2)
+						strcat(kinds,"x");
+					if(pos != num_res-1)
+						strcat(kinds,"ez");
+				}
+			}
+			for(const char *k = kinds; *k != '\0'; k++)
+				if( *k == 'R' || fixed == NULL || fixed[j++] ) // true = mobile
+				{
+					ics[n].res = res_index;
+					ics[n].seg = iter_seg->pos_segment;
+					ics[n].kind = (*k == 'R') ? 'r' : *k;
+					n++;
+				}
+			kinds[0] = '\0';
+			if(last)
+				break;
+			res_index++;
+		}
+		delete iter_frag;
+	}
+	iter_seg->clean_virtual();
+	delete iter_seg;
+
+	*p_ics = ics;
+	return n;
+}
