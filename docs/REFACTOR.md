@@ -251,7 +251,7 @@ the golden outputs are unchanged. The ownership rules the fixes follow:
 - `nmafit` (iMORPH/iMODFIT): with `--filter 1` or `2` the cropped map that sizes the target was
   never freed, nor the `project_map2pdb()` profile or the last CA copy (`molt_CA`, now also
   freed before the copy kept for delta-RMSD movie saving replaces it). `volT` and `molt_CA` start NULL.
-- `libenergy` `read_h3()` (rcd's `--h3` antibody maps) closes its lists with a NULL pointer
+- `libenergy` `read_h3()` (rcd's `--ABmap` antibody maps) closes its lists with a NULL pointer
   so that the new `free_h3()` can release them; it also reads a map row at a time.
 - Readers close what they open: `read_TSfunc()` (and frees its `getline` buffer), both
   `read_ptraj()`, `read_wmap()`, and `kineticMCAxHD()` for the matrix it writes to disk.
