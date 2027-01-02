@@ -1140,7 +1140,7 @@ void multiPDB(double **co,double **p1co,double **/*p2co*/,int number_loops,int n
 }
 
 // Write Multi-PDB file (N, CA, C, O, H, HA2)
-void multiPDB_cg(double **co,double **p1co,int number_loops,int number_residues, char *name, char **secu, int start, int mode, char chain)
+void multiPDB_cg(double **co,double **p1co,int number_loops,int number_residues, const char *name, char **secu, int start, int mode, char chain)
 {	//:INFO: debugged once ---> looks Ok ---> only nomenclature H atoms*/
 
 	FILE* p_file;
@@ -1579,7 +1579,7 @@ void paint_map_point(float **map,int size, char *file, int indexphi, int indexps
 //         reverse --> 0= forward, 1= backward
 //         base --> Output files base name
 // OUTPUT: One Ramachandran map per aminoacid with current dihedral angles represented therein.
-void paint_maps_points(float ***maps, int size, int nres, char *base, double *dihedral_angle, int reverse )
+void paint_maps_points(float ***maps, int size, int nres, const char *base, double *dihedral_angle, int reverse )
 {
 	bool debug = false;
 	int indexphi, indexpsi, index;
@@ -2058,7 +2058,7 @@ float rang_index1D_dun(float *pdf_accum, int size) // aleator --> rg
 }
 
 // Quick screen dump of dihedral angles
-void dump_dihedrals(char *name, double *dihedral_angle, int nr_atoms_loop)
+void dump_dihedrals(const char *name, double *dihedral_angle, int nr_atoms_loop)
 {
 	// Showing dihedral_angle at the end of "valid loop"
 	fprintf(stderr,"%s:\n",name);

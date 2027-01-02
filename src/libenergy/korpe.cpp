@@ -10,7 +10,7 @@
 #include <libtools/include/checked_io.h>
 
 // Pablo's progress indicator bar
-void indicator(char *text, int index, int size_loop)
+void indicator(const char *text, int index, int size_loop)
 /*======================================================================
  *INDICATOR shows at the terminal screen the progression of a number
  *of cycles

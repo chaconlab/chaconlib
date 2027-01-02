@@ -108,7 +108,7 @@ typedef struct
 
 
 // Pablo's progress indicator bar
-void indicator(char *text, int index, int size_loop);
+void indicator(const char *text, int index, int size_loop);
 
 float norm3D(float *a);
 float *normalize3D(float *a);

@@ -171,7 +171,6 @@ int main(int argc, char *argv[])
 
 		vol->getPosition(&pos);
 		FOPS::GaussFilter(vol, in_res);
-		float diag=sqrt( pow(vl->dim().x(),2) + pow(vl->dim().y(),2) + pow(vl->dim().z(),2))/2.0;
 
 
 
@@ -252,7 +251,6 @@ int main(int argc, char *argv[])
 		int stepy=step.y();
 		int stepz=step.z();
 		vlDim dim=map2->dim();
-		int frame=(dim_vox-1)/2;
 		int offset;
 		float voxel2;
 		for(int i=0;i<dim.x();i++)
@@ -308,7 +306,7 @@ int main(int argc, char *argv[])
 	if(point==NULL)
 	{
 		std::cout<<"vol_conv> ERROR. Not recognized File extension: "<<output_map<<std::endl;
-		return NULL;
+		return 1; // was "return NULL", an exit status of 0
 	}
 	i=0;
 	while(point[i]!='\0')

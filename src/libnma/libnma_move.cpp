@@ -119,7 +119,7 @@ void move_dihedralMCAx(Macromolecule *mol, double *uu, tri */*props*/, double st
 	bool debug = false;
 	int j=0;
 	int j2=0;
-	Tcoor e1,nh,ca,co,tvp,T,Ti,Ti2,Ti3;
+	Tcoor e1,nh,ca,co,tvp,T,Ti,Ti2={0,0,0},Ti3; // a fixed translation leaves Ti2 unset (see docs/REFACTOR.md)
 	Residue *res;
 	Atom *atom;
 	pdbIter *iter,*iter_res_atom,*iter_seg;
@@ -434,7 +434,7 @@ void move_dihedralMCAx(Macromolecule *mol, double *uu, tri */*props*/, double st
 	bool debug = false;
 	int j=0;
 	int j2=0;
-	Tcoor e1,nh,ca,co,tvp,T,Ti,Ti2,Ti3;
+	Tcoor e1,nh,ca,co,tvp,T,Ti,Ti2={0,0,0},Ti3; // a fixed translation leaves Ti2 unset (see docs/REFACTOR.md)
 	Atom *atom;
 	pdbIter *iter,*iter_res_atom,*iter_seg;
 	double **Ri;

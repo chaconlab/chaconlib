@@ -1402,7 +1402,7 @@ float pose_ref(
 	double deltas[6],result[6]; //
 	double corr,corr_iter; // actual correlation
 	double fx,fa,fb;
-	Macromolecule *mol_iter,*mol_iter2,*mol_delta,*mol_delta2; // new dummys
+	Macromolecule *mol_iter = NULL,*mol_iter2 = NULL,*mol_delta = NULL,*mol_delta2 = NULL; // new dummys
 	float shake;
 	bool apply_pose;
 

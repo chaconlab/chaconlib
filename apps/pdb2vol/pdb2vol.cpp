@@ -50,7 +50,7 @@ int main(int argc, char *argv[])
 	parseOptions(argc,argv);
 	init_aminoacids(Rosseta,pdb);
 
-    vlVolume *vol,*vol2;
+    vlVolume *vol,*vol2 = NULL;
 	Macromolecule *in_pdb;
 	float r_half,sigm;
 

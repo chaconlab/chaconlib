@@ -277,7 +277,7 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, char *iaa
 	int num_atoms = pdb->get_num_atoms();
 	int num_res = pdb->get_num_fragments();
 
-	char *ss; // Secondary structure
+	char *ss = NULL; // Secondary structure
 	if(compute_ss)
 	{
 		ss = pdb->secondary_structure(true); // (H=helix, E=strand, C=coil)
@@ -495,7 +495,7 @@ int contactPDB_OA(Macromolecule *pdb, contact **p_contacts, float cutoff, char *
 	int num_atoms = pdb->get_num_atoms();
 	int num_res = pdb->get_num_fragments();
 
-	char *ss; // Secondary structure
+	char *ss = NULL; // Secondary structure
 	if(compute_ss)
 	{
 		ss = pdb->secondary_structure(true); // (H=helix, E=strand, C=coil)
@@ -745,7 +745,7 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 			xi[ (int)(iaa[ (int)(seq[i]) ]) ]++; // Counting current aminoacids by type for current PDB
 
 	// Get secondary structure
-	char *ss; // Secondary structure
+	char *ss = NULL; // Secondary structure
 	ss = pdb->secondary_structure(true); // (H=helix, E=strand, C=coil)
 	if(verb>0)
 		printf("%s> SECONDARY STRUCTURE:\n%s\n",prog,ss);
@@ -1150,7 +1150,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 	adc_cutoff2 = adc_cutoff * adc_cutoff; // To test distances efficiently
 
 	// Get secondary structure
-	char *ss; // Secondary structure
+	char *ss = NULL; // Secondary structure
 	if(compute_ss)
 	{
 		ss = pdb->secondary_structure(true); // (H=helix, E=strand, C=coil)
@@ -2178,7 +2178,7 @@ int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res
 
 
 	// Get secondary structure
-	char *ss; // Secondary structure
+	char *ss = NULL; // Secondary structure
 	if(compute_ss)
 	{
 		ss = pdb->secondary_structure(true); // (H=helix, E=strand, C=coil)

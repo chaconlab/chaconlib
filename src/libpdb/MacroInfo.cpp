@@ -1775,7 +1775,7 @@ float Macromolecule::rmsd( Macromolecule *mol2, bool *mask1, bool *mask2 )
 		return ( 0.0 );
 }
 
-float Macromolecule::rmsd_file( Macromolecule *mol2, bool *mask1, bool *mask2, char *name )
+float Macromolecule::rmsd_file( Macromolecule *mol2, bool *mask1, bool *mask2, const char *name )
 {
 
 	Atom *at1, *at2;

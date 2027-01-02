@@ -181,7 +181,7 @@ int main(int argc, char *argv[])
 	}
 
 	// select chain
-	if (in_chain!=NULL)
+	if (in_chain!='\0')
 	{
 		Chain *ch;
 		pdbIter *iter_ch;
@@ -206,7 +206,7 @@ int main(int argc, char *argv[])
 	}
 
 	// selecting residues
-	if (in_res[0]!=NULL) {
+	if (in_res[0]!='\0') {
 		int initres,endres;
 		sscanf(in_res,"%d-%d",&initres,&endres);
 		printf("emt_pdb> Selecting residues from %d to %d\n", initres, endres);
@@ -224,15 +224,15 @@ int main(int argc, char *argv[])
 		int *ss, dangi;
 		Residue * res;
 		int Nres;
-		float * chis;
 		int simple;
-
-		chis = new float[4];
 
 		FILE *f_out=NULL;
 
-		strncpy(base_name, input_pdb, strlen(input_pdb)-4);
-		sprintf( out_file, "%s.ss", base_name );
+		size_t nbase = strlen(input_pdb) > 4 ? strlen(input_pdb)-4 : 0; // the name without ".pdb"
+		memcpy(base_name, input_pdb, nbase);
+		base_name[nbase] = '\0';
+		memcpy(out_file, base_name, nbase); // input_pdb holds PATH_LEN-1 chars at most, so ".ss" fits
+		strcpy(out_file + nbase, ".ss");
 
 
 		if( !(f_out = fopen(out_file,"w")) )
@@ -492,13 +492,13 @@ void parseOptions(int argc, char** argv)
 		SwitchArg nma("","nma", "Remove single aa chains ", false);
 		cmd.add( nma );
 
-		ValueArg<char> sel_chain("","selchain", "select chain",false,NULL,"char");
+		ValueArg<char> sel_chain("","selchain", "select chain",false,'\0',"char");
 		cmd.add( sel_chain );
 
 		ValueArg<string> range("s","selrange", " Residue range e.g. -r 6-19",false,"","string");
 		cmd.add( range );
 
-		ValueArg<float> lsms("","ms", "save a molecular surface",false,NULL," float");
+		ValueArg<float> lsms("","ms", "save a molecular surface",false,0.0," float");
 		cmd.add( lsms );
 
 
@@ -508,12 +508,12 @@ void parseOptions(int argc, char** argv)
 
 		if (range.isSet()) {
 			strcpy(in_res,((temp=range.getValue()).c_str()));
-		} else in_res[0]=NULL;
+		} else in_res[0]='\0';
 
 		// selecting chain
 		if (sel_chain.isSet())
 			in_chain=sel_chain.getValue();
-		else in_chain=NULL;
+		else in_chain='\0';
 
 		if (nma.isSet()) {
 			in_nma=true;

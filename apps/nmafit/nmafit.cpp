@@ -25,6 +25,7 @@
 #include <stdio.h> // needed by some compilers
 #include <stdlib.h>
 #include <cli/CmdLine.h> // Command-line parser
+#include <libtools/include/checked_io.h>
 #include <libvolume/include/floatops.h> // ADP's floating point operations library (MUST BE ON TOP !!! ???)
 #include <libpdb/include/Macromolecule.h> // ADP's floating point operations library (MUST BE ON TOP !!! ???)
 #include <libnma/include/libnma_time.h> // Real-timer (Santi's)
@@ -50,9 +51,9 @@
 
 
 /*= GLOBAL VARIABLES ===========================================================================*/
-char *prog_name; // pointer to program name
-char *prog_name2; // pointer to program name
-char *prog_url; // pointer to program URL
+const char *prog_name; // pointer to program name
+const char *prog_name2; // pointer to program name
+const char *prog_url; // pointer to program URL
 char VERSION_NMAFIT[10]="v1.9";
 char file_initial[FILE_NAME];
 char file_ref_pdb[FILE_NAME];
@@ -60,14 +61,14 @@ char file_ref_vol[FILE_NAME];
 char name[FILE_NAME];
 char file_ptraj[FILE_NAME];
 char file_out[FILE_NAME];
-char file_score[FILE_NAME];
-char text[FILE_NAME]; // temporal text array
+char file_score[FILE_NAME+64];
+char text[FILE_NAME+64]; // temporal text array
 char file_ss[FILE_NAME];
 char file_func[FILE_NAME];
 char fix_file[FILE_NAME];
 char fix_ss[30]; // string which allocates single character SS identifiers
 char file_aln[FILE_NAME]; // Sequence alignment file name
-char dummy_string[FILE_NAME];
+char dummy_string[FILE_NAME+64]; // the output names are "name" plus a suffix and two numbers, so 64 more
 
 int contacts = 0; // Contacting method
 float cte_k0 = 1.0;
@@ -220,7 +221,7 @@ using namespace std;
 void parseOptions(int argc, char** argv);
 void parseOptionsMorph(int argc, char** argv);
 void parseOptionsFit(int argc, char** argv);
-char *printbool(bool var)
+const char *printbool(bool var)
 {
 	if(var)
 		return("true");
@@ -272,6 +273,7 @@ void reportFinalScore(FILE *f_score, int n_iter, double score, double score_CA, 
 
 	// Showing last score line...
 	if( verbose > -1 )
+	{
 		if(pdb_switch) // PDB-PDB
 		{
 			printf("\n%s>\n%s> %5s %9s %9s\n",prog_name,prog_name,"Iter","RMSD","RMSD_CA");
@@ -290,6 +292,7 @@ void reportFinalScore(FILE *f_score, int n_iter, double score, double score_CA, 
 				printf("\r%s> %5d %9.6f %9.6f\n",prog_name,n_iter,score,1-score);
 			}
 		}
+	}
 	printf("%s>\n",prog_name);
 }
 
@@ -376,10 +379,9 @@ int main(int argc, char **argv)
 	// It Outputs a random double (0 <= x < 1) with Random()
 	rg = new CRandomMersenne( seed );
 
-	int num_res,num_resR,num_atoms,num_atomsR,num_atomsNCAC;
+	int num_res,num_resR,num_atoms,num_atomsR,num_atomsNCAC = 0;
 	float *coord=NULL;
 	float *coordNCAC=NULL;
-	Residue *res;
 	// Flag...
 	bool out_switch=false; // Outputs files...
 	float matrix4[4][4];
@@ -396,7 +398,7 @@ int main(int argc, char **argv)
 	float rmsd;
 	vlVolume **next_vol;
 	Macromolecule *dummy;
-	double next_score;
+	double next_score = 0.0;
 	float score_avg1=0,score_avg2=0,delta_avgscore=0; // To check for convergence
 	float *scores=NULL;
 	int stage=0; // needed to perform different optimization stages
@@ -404,8 +406,8 @@ int main(int argc, char **argv)
 	bool do_main_loop = true;
 	double first_corr=0.0;
 	vlDim pad; // Defines "padding" during all program (speed-up)
-	double avgR,sigR; // Store the Target average and sigma. (speed-up) Double-precision necessary!
-	int diag_info;// To handle diagonalization failures!
+	double avgR = 0.0,sigR = 0.0; // Store the Target average and sigma. (speed-up) Double-precision necessary!
+	int diag_info = 0;// To handle diagonalization failures!
 	int backup_iter=5; // number of re-diagonalizations before exiting due to diag. failures.
 
 	vlPoint3f Rmax,Tmax; // Corner positions (real space)
@@ -415,7 +417,7 @@ int main(int argc, char **argv)
 	vlUnit Rvox,Tvox; // Samplings (voxel size)
 	timerReal ht_timer;
 	timer t_timer; // timer
-	float t_test1,t_test2;
+	float t_test1 = 0.0,t_test2;
 	M4Rot *matrix4_op; // needed
 
 	// COMMAND
@@ -439,7 +441,7 @@ int main(int argc, char **argv)
 		printf( "%s> Model PDB file: %s\n",prog_name,file_initial );
 
 	// Needed further to convert normal modes into the appropriate atomic model
-	Macromolecule *molt,*molt2,*molr2;
+	Macromolecule *molt,*molt2,*molr2 = NULL;
 	Macromolecule *moltini = new Macromolecule("Initial");
 	Macromolecule *molrini = new Macromolecule("Reference");
 
@@ -463,11 +465,11 @@ int main(int argc, char **argv)
 	moltini->info(stdout); // checking initial model pdb
 
 	// PRE-PROCESSING INITIAL MODEL (FORMAT)
-	Macromolecule *mol0; // 0-chain, needed for full-atom
-	Macromolecule *mol0_model; // 0-chain-model, needed for full-atom
+	Macromolecule *mol0 = NULL; // 0-chain, needed for full-atom
+	Macromolecule *mol0_model = NULL; // 0-chain-model, needed for full-atom
 	tri *props0;
 	int *unat0;
-	int size0=0,size0_old;
+	int size0=0;
 	bool *fixed0=NULL;
 
 	if(!nomodel) // Formatting (sorting) residue atoms (if it's needed)
@@ -494,7 +496,6 @@ int main(int argc, char **argv)
 			// Computing Total number of degrees of freedom for the initial HA input PDB
 			size0 = num_dofs(mol0,props0);
 			printf( "%s> Number of Heavy Atom (HA) model Internal Coordinates: %d\n",prog_name,size0);
-			size0_old = size0;
 
 			// Allocating memory for the "fix" array of the initial HA input PDB
 			fixed0 = (bool *)malloc(sizeof(bool)*size0);
@@ -1240,7 +1241,7 @@ int main(int argc, char **argv)
 	fclose(f_com);
 
 	// Initializing some residue variables (# atoms, # dihedrals, etc...)
-	int size=0,i; // hessian rank
+	int size=0; // hessian rank
 	tri *props;
 	int *unat;
 
@@ -1446,9 +1447,9 @@ int main(int argc, char **argv)
 	double *prof_corr=NULL;
 
 	Macromolecule *forward; // if model==0, it's a selection from "forward2" (select_cg_CA)
-	Macromolecule *forward2;
-	Macromolecule *molt_CA,*molt_CA0,*molr_CA,*molt_rediag;
-	double score,score_CA=0,score_f,score_old,first_score;
+	Macromolecule *forward2 = NULL;
+	Macromolecule *molt_CA,*molt_CA0 = NULL,*molr_CA = NULL,*molt_rediag;
+	double score = 0.0,score_CA=0,score_f = 0.0,score_old,first_score;
 
 	// Opening Score file
 	FILE *f_score;
@@ -1470,7 +1471,7 @@ int main(int argc, char **argv)
 	}
 
 	// Mon: Reading alignment mask file here?
-	bool *maskres1,*maskres2,*maskmolt,*maskmolr,*maskmoltCA,*maskmolrCA;
+	bool *maskres1,*maskres2,*maskmolt = NULL,*maskmolr = NULL,*maskmoltCA = NULL,*maskmolrCA = NULL;
 	int nmatch,nali1,nali2;
 
 	if(aln_switch)
@@ -1676,6 +1677,7 @@ int main(int argc, char **argv)
 
 		// First output lines
 		if( verbose > -1 )
+		{
 			if(bench_switch && more_rmsds)
 			{
 				printf("%s> %5s %9s %9s %9s %3s %10s\n",prog_name,"Iter","Score","RMSD(CA)","Corr.","NMA","NMA_time");
@@ -1686,6 +1688,7 @@ int main(int argc, char **argv)
 				printf("%s> %5s %9s %9s %3s %10s\n",prog_name,"Iter","Score","Corr.","NMA","NMA_time");
 				printf("%s> %5d %9.6f %9.6f",prog_name,0,score,1-score);
 			}
+		}
 		if(bench_switch && more_rmsds)
 			fprintf(f_score,"%6d %11.4e %11.4e %11.4e\n",0,score,score_CA,1-score);
 		else
@@ -1814,7 +1817,7 @@ int main(int argc, char **argv)
 	// * MAIN LOOP
 	// ******************************************************************************************
 	int n_iter=1;
-	bool rediag_next;
+	bool rediag_next = false;
 	int rediag_trials=0;
 	float corr;
 	pose_t = pose_t0; // setting initial pose refinement temperature
@@ -1853,7 +1856,7 @@ int main(int argc, char **argv)
 	hess_matrix2 = (double *) malloc(size*nevs * sizeof(double));
 	check_pointer(hess_matrix2,"Eigenvectors backup memory");
 
-	bool *maskmolt2,*maskmolr2;
+	bool *maskmolt2 = NULL,*maskmolr2 = NULL;
 	if(aln_switch && model == 0)
 	{
 		maskmolt2 = molt2->maskres2maskatom(maskres1);
@@ -2042,10 +2045,12 @@ int main(int argc, char **argv)
 					else // If C5 or HA models
 					{
 						if(!gauss_switch)
+						{
 							if(aln_switch)
 								score = molr->minRmsd(molt,matrix4,maskmolr,maskmolt);
 							else
 								score = molr->minRmsd(molt,matrix4);
+						}
 						matrix4_op = new M4Rot(matrix4); // <-- Why this?
 						molt->applyAtoms(matrix4_op); // <-- Why this?
 						if(gauss_switch)
@@ -2735,6 +2740,7 @@ int main(int argc, char **argv)
 
 			// WEIGHTED-RMSD computation
 			if(wrmsd_switch)
+			{
 				if(pdb_switch) // PDB-PDB WRMSD
 				{
 					if( verbose > 1 )
@@ -2792,6 +2798,7 @@ int main(int argc, char **argv)
 						fflush(stdout);
 					}
 				}
+			}
 			n_diag++;
 
 			if(time_switch)
@@ -3092,10 +3099,12 @@ int main(int argc, char **argv)
 				}
 			}
 			if(n_iter % each_score == 0)
+			{
 				if(more_rmsds)
 					fprintf(f_score,"%6d %11.4e %11.4e\n",n_iter,score,score_CA); // saving score
 				else
 					fprintf(f_score,"%6d %11.4e\n",n_iter,score); // saving score
+			}
 		}
 		else // PDB-VOLUME (fitting)
 		{
@@ -3109,10 +3118,12 @@ int main(int argc, char **argv)
 			}
 			// Score Saving (PDB-VOL)
 			if(n_iter % each_score == 0)
+			{
 				if(bench_switch && more_rmsds)
 					fprintf(f_score,"%6d %11.4e %11.4e %11.4e %11.4e %11.4e\n",n_iter,score,score_CA,1-score,next_score-score,delta_avgscore);
 				else
 					fprintf(f_score,"%6d %11.4e %11.4e %11.4e %11.4e\n",n_iter,score,1-score,next_score-score,delta_avgscore);
+			}
 		}
 
 		// Convergence stuff...
@@ -3153,6 +3164,7 @@ int main(int argc, char **argv)
 
 		// SAVING Output when significative improvement is detected
 		if(!rediag_next) // only if rediagonalization is not needed
+		{
 			if(delta_save>0)
 			{
 				if(deltasave_rmsd_switch)
@@ -3180,6 +3192,7 @@ int main(int argc, char **argv)
 				if( n_iter % ((int)-delta_save) == 0 ) // saving score after "-delta_save" iterations
 					out_switch = true;
 			}
+		}
 
 		if(out_switch && !rediag_next) // saving output files // only if rediagonalization is not needed
 		{
@@ -3597,7 +3610,7 @@ int main(int argc, char **argv)
 			printf("%s %8.2f %7.2f (%6.3f h)\n","Main Loop    ",(float)t_main, 100*(float)t_main/t_main, (float)t_main/3600);
 
 			// Opening Timings file
-			FILE *f_time;
+			FILE *f_time = NULL;
 			if( time_switch )
 			{
 				sprintf(text,"%s_time.txt",name);
@@ -4021,10 +4034,12 @@ void parseOptions(int argc, char** argv)
 
 		refine_each = RefEach.getValue(); // for both, PDB-PDB and PDB-VOL
 		if(parse_verb)
+		{
 			if(pdb_switch) // PDB-PDB
 				printf("Parser input: PDB-PDB alignment (minRmsd) each X iters: --6Dref = %d\n",refine_each);
 			else // PDB-VOL
 				printf("Parser input: Rot.Tras-lational refinement each X iters: --6Dref = %d\n",refine_each);
+		}
 
 		if(Seed.isSet()) // Fixed seed
 			seed = (unsigned int) Seed.getValue(); // Gets seed
@@ -4044,7 +4059,7 @@ void parseOptions(int argc, char** argv)
 				fprintf(stderr, "Error! Could not open /dev/urandom for read\n");
 				exit(2);
 			}
-			fread(b,1,4,fp);
+			chacon::read_exact(b,1,4,fp,"/dev/urandom");
 			l |= b[0] & 0xFF;
 			l <<= 8;
 			l |= b[1] & 0xFF;
@@ -4624,7 +4639,7 @@ void parseOptionsMorph(int argc, char** argv)
 				fprintf(stderr, "Error! Could not open /dev/urandom for read\n");
 				exit(2);
 			}
-			fread(b,1,4,fp);
+			chacon::read_exact(b,1,4,fp,"/dev/urandom");
 			l |= b[0] & 0xFF;
 			l <<= 8;
 			l |= b[1] & 0xFF;
@@ -5180,10 +5195,12 @@ void parseOptionsFit(int argc, char** argv)
 
 		refine_each = RefEach.getValue(); // for both, PDB-PDB and PDB-VOL
 		if(parse_verb)
+		{
 			if(pdb_switch) // PDB-PDB
 				printf("Parser input: PDB-PDB alignment (minRmsd) each X iters: --6Dref = %d\n",refine_each);
 			else // PDB-VOL
 				printf("Parser input: Rot.Tras-lational refinement each X iters: --6Dref = %d\n",refine_each);
+		}
 
 		if(Seed.isSet()) // Fixed seed
 			seed = (unsigned int) Seed.getValue(); // Gets seed
@@ -5203,7 +5220,7 @@ void parseOptionsFit(int argc, char** argv)
 				fprintf(stderr, "Error! Could not open /dev/urandom for read\n");
 				exit(2);
 			}
-			fread(b,1,4,fp);
+			chacon::read_exact(b,1,4,fp,"/dev/urandom");
 			l |= b[0] & 0xFF;
 			l <<= 8;
 			l |= b[1] & 0xFF;

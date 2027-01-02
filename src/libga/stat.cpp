@@ -269,7 +269,7 @@ void Stat::io(double *data)
 
 
 //	Stat::compute  calculates all statistical parameters for an 1-dimensional index
-void Stat::print2(char *text, int num_format,FILE *stream)
+void Stat::print2(const char *text, int num_format,FILE *stream)
 {
 
 

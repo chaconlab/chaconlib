@@ -50,6 +50,7 @@ public:
 	vlVolIterConst<DataType, vlLayout::Linear>(const vlVolume * vol)
 		: vlVolIterBaseConst<DataType>(vol),
       m_endOfNeighborhood(true),
+			m_voxelCount(0), m_pFirstVoxel(NULL), m_pCurrVoxel(NULL), m_pLastVoxel(NULL), // stay NULL for a wrong layout
 			m_outside(false),
 			m_valid(false)
 	{
@@ -77,6 +78,7 @@ public:
 	vlVolIterConst<DataType, vlLayout::Linear>(const vlVolData * data)
 		: vlVolIterBaseConst<DataType>(data),
       m_endOfNeighborhood(true),
+			m_voxelCount(0), m_pFirstVoxel(NULL), m_pCurrVoxel(NULL), m_pLastVoxel(NULL), // stay NULL for a wrong layout
 			m_outside(false),
 			m_valid(false)
 	{
@@ -102,6 +104,7 @@ public:
 	vlVolIterConst<DataType, vlLayout::Linear>(const vlVolDataLayout<DataType, vlLayout::Linear> * data)
 		: vlVolIterBaseConst<DataType>((vlVolDataLayoutBase<DataType>*)data),
       m_endOfNeighborhood(true),
+			m_voxelCount(0), m_pFirstVoxel(NULL), m_pCurrVoxel(NULL), m_pLastVoxel(NULL), // stay NULL for a wrong layout
 			m_outside(false),
 			m_valid(false)
 	{

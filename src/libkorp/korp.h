@@ -29,7 +29,7 @@ extern int bonding_thr; // Number of residues limit to consider bonding interact
 extern bool nosas_switch; // Set True to disable SAS calculations (much faster!)
 extern bool noang_switch; // Set True to disable all Spherical coordinates calculations (faster!)
 extern size_t contblock; // Number of contacts that are re-allocated at a time.
-extern char temp[FILENAME];
+extern char temp[]; // defined, with its size, by the program (Korp: korp.cpp)
 // extern char **mapping; // Interaction frames mapping
 
 

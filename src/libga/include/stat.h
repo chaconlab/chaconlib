@@ -43,7 +43,7 @@ public:
 	void imin();
 	void compute();
 	void calculate();
-	void print2(char *text,int num_format, FILE *output);
+	void print2(const char *text,int num_format, FILE *output);
 	void io(double *);
 	void histogram(int size_histogram,char* xlabel,char* ylabel);
 	void plot2d(char* xlabel,char* ylabel,int cycle_limit);

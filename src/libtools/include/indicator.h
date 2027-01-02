@@ -32,7 +32,7 @@
  *          - SIZE_BAR could be made variable and hence is possible source
  *            of BUGs
  *=====================================================================*/
-inline void indicator(FILE *f, char *text, long index, long size_loop, int size_bar = 40)
+inline void indicator(FILE *f, const char *text, long index, long size_loop, int size_bar = 40)
 {
 	int bar;
 	float ratio;
@@ -55,7 +55,7 @@ inline void indicator(FILE *f, char *text, long index, long size_loop, int size_
 	fflush(f);
 }
 
-inline void indicator(FILE *f, char *text, int index, int size_loop, int size_bar = 40)
+inline void indicator(FILE *f, const char *text, int index, int size_loop, int size_bar = 40)
 {
 	indicator(f, text, (long) index, (long) size_loop, size_bar);
 }

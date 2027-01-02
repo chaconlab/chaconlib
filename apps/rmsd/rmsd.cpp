@@ -137,8 +137,8 @@ int main(int argc, char *argv[])
 		Macromolecule *mol=new Macromolecule("pdb");
 		Macromolecule *mol2=new Macromolecule("pdb2");
 		Macromolecule *mol3=new Macromolecule("pdb3");
-		Macromolecule *mol_ca;
-		Macromolecule *mol2_ca;
+		Macromolecule *mol_ca = NULL;
+		Macromolecule *mol2_ca = NULL;
 
 		// silly transformation from string to char
 		strcpy(file_ref,((temp=pdb_ref.getValue()).c_str()));
@@ -640,7 +640,7 @@ int main(int argc, char *argv[])
 			float conv = 1e-6; // convergence criteria
 			float delta = 1e6;
 			float score_old = 1e6;
-			float score;
+			float score = 1e6; // the first delta was computed from an unset score
 			double sum_w=0.0;
 			int num_atoms,num_res;
 

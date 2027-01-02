@@ -813,7 +813,7 @@ bool Macromolecule::readPDB_cif( char *name)
 }
 
 
-bool Macromolecule::writePDB( char *name, bool number, bool change_name)
+bool Macromolecule::writePDB( const char *name, bool number, bool change_name)
 {
 	FILE *file;
 	bool contP, contCh, contF, contR, contA;
@@ -838,7 +838,7 @@ bool Macromolecule::writePDB( char *name, bool number, bool change_name)
 		strcpy(name_simple,"    ");
 	}
 
-	char *ext;
+	const char *ext;
 	ext=strrchr(name,'.');
 
 
@@ -1109,7 +1109,7 @@ bool Macromolecule::writeMPDB( char *name, int n, bool number)
 }
 
 
-bool Macromolecule::writePDB( char *name, int *list, int total, bool number)
+bool Macromolecule::writePDB( const char *name, int *list, int total, bool number)
 {
 	FILE *file;
 	bool contP, contCh, contF, contR, contA;
@@ -1129,7 +1129,7 @@ bool Macromolecule::writePDB( char *name, int *list, int total, bool number)
 	int cont_at=1;
 
 	Tcoor coor;
-	char *ext;
+	const char *ext;
 	ext=strrchr(name,'.');
 
 
@@ -1264,7 +1264,7 @@ bool Macromolecule::writePDB( char *name, int *list, int total, bool number)
 	return true;
 }
 
-bool Macromolecule::writePDB_atoms( char *name, int *list, int total, bool sign,bool number)
+bool Macromolecule::writePDB_atoms( const char *name, int *list, int total, bool sign,bool number)
 {
 	FILE *file;
 	bool contP, contCh, contF, contR, contA;
@@ -1284,7 +1284,7 @@ bool Macromolecule::writePDB_atoms( char *name, int *list, int total, bool sign,
 	Tcoor coor;
 	int cont_at=1;
 
-	char *ext;
+	const char *ext;
 	ext=strrchr(name,'.');
 
 
@@ -1440,7 +1440,7 @@ bool Macromolecule::writePDB_atoms( char *name, int *list, int total, bool sign,
 
 
 
-bool Macromolecule::writePDB(Macromolecule *mol2, char *name, int **list, int total, bool number)
+bool Macromolecule::writePDB(Macromolecule *mol2, const char *name, int **list, int total, bool number)
 {
 	FILE *file;
 	bool contP, contCh, contF, contR, contA;
@@ -1459,7 +1459,7 @@ bool Macromolecule::writePDB(Macromolecule *mol2, char *name, int **list, int to
 	Atom * a;
 	Tcoor coor;
 	int cont_at=1;
-	char *ext;
+	const char *ext;
 	ext=strrchr(name,'.');
 
 	if(ext==NULL || strcmp(ext,".pqr")!=0)

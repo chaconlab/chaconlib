@@ -142,7 +142,10 @@ Only what this repository's own history shows.
 ### Compiler warnings removed (2027-01-02)
 
 Every component builds without a warning under gcc 13 with `-O2 -Wall -Wextra` (the two left
-are in `libnma_def.cpp`, which was being changed in parallel). Most fixes leave the object code
+are in `libnma_def.cpp`, which was being changed in parallel), and so do the programs in `apps/`
+and the library under the flags of each consumer (`-O3`, other defines). `tools/check_warnings.sh`
+builds the components with `-Werror` and fails on a warning; the consumers have the same gate as an
+option, `<PROJ>_WERROR=ON`. Most fixes leave the object code
 as it was, checked per object file (disassembly and read-only data compared, symbol names
 demangled and `const` ignored): unused parameters named in comments, misleading indentation,
 `const char *` for the string parameters that are only read (`Macromolecule(const Tname)`,
@@ -166,6 +169,13 @@ Changes to the code, all with the golden hashes of every consumer unchanged:
   a `FILE *` or an `int` as `%f`, or took their arguments in the wrong order; `sscanf("%s")` into
   a 10-byte buffer without a width; `sprintf` buffers that could overflow.
 - `sas.h` defined `static int ns` in every file that included it; it lives in `sas.cpp` now.
+- String parameters that are only read became `const char *` (`writePDB`, `rmsd_file`,
+  `indicator`, `Stat::print2`, `FOPS::write`, libga's `multiPDB_cg`, `dump_dihedrals`,
+  `paint_maps_points`); `korp.h` declares the program's `temp` buffer without a size.
+- `vlVolIterConst` left its voxel pointers unset for a volume of another layout; they start NULL.
+- `apps/`: `nmafit` writes its output names into buffers 64 bytes longer than the base name;
+  `voltool` returned `NULL` (exit status 0) for an unknown extension, now 1; `rmsd` and `pdb`
+  computed a first convergence step from an unset score and cut ".pdb" off names shorter than 4.
 
 Bugs found and kept, because the fix changes results (see "Bugs left in place").
 
@@ -275,6 +285,9 @@ Frm[i].vdw[0])` is a comma expression, so the divisor is `Frm[i].vdw[0]` and `ra
 dropped (a sum, and `Frm[l]`, were probably meant). `libkorp/korp_core.cpp`: the solvent
 accessible surface stored in a contact passes through a `char`, so the clamp at 255 never
 applied.
+`libnma/libnma_move.cpp`: a fixed translational degree of freedom leaves `Ti2[axis]` as the
+previous segment set it, so that segment's step is applied again (it is 0 for the first segment,
+which was uninitialised before).
 
 ## How the refactor was verified
 

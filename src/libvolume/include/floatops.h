@@ -762,7 +762,7 @@ void norm_wcorr(vlVolume *vol, float p_norm);
   * @param vol: Volume
   * @param: Name of the file to be written
   */
-  void write(vlVolume *vol,char *fileName);
+  void write(vlVolume *vol,const char *fileName);
   /**
   * Write a volume in CCP4 format
   *

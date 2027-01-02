@@ -184,7 +184,7 @@ void buildDotProductCorrelationMatrix(Macromolecule *mol, double *vector, float 
 {
 	int i,j;
 	float *correlationMatrix;
-	float a[3],b[3],an[3],bn[3];
+	float a[3],b[3],an[3]={0,0,0},bn[3]={0,0,0}; // normalize() leaves a zero vector unset
 
 	pdbIter *ii,*ij;
 	ii = (pdbIter *) new pdbIter(mol);

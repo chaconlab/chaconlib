@@ -220,27 +220,27 @@ public:
 	/// Writes a PDB file with the information of the system
 	/// @param name: name of the file to be written
 	/// @param number: if true it writes the read residue number, if it is false it writes the ordinal residue number
-	bool writePDB( char *name, bool number=true, bool change_name=false);
+	bool writePDB( const char *name, bool number=true, bool change_name=false);
 	/// Writes a PDB file with only the marked aminoacids/fragments of the system
 	/// @param name: name of the file to be written
 	/// @param list: list of marked aminoacids (by position)
 	/// @param total: Number of marked aminoacids
 	/// @param number: if true it writes the read residue number, if it is false it writes the ordinal residue number
-	bool writePDB( char *name, int *list, int total,bool number=true);
+	bool writePDB( const char *name, int *list, int total,bool number=true);
 	/// Writes a PDB file with the marked/nonmarked atoms of the system
 	/// @param name: name of the file to be written
 	/// @param list: list of marked atoms (by position)
 	/// @param total: Number of marked atoms
 	/// @param sign: if true, marked atoms are written, elsewhere non marked atoms are written
 	/// @param number: if true it writes the read residue number, if it is false it writes the ordinal residue number
-	bool writePDB_atoms( char *name, int *list, int total, bool sign=true, bool number=true);
+	bool writePDB_atoms( const char *name, int *list, int total, bool sign=true, bool number=true);
 	/// Writes a PDB file with the markeds atoms of two systems
 	/// @param mol2: the other macromolecule
 	/// @param name: name of the file to be written
 	/// @param list: lists of marked atoms (If null, all the residues are written)
 	/// @param total: Number of valid atoms in lists
 	/// @param number: if true it writes the read residue number, if it is false it writes the ordinal residue number
-	bool writePDB(Macromolecule *mol2, char *name, int **list=NULL, int total=0, bool number=true);
+	bool writePDB(Macromolecule *mol2, const char *name, int **list=NULL, int total=0, bool number=true);
 	/// Writes at the end of a PDB file the information of the system as a mode
 	/// @param name: name of the file to be written
 	/// @param n: Number of the mode to write
@@ -595,7 +595,7 @@ public:
 	 *@param mol2: Reference to the other molecule
 	 */
 	/* the same storing local rmsd in a FIle */
-	float rmsd_file( Macromolecule *mol2, bool *mask1, bool *mask2, char *name );
+	float rmsd_file( Macromolecule *mol2, bool *mask1, bool *mask2, const char *name );
 
 	float rmsd_bf( Macromolecule * mol2 );
 

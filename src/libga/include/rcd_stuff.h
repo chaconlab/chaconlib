@@ -135,7 +135,7 @@ int roundFloat_( float x );
 
 
 void multiPDB(double **co,double **p1co,double **p2co,int number_loops,int number_residues,char *name, char **secu, int start);
-void multiPDB_cg(double **co,double **p1co,int number_loops,int number_residues, char *name, char **secu, int start, int mode=0, char chain='A');
+void multiPDB_cg(double **co,double **p1co,int number_loops,int number_residues, const char *name, char **secu, int start, int mode=0, char chain='A');
 void multiPDB_write(double **co,int number_loops,int number_residues_loop, char *name);
 // Compute RMSD (N,CA,C) from two "co" arrays
 double total_rmsd_NCAC(double** co_i,double** co, int number_residues);
@@ -174,7 +174,7 @@ int check_angles(float ***binmap, double *dihedral, int size, int nr_atoms_loop,
 // CHECK JUST A GIVEN DIHEDRAL ANGLES PAIR (returns 1 if bad angles or 0 if OK)
 int check_angles_final(float **binmap, double ang_phi, double ang_psi, int size, int nr_atoms_loop);
 // Quick screen dump of dihedral angles
-void dump_dihedrals(char *name, double *dihedral_angle, int nr_atoms_loop);
+void dump_dihedrals(const char *name, double *dihedral_angle, int nr_atoms_loop);
 // Quick screen dump of dihedral angles
 void dump_IC(double *bondlength, double *valence,double *dihedral_angle, int nr_atoms_loop, char **secu,float FirstPhi,float LastPsi);
 // Save into text file all dihedral angles (Phi, Psi and Omega, in degrees)
@@ -201,7 +201,7 @@ float rang_index1D_dun(float *pdf_accum, int size); // aleator --> rg
 //         dihedral_angle --> Dihedral angles array
 //         reverse --> 0= forward, 1= backward
 // OUTPUT: One Ramachandran map per aminoacid with current dihedral angles represented therein.
-void paint_maps_points(float ***maps, int size, int nres, char *base, double *dihedral_angle = NULL, int reverse = 0 );
+void paint_maps_points(float ***maps, int size, int nres, const char *base, double *dihedral_angle = NULL, int reverse = 0 );
 // Plot the Ramachandran maps for all aminoacids with all dihedral angles. G
 // INPUT:  map --> Ramachandran map
 //         size --> Map size

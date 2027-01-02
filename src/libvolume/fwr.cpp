@@ -79,7 +79,7 @@ namespace FOPS
 {
 
 // **********************ESCRITURA*****************************************************
-void write(vlVolume *vol,char *fileName)
+void write(vlVolume *vol,const char *fileName)
 {
 	vlPoint3f aux;
 	vlVolIter<float, vlLayout::Linear> iter(vol);
