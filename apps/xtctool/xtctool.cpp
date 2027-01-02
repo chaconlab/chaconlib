@@ -15,6 +15,8 @@ static double megabytes(const std::string &name)
 	return stat(name.c_str(), &s) == 0 ? s.st_size/1e6 : 0.0;
 }
 
+// xtctool: packs a multi-model PDB into .xtc + topology PDB, or unpacks them back, depending on the
+// input extension; reports the size gain and the largest coordinate error.
 int main(int argc, char **argv)
 {
 	std::string in, out, top;

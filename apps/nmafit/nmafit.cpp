@@ -4307,6 +4307,8 @@ void parseOptions(int argc, char** argv)
 	{ std::cout << "  Error->" << e.error() << " " << e.argId() << std::endl; }
 }
 
+// Command line of iMORPH (nmafit built as imorph): initial and target PDBs plus the morphing
+// options, stored in the globals.
 void parseOptionsMorph(int argc, char** argv)
 {
 	std::string temp;
@@ -4887,6 +4889,8 @@ void parseOptionsMorph(int argc, char** argv)
 	{ std::cout << "  Error->" << e.error() << " " << e.argId() << std::endl; }
 }
 
+// Command line of iMODFIT (nmafit built as imodfit): initial PDB and target map plus the fitting
+// options, stored in the globals.
 void parseOptionsFit(int argc, char** argv)
 {
 	std::string temp;

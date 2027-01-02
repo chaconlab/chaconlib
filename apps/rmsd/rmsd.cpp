@@ -27,6 +27,9 @@ float atomic_rmsd(float *array, float *array2, int natoms);
 // Biophysical Journal. Volume 90, Issue 12, 15 June 2006, Pages 4558-4573
 
 #define PATH_LEN 4352 // a path (PATH_MAX, 4096) and some text
+// rmsd: reads the reference and mobile PDBs, matches atoms (by sequence alignment, masks or residue
+// ranges), optionally superimposes the mobile structure and prints the RMSD; can also write the
+// fitted PDB and distance profiles.
 int main(int argc, char *argv[])
 {
 
