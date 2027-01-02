@@ -204,6 +204,7 @@ consumer's golden suite gives the same hashes before and after. Instructions per
 | `imodfit` 1sx4A into 1oel, 150 iterations | 24.7 G | 22.3 G | -10% |
 | `adpem` multi-body, `--nrm 40` | 30.3 G | 27.7 G | -8% |
 | `ilmode` 3hsz morph | 36.8 G | 34.4 G | -6% |
+| `imorph` 1oel to 1aon, CA, 300 iterations (*) | 33.9 G | 22.3 G | -34% |
 
 - `libsas` `ASA::new_arcs()` / `new_arcs_3()`: the arc midpoint's `sin`/`cos` were computed
   inside the loop over the other circles; now once per arc. The containment counts stop as soon
@@ -221,9 +222,14 @@ consumer's golden suite gives the same hashes before and after. Instructions per
 - `libnma`: `make_ipas_new0()` reads the positions once and grows the contact list
   geometrically (it was one `realloc` per contact).
 
-Left alone because a faster method would change the last bits of the results: `imorph` spends
-78% in LAPACK's packed generalized eigensolver (`dspgvx`, `diag_xspgvx`), and `imodfit` most of
-its time in LAPACK and FFTW.
+(*) The one change that is not bit for bit, approved by the author: iMORPH (`apps/nmafit`)
+spent 78% of its time in LAPACK's packed generalized eigensolver (`DSPGVX`, `diag_xspgvx()`).
+`diag_xsygvx()` solves the same problem with the blocked full-storage `DSYGVX` (wall time of
+that case: 3.0 s to 1.7 s). The modes agree to rounding, but the Monte Carlo morph amplifies
+rounding, so trajectories differ; over six seeds the mean final RMSD is unchanged (IMOD's
+golden README has the numbers, and its six `imorph` hashes were re-recorded). iMODFIT, built
+from the same source, does not reach that call in its golden cases; `imode` keeps
+`diag_xspgvx()`.
 
 ### Memory leaks removed (2027-01-02)
 
@@ -242,6 +248,9 @@ the golden outputs are unchanged. The ownership rules the fixes follow:
   its destructor calls `clean_virtual()`.
 - `cg_3BBR2()` deletes the side-chain atoms it merges into the fifth pseudo-atom (every caller
   passes a tree that owns its atoms).
+- `nmafit` (iMORPH/iMODFIT): with `--filter 1` or `2` the cropped map that sizes the target was
+  never freed, nor the `project_map2pdb()` profile or the last CA copy (`molt_CA`, now also
+  freed before the copy kept for delta-RMSD movie saving replaces it). `volT` and `molt_CA` start NULL.
 - Readers close what they open: `read_TSfunc()` (and frees its `getline` buffer), both
   `read_ptraj()`, `read_wmap()`, and `kineticMCAxHD()` for the matrix it writes to disk.
 

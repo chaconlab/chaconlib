@@ -1949,6 +1949,75 @@ void diag_xspgvx(floating *hess_matrix,floating *mass_matrix,floating *eigval, f
   free(ifail);
 }
 
+// Same problem and interface as diag_xspgvx() (A x = lambda B x, lowest "iu" eigenpairs, A and B
+// in upper packed storage), solved with LAPACK's full-storage DSYGVX instead of DSPGVX. The
+// full-storage reduction is blocked (BLAS 3), which makes it faster; the result agrees with
+// diag_xspgvx() to rounding, not bit for bit. A and B are copied, so unlike diag_xspgvx() the
+// packed inputs are left intact. Single precision falls back to diag_xspgvx().
+void diag_xsygvx(floating *hess_matrix,floating *mass_matrix,floating *eigval, floating *eigvec, int size, int iu)
+{
+  if( sizeof(floating) != sizeof(double) )
+  {
+	  diag_xspgvx(hess_matrix, mass_matrix, eigval, eigvec, size, iu);
+	  return;
+  }
+  double *hp = (double *) hess_matrix, *mp = (double *) mass_matrix;
+  long n = size;
+  double *A = (double *) malloc( sizeof(double) * n * n );
+  double *B = (double *) malloc( sizeof(double) * n * n );
+  int *iwork = (int *) malloc( sizeof(int) * 5 * n );
+  int *ifail = (int *) malloc( sizeof(int) * n );
+  if(!A || !B || !iwork || !ifail)
+  {
+	  printf("Msg(diag_xsygvx): Unable to allocate memory! Forcing exit!\n");
+	  exit(1);
+  }
+  // Packed upper column-major: element (i,j), i <= j, is at i + j*(j+1)/2. Only the upper
+  // triangle of A and B is referenced (uplo = 'U').
+  for(long j=0; j<n; j++)
+	  for(long i=0; i<=j; i++)
+	  {
+		  A[i + j*n] = hp[i + j*(j+1)/2];
+		  B[i + j*n] = mp[i + j*(j+1)/2];
+	  }
+
+  int itype = 1;    // A*x = lambda*B*x
+  char jobz = 'V';  // eigenvalues and eigenvectors
+  char range = 'I'; // the IL-th through IU-th eigenvalues
+  char uplo = 'U';
+  int il = 1, m = 0, info = 0;
+  int unused_vl = 0, unused_vu = 0; // VL/VU are not referenced with RANGE = 'I' (nma.h declares them int)
+  char cmach = 'S';
+  double abstol = 2 * dlamch_(&cmach); // as diag_xspgvx(): most accurate eigenvalues
+
+  // workspace query, then the solve
+  double wquery = 0.0;
+  int lwork = -1;
+  dsygvx_(&itype, &jobz, &range, &uplo, &size, A, &size, B, &size, &unused_vl, &unused_vu, &il, &iu,
+		  &abstol, &m, (double *) eigval, (double *) eigvec, &size, &wquery, &lwork, iwork, ifail, &info);
+  lwork = (int) wquery;
+  if(lwork < 8*size)
+	  lwork = 8*size;
+  double *work = (double *) malloc( sizeof(double) * lwork );
+  if(!work)
+  {
+	  printf("Msg(diag_xsygvx): Unable to allocate memory! Forcing exit!\n");
+	  exit(1);
+  }
+  dsygvx_(&itype, &jobz, &range, &uplo, &size, A, &size, B, &size, &unused_vl, &unused_vu, &il, &iu,
+		  &abstol, &m, (double *) eigval, (double *) eigvec, &size, work, &lwork, iwork, ifail, &info);
+  if(info != 0)
+  {
+	  printf("Msg(diag_xsygvx): I'm sorry, INFO=%d, please check LAPACK documentation!\n",info);
+	  exit(3);
+  }
+  free(work);
+  free(iwork);
+  free(ifail);
+  free(A);
+  free(B);
+}
+
 // ARPACK-based diagonalization routine (from: J.I.Aliaga & E.Quintana)
 // Very fast if small number of eigenpairs requested. Not optimized for packed storage, thus it does not scale linear with number of threads.
 // A --> Hessian matrix

@@ -81,6 +81,8 @@ void diag_sspgvx(float *hess_matrix,float *mass_matrix,float *eigval, float *eig
 //*  and B are assumed to be symmetric, stored in packed storage, and B
 //*  is also positive definite.
 void diag_xspgvx(floating *hess_matrix,floating *mass_matrix,floating *eigval, floating *eigvec, int size, int iu);
+// diag_xspgvx() through full-storage DSYGVX: faster, equal to rounding (not bit for bit).
+void diag_xsygvx(floating *hess_matrix,floating *mass_matrix,floating *eigval, floating *eigvec, int size, int iu);
 
 // ARPACK-based diagonalization routine (from: J.I.Aliaga & E.Quintana)
 // Very fast if small number of eigenpairs requested. Not optimized for packed storage, thus it does not scale linear with number of threads.

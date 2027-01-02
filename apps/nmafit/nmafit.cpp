@@ -389,7 +389,7 @@ int main(int argc, char **argv)
 	bool out_switch=false; // Outputs files...
 	float matrix4[4][4];
 	double last_diag=0; // RMSD from last diagonalized macromolecule
-	vlVolume *vol_dummy,*volR,*volT,*volF,*vol_temp;
+	vlVolume *vol_dummy,*volR,*volT = NULL,*volF,*vol_temp;
 	double *deviation=NULL; // array with each residue RMSD or Cross.Corr.
 	float *relev = NULL;
 	mode *selected = NULL; // stores selected modes
@@ -1007,6 +1007,7 @@ int main(int argc, char **argv)
 #endif
 			}
 			delete(volT); // fillVolumeNE_3BB2R allocates memory...
+			volT = NULL;
 
 			ht_timer.stopTimer();
 			t_test1 = (float) ht_timer.getElapsedTime();
@@ -1147,6 +1148,7 @@ int main(int argc, char **argv)
 			t_test2 = (float) ht_timer.getElapsedTime();
 			delete(vol_dummy); // it will be allocated below (with the definitive size!)
 			delete(volT); // fillVolumeNE_3BB2R allocates memory... (as in the Fourier test)
+			volT = NULL;
 			printf("%s> Kernel Filtration timing x%d: %fs  x1): %fs\n",prog_name,repeat_times,t_test2,t_test2/repeat_times);
 
 
@@ -1202,6 +1204,9 @@ int main(int argc, char **argv)
 
 		// THE INITIAL AND MODEL VOLUMES WILL HAVE THE SAME SIZE AS TARGET ONE!
 		// Volumes memory allocation (we wont need to allocate them any more!)
+		// With --filter 1 or 2 the timing test did not run, so the cropped/resized map used above
+		// to size the target is still allocated (the test frees it and leaves NULL).
+		delete volT;
 		volT = new vlVolume( volR );
 		vol_dummy = new vlVolume( volR );
 		volF = new vlVolume( volR );
@@ -1462,7 +1467,7 @@ int main(int argc, char **argv)
 
 	Macromolecule *forward; // if model==0, it's a selection from "forward2" (select_cg_CA)
 	Macromolecule *forward2 = NULL;
-	Macromolecule *molt_CA,*molt_CA0 = NULL,*molr_CA = NULL,*molt_rediag;
+	Macromolecule *molt_CA = NULL,*molt_CA0 = NULL,*molr_CA = NULL,*molt_rediag;
 	double score = 0.0,score_CA=0,score_f = 0.0,score_old,first_score;
 
 	// Opening Score file
@@ -1714,6 +1719,7 @@ int main(int argc, char **argv)
 	{
 
 		molt_CA0 = molt->select_cpy(calpha2); // selecting again because pointers were destroyed
+		delete molt_CA; // the copy made above for "more_rmsds", if any
 		molt_CA = molt->select_cpy(calpha2); // selecting again because pointers were destroyed
 
 
@@ -2616,7 +2622,10 @@ int main(int argc, char **argv)
 					printf("%s> Diagonalization with LAPACK/BLAS-based XSPGVX()... ",prog_name);
 					fflush(stdout);
 				}
-				diag_xspgvx(hess_tr, mass_tr, eigval, hess_matrix, size, nevs); // detects with sizeof() the floating point precision
+				// Full-storage DSYGVX (blocked) instead of packed DSPGVX: the same eigenproblem, several
+				// times faster on the ~1000-IC problems iMORPH/iMODFIT solve every cycle; the modes agree
+				// with DSPGVX to rounding (goldens re-recorded 2027-01-02). The console line is kept.
+				diag_xsygvx(hess_tr, mass_tr, eigval, hess_matrix, size, nevs);
 				break;
 			case 1:
 				if( verbose > 0)
@@ -3684,6 +3693,7 @@ int main(int argc, char **argv)
 	free(UU);
 	free(prof_wrmsd);
 	free(prof_wrmsd2);
+	free(prof_corr); // project_map2pdb() allocates it on the first call
 	free(scores);
 	free(coord);
 	free(coordNCAC);
@@ -3699,6 +3709,7 @@ int main(int argc, char **argv)
 		free(kernel);
 	}
 	delete molt_CA0; // select_cpy copy
+	delete molt_CA;  // select_cpy copy (re-made every cycle when movies/RMSDs are written)
 
 	// Moving and trial models. "molt"/"forward" (and "molt2"/"forward2") swap after accepted
 	// moves, so the trial copy (trial_copy, owns its atoms) may now sit in either pointer.
