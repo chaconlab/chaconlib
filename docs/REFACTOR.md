@@ -203,7 +203,7 @@ consumer's golden suite gives the same hashes before and after. Instructions per
 | `imode 1oel.pdb` | 1.95 G | 1.55 G | -20% |
 | `imodfit` 1sx4A into 1oel, 150 iterations | 24.7 G | 22.3 G | -10% |
 | `adpem` multi-body, `--nrm 40` | 30.3 G | 27.7 G | -8% |
-| `ilmode` 3hsz morph | 36.8 G | 34.4 G | -6% |
+| `ilmode` 3hsz morph (**) | 36.8 G | 25.1 G | -32% |
 | `imorph` 1oel to 1aon, CA, 300 iterations (*) | 33.9 G | 22.3 G | -34% |
 
 - `libsas` `ASA::new_arcs()` / `new_arcs_3()`: the arc midpoint's `sin`/`cos` were computed
@@ -233,6 +233,39 @@ rounding, so trajectories differ; over six seeds the mean final RMSD is unchange
 golden README has the numbers, and its six `imorph` hashes were re-recorded). iMODFIT, built
 from the same source, does not reach that call in its golden cases; `imode` keeps
 `diag_xspgvx()`.
+
+(**) ilmode's own `hessianC5x()` (in ilmode's and IMOD's `ilmode.cpp`) spent 64% of the run in
+the rank-1 update of the bordered Hessian. The entries start at `+0.0` and adding `+-0` never
+changes them, so the update now covers only the span of non-zero `rdr` (the contact's
+derivatives over the dihedrals): the same sums in the same order, the same bits.
+`hessianC5x()` went from 22.0 G to 12.6 G instructions.
+
+#### Where the time goes, by library
+
+All eight cases above, callgrind self cost (the instructions spent in each function, not in
+the ones it calls), grouped by the library the function comes from (186.7 G instructions in
+total, measured before the `hessianC5x()` change):
+
+| Component | Instructions | Share | Where it comes from |
+|---|---|---|---|
+| `libsas` | 31.3 G | 16.8% | frodockgrid's desolvation map (`ASA::new_arcs()`, 64% of that run) |
+| ilmode's own code | 28.4 G | 15.2% | `hessianC5x()`, then `main` (the contact scan) |
+| OpenBLAS / LAPACK | 27.6 G | 14.8% | eigensolvers of imorph (69% of its run), imodfit (35%), imode (31%), ilmode's `DGGEV` |
+| `libga` | 23.6 G | 12.6% | rcd (83% of its run): loop closure, clash tests, tree rotations |
+| frodockgrid's binary | 16.8 G | 9.0% | the `sin`, `cos` and `atan` of `libsas`'s arc integration, which callgrind finds in the program binary |
+| libc | 11.2 G | 6.0% | korpm's map reads (`fread`, 83% of its run), malloc/memset in imorph and imodfit |
+| `libvolume` | 10.4 G | 5.6% | adpem (33%) and imodfit map sampling |
+| `libfrm` | 9.9 G | 5.3% | adpem's rotational search (35%) |
+| FFTW | 9.8 G | 5.3% | adpem and imodfit (20% each) |
+| `libnma` | 5.9 G | 3.1% | imode (`hessianMFAx()` 19%, `kineticMFAx()` 10%, `make_ipas_new0()` 10%), imodfit |
+| `libpdb` | 5.6 G | 3.0% | iterators and atom accessors, spread over every program |
+| libm | 2.3 G | 1.2% | `pow` and friends |
+| everything else | 4.0 G | 2.2% | `libtools`, the other programs' own code, libstdc++ |
+
+What is left is mostly numerical libraries (LAPACK, FFTW) and the arithmetic of the
+algorithms themselves (`libsas` arc integration, `libga` closure, `libfrm` rotations). None
+of it can be made faster without changing the numbers, except by work on the algorithms.
+`libnma`'s `hessianMFAx()` was not changed: it is a fifth of a run under one second.
 
 ### Memory leaks removed (2027-01-02)
 
