@@ -267,6 +267,35 @@ tables leaked the previous ones. The Gaussian kernel `nmafit`'s convolution thre
 until exit, because `--filter 2` recomputes the kernel while the threads still point at the old
 one.
 
+### Coverage of the leak and profile passes (2027-01-02)
+
+Every executable of the ten consumers and ilmode ran under AddressSanitizer with leak detection,
+and finished with no report once the fixes above (and the ones in each repo's history) were in.
+"golden" means the repo's golden suite ran on the ASan build; the other programs ran on the option
+sets listed, with outputs compared byte for byte against the normal build. Times are for the
+representative case (gcc 13 -O3, one thread); "callgrind" marks the programs whose hot spots were
+measured and optimised above (instruction counts after the pass, reduction in brackets).
+
+| Program | Repo | ASan check | Cost of the case | Profile |
+|---|---|---|---|---|
+| adpem, adpem_opt, pdb2vol | ADP_EM | golden | adpem 27.7 G Ir | callgrind (-8%) |
+| frodock, frodockgrid, frodockcluster, frodockview, frodockcheck, frodockonstraints, pdbtool, rmsd | FRODOCK | golden (built without `-static`) | grid -m 3 48 G Ir | callgrind (-90%) |
+| frodock_sco, frodock_opt | FRODOCK_tools | 3 and 2 option sets, synthetic soap2.bin | 0.35 s; 1.9 s | callgrind: 83% in the neighbour loop, which already exits early; left as is |
+| imode, imorph, imc, imove, imodview | IMOD | golden; imorph -m 0/1/2 | imorph 1.7 s | callgrind (imode -20%, imorph -34%) |
+| inma, xtctool | IMOD | 3 cases; both directions | 0.02 s; <0.01 s | too short to matter |
+| imodfit | IMODFIT | --filter 0/1/2 at -i 150 | 21.9 G Ir | callgrind (-10%) |
+| voltool, montool | IMODFIT | 6 and 4 option sets | 0.01 s each | too short to matter |
+| diag, nmacm | NMA | golden; diag eigensolvers 0-4, --single, --recast | diag 0.19 s | too short to matter |
+| nmadl, nmadl0, nmatool, pcatool | NMA | 3, 2, 3 and 6 option sets | 0.02, 0.15, <0.01, 0.9 s | too short to matter |
+| rcd | rcd | golden, --ABmap | 28.5 G Ir | callgrind (-21%) |
+| rang | rcd | -p, -c/-l/-r, residue list | 0.05 s | too short to matter |
+| korpm | korpm | golden | 2.0 G Ir | callgrind (-87%) |
+| korpm_opt | korpm | -r 3/4/5/6/21/22/40/56 | 0.5 s (-r 5) | too short to matter |
+| korpe | Korp | golden | 0.25 s (reading the 0.4 GB map) | I/O bound |
+| korp | Korp | one PDB and a list, --disk | <0.1 s | too short to matter |
+| clust | clust | golden | | too short to matter |
+| ilmode | ilmode, IMOD | golden (20 outputs) | 34.4 G Ir | callgrind (-6%) |
+
 ### mmCIF and gzip input in libpdb (2027-01-02)
 
 `Macromolecule::readPDB()` also reads `.cif` and `.mmcif` files, and every PDB or mmCIF name
