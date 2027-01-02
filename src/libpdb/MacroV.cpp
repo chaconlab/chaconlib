@@ -1211,13 +1211,13 @@ void Macromolecule::writeVDW(char *filename, float voxel_size, int opt, Conventi
 	delete vol;
 }
 
-vlVolume * Macromolecule::createVDW(float voxel_size, int opt, ConventionNames opt2,Convention opt3,float probeRad,float probeEmax ,int withH,bool center_hyd,float rm,float f1,float f2)
+vlVolume * Macromolecule::createVDW(float voxel_size, int opt, ConventionNames /*opt2*/,Convention /*opt3*/,float probeRad,float probeEmax ,int withH,bool center_hyd,float rm,float f1,float f2)
 {
   PDB_Container * fath;
   Atom * a;
   Element *e;
   int i;
-  int aminoacid,atom;
+  int aminoacid = 0,atom;
   char name[5];
   vlPoint3f origin,*position;
   vlPoint3ui *pos_aux;
@@ -1229,7 +1229,7 @@ vlVolume * Macromolecule::createVDW(float voxel_size, int opt, ConventionNames o
   float dist;
   int dist_down;
   float dist_pos;
-  float value;
+  float value = 0.0;
   int cont_mols;
   bool atom_found, primera_vez;
 
@@ -1441,7 +1441,7 @@ vlVolume * Macromolecule::createVDW(float voxel_size, int opt, ConventionNames o
 }
 
 // MPI version...
-vlVolume * Macromolecule::createVDW(int start, int end, float voxel_size, int opt, ConventionNames opt2,Convention opt3,float probeRad,float probeEmax ,int withH,bool center_hyd,float rm,float f1,float f2)
+vlVolume * Macromolecule::createVDW(int start, int end, float voxel_size, int opt, ConventionNames /*opt2*/,Convention /*opt3*/,float probeRad,float probeEmax ,int withH,bool center_hyd,float rm,float f1,float f2)
 {
 	PDB_Container *fath;
 	Atom *a;
@@ -1459,7 +1459,7 @@ vlVolume * Macromolecule::createVDW(int start, int end, float voxel_size, int op
 	float dist;
 	int dist_down;
 	float dist_pos;
-	float value;
+	float value = 0.0;
 	bool atom_found, primera_vez;
 
 	primera_vez=true;
@@ -1647,7 +1647,7 @@ void Macromolecule::writeCharge(char *filename, float voxel_size,int withH)
 	delete vol; // allocated with new in createVolumeCentered
 }
 
-void Macromolecule::projectASA(vlVolume *vol,int withH)
+void Macromolecule::projectASA(vlVolume *vol,int /*withH*/)
 {
   vlPoint3f pos;
   Tcoor atomCoor;
@@ -1727,7 +1727,7 @@ void Macromolecule::projectCharge(vlVolume *vol,int withH)
 
 
 
-void Macromolecule::writeELE(char *filename, float voxel_size, ConventionNames opt2,Convention opt3, float threshold,int type,int withH)
+void Macromolecule::writeELE(char *filename, float voxel_size, ConventionNames /*opt2*/,Convention /*opt3*/, float threshold,int type,int withH)
 {
 	vlVolume *vol= createELE(voxel_size, threshold, type,withH);
 	FOPS::writeFile(vol,filename);
@@ -1740,13 +1740,13 @@ void Macromolecule::writeELE(char *filename, float voxel_size, int type, bool wi
 	delete vol;
 }
 
-vlVolume *Macromolecule::createELE(float voxel_size, float threshold,int type,int withH)
+vlVolume *Macromolecule::createELE(float voxel_size, float /*threshold*/,int type,int withH)
 {
   PDB_Container * fath;
   Atom * a;
   Element *e;
   int i;
-  int aminoacid;
+  int aminoacid = 0;
   char name[5];
   vlPoint3f origin,*position;
   vlPoint3ui *pos_aux;
@@ -1756,11 +1756,11 @@ vlVolume *Macromolecule::createELE(float voxel_size, float threshold,int type,in
   int limit_max[3],limit_min[3];
   int ii,jj,kidx;
   float dist;
-  float value;
+  float value = 0.0;
   bool atom_found;
-	float radius;
+	float radius = 0.0;
 	float ron=8.0,roff=30.0;
-	float charge;
+	float charge = 0.0;
 
     // Change default charges....
     aa_iupac2pqr();
@@ -1909,13 +1909,13 @@ vlVolume *Macromolecule::createELE(float voxel_size, float threshold,int type,in
 
 }
 
-vlVolume *Macromolecule::createELE(int start, int end, float voxel_size, float threshold,int type,int withH)
+vlVolume *Macromolecule::createELE(int start, int end, float voxel_size, float /*threshold*/,int type,int withH)
 {
 	PDB_Container * fath;
 	Atom * a;
 	Element *e;
 	int i;
-	int aminoacid;
+	int aminoacid = 0;
 	char name[5];
 	vlPoint3f origin,*position;
 	vlPoint3ui *pos_aux;
@@ -1925,11 +1925,11 @@ vlVolume *Macromolecule::createELE(int start, int end, float voxel_size, float t
 	int limit_max[3],limit_min[3];
 	int ii,jj,kidx;
 	float dist;
-	float value;
+	float value = 0.0;
 	bool atom_found;
-	float radius;
+	float radius = 0.0;
 	float ron=8.0,roff=30.0;
-	float charge;
+	float charge = 0.0;
 
 	// Change default charges....
 	aa_iupac2pqr();
@@ -2090,7 +2090,7 @@ vlVolume *Macromolecule::createELE_file(float voxel_size, int type, int withH)
   int limit_max[3],limit_min[3];
   int ii,jj,kidx;
   float dist;
-  float value;
+  float value = 0.0;
 	float radius;
 	float ron=8.0,roff=30.0;
 	float charge;
@@ -2203,7 +2203,7 @@ int roundFloat( float x )
 }
 
 
-vlVolume * Macromolecule::project_radiusVDW(float unit, int withH,bool center_hyd, float factor_radius)
+vlVolume * Macromolecule::project_radiusVDW(float unit, int withH,bool /*center_hyd*/, float factor_radius)
 
 {
   bool end = true;
@@ -2328,24 +2328,24 @@ vlVolume * Macromolecule::project_radiusVDW(float unit, int withH,bool center_hy
 //
 //
 
-vlVolume * Macromolecule::project_Hydrophoby(float voxel_size,  ConventionNames opt2,Convention opt3,float ideal, float max,float sigma,int withH,bool center_hyd)
+vlVolume * Macromolecule::project_Hydrophoby(float voxel_size,  ConventionNames /*opt2*/,Convention /*opt3*/,float ideal, float max,float /*sigma*/,int withH,bool center_hyd)
 {
 	PDB_Container *fath;
 	Atom * a;
 	Element *e;
 	vlPoint3f origin, *position;
-	int i, aminoacid, atom;
+	int i, aminoacid = 0, atom = 0;
 	char name[5];
 	Tcoor posA;
 	int limit_max[3],limit_min[3];
 	float dist;
 	int ii,jj,kidx;
-	bool atom_found;
+	bool atom_found = false;
 	float max_voxel;
-	float value,value2;
+	float value = 0.0,value2;
 	int polarity;
 	float in_ideal,in_max;
-	float vdwr;
+	float vdwr = 0.0;
 
 	vlPoint3ui *pos_aux;
 
@@ -2551,7 +2551,7 @@ vlVolume * Macromolecule::project_Hydrophoby(float voxel_size,  ConventionNames 
 //           res_0.5=1/sqrt(ln2)*res_1/e = 1.20112240878*res_1/e
 //
 
-vlVolume * Macromolecule::project_radiusVDW_loop(float unit, int withH,bool center_hyd, float factor_radius)
+vlVolume * Macromolecule::project_radiusVDW_loop(float unit, int withH,bool /*center_hyd*/, float factor_radius)
 {
   bool end = true;
   Tcoor atomCoor;
@@ -2651,7 +2651,7 @@ vlVolume * Macromolecule::pdb2map_real( float res, float unit )
   Atom * at;
   vlVolume * vlm;
   vlPoint3ui * position;
-  float eweight, value;
+  float eweight, value = 0.0;
 
   float shiftX, shiftY, shiftZ;
   float centerX, centerY, centerZ;
@@ -2744,7 +2744,7 @@ vlVolume * Macromolecule::pdb2map_real_3BB2R( float res, float unit )
   Atom * at;
   vlVolume * vlm;
   vlPoint3ui * position;
-  float eweight, value;
+  float eweight, value = 0.0;
 
   float shiftX, shiftY, shiftZ;
   float centerX, centerY, centerZ;
@@ -2912,7 +2912,7 @@ int get_element_type(Element *e)
 
 float original_ele(float dist, float ron, float roff, float radius, float charge,float charge2)
 {
-	float coeff, coeff1, value;
+	float coeff, coeff1, value = 0.0;
 
 	if (dist<ron)
 	{
@@ -2945,7 +2945,7 @@ float original_ele(float dist, float ron, float roff, float radius, float charge
 
 float autodock_ele(float dist, float ron, float roff, float radius, float charge, int type)
 {
-	float coeff, value, coeff1;
+	float coeff, value = 0.0, coeff1;
 	float A=-8.5525;
 	float B=78.4+8.5525;
 	float k=7.7839;

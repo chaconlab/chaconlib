@@ -97,9 +97,9 @@ void write_Kfile(twid *ipas,int nipa,char *file);
 void write_SSfile(char *ss,int nss,char *file);
 
 // Shows a triangular packed matrix (standard output)
-void show_matrix(floating *matrix, int size, char *name="Matrix");
+void show_matrix(floating *matrix, int size, const char *name="Matrix");
 // Shows a triangular packed matrix (standard output) with single precision
-void show_matrix(float *matrix, int size, char *name);
+void show_matrix(float *matrix, int size, const char *name);
 
 // Saving a triangular packed matrix (into file)
 // type --> 0= default, 1= save indices: [i] [j] [covariance], 2= Gnuplot matrix format (row and col wise)

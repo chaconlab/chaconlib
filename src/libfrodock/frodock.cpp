@@ -983,7 +983,7 @@ private:
 } // namespace
 
 
-SCollection* frodock_function(int *flag, char *message, bool verbose,int id, int numprocs, int type)
+SCollection* frodock_function(int *flag, char *message, bool verbose,int /*id*/, int /*numprocs*/, int type)
 {
 	PairwiseWeights weights=pairwise_weights(type);
 
@@ -1214,7 +1214,7 @@ SCollection* frodock_function(int *flag, char *message, bool verbose,int id, int
 }
 
 
-void section(string text,bool show,int deep)
+void section(string text,bool show,int /*deep*/)
 {
 	if(show)
 		cout << "frodock> "<< text << endl;

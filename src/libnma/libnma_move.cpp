@@ -114,7 +114,7 @@
 // Simple Rotations Scheme (Fast & Multi-Chain): N-CA-C-model (for CA you need 3 atoms!)
 // Ref.: Choi, "On Updating Torsion Angles of Molecular Conformations" (2006).
 // If fix=NULL, no fixed dihedrals (equal to previous-version)
-void move_dihedralMCAx(Macromolecule *mol, double *uu, tri *props, double step, int type, int model, bool *fix)
+void move_dihedralMCAx(Macromolecule *mol, double *uu, tri */*props*/, double step, int /*type*/, int /*model*/, bool *fix)
 {
 	bool debug = false;
 	int j=0;
@@ -429,13 +429,12 @@ void move_dihedralMCAx(Macromolecule *mol, double *uu, tri *props, double step, 
 // Ref.: Choi, "On Updating Torsion Angles of Molecular Conformations" (2006).
 // If fix=NULL, no fixed dihedrals (equal to previous-version)
 // "iters" array of residue-level (pdbIter *)'s
-void move_dihedralMCAx(Macromolecule *mol, double *uu, tri *props, double step, int type, int model, bool *fix, pdbIter **iters)
+void move_dihedralMCAx(Macromolecule *mol, double *uu, tri */*props*/, double step, int /*type*/, int /*model*/, bool *fix, pdbIter **iters)
 {
 	bool debug = false;
 	int j=0;
 	int j2=0;
 	Tcoor e1,nh,ca,co,tvp,T,Ti,Ti2,Ti3;
-	Residue *res;
 	Atom *atom;
 	pdbIter *iter,*iter_res_atom,*iter_seg;
 	double **Ri;
@@ -453,7 +452,7 @@ void move_dihedralMCAx(Macromolecule *mol, double *uu, tri *props, double step, 
 	// Centering Macromolecule (Temporal)
 	// Computing the PDB's Center of Mass (CoM)
 	double mtot,mta;
-	double com[3];
+	double com[3] = {0};
 	pdbIter *iter_com;
 	Tcoor pos;
 
@@ -584,7 +583,6 @@ void move_dihedralMCAx(Macromolecule *mol, double *uu, tri *props, double step, 
 
 		for( iter->pos_fragment = 0; !iter->gend_fragment(); iter->next_fragment() ) // screen residues
 		{
-			res = ( Residue * ) iter->get_fragment();
 			iter_res_atom = iters[ iter->pos_fragment ];
 			resn = 9999;
 
@@ -983,13 +981,11 @@ void move_dihedralMFAx(Macromolecule *mol, double *uu, tri *props, double step, 
 
 	Segment * seg;
 	iter_seg = new pdbIter( mol, true, true, true, true ); // Iterator to screen segments
-	int num_seg;
 	//,seg_atoms;
 	int seg_atoms_old;
 	int seg_atoms_current = 0; // should be initialized
 	bool may_have_rot = false;
 
-	num_seg = iter_seg->num_segment();
 
 	for ( iter_seg->pos_segment = 0; !iter_seg->gend_segment(); iter_seg->next_segment() ) // Screening segments
 	{

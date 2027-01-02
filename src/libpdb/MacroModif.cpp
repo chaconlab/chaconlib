@@ -803,8 +803,8 @@ Macromolecule *Macromolecule::select_Box(float *min, float *max)
 
   Segment * seg2;
   Chain * cad2;
-  Molecule * mol2;
-  Fragment * res2;
+  Molecule * mol2 = NULL;
+  Fragment * res2 = NULL;
 
   float maxX, maxY, maxZ;
   float minX, minY, minZ;
@@ -972,10 +972,10 @@ Macromolecule *Macromolecule::select_Box(float *min, float *max)
 bool Macromolecule::writeMloop( char *name, int n, int ifr, int ilr, char chain)
 {
 	FILE *file;
-	char line[83];
+	char line[128]; // an 82-column PDB line, with room for wider numbers
 	char *fmt;
-	Fragment *res;
-	Atom *a;
+	Fragment *res = NULL;
+	Atom *a = NULL;
 
 	fmt = ( char * ) "ATOM  %5d %-5s%3s %c%4d%c   %8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n";
 
@@ -1021,7 +1021,7 @@ bool Macromolecule::writeMloop( char *name, int n, int ifr, int ilr, char chain)
 	}
 	delete iter;
 
-	sprintf( line, "TER    %4d      %s %c%4d                                                      \n",
+	snprintf( line, sizeof(line), "TER    %4d      %s %c%4d                                                      \n",
 			a->getPdbSerial() + 1, res->getName(),
 			chain, res->getIdNumber()); // MON: substitute "0" by "cad->getName()[0]" when Chain ids are implemented
 	fputs( line, file );

@@ -477,7 +477,6 @@ double corrMaps(float **map1, float **map2, mesh **meshes, int nm)
 	//   Where E[X] is the expectation (the average) of X
 	//   See: https://en.wikipedia.org/wiki/Pearson_correlation_coefficient
 	//
-	int nc; // Number of Chi bins
 	int nvar = 0; // Total number of variables
 	double dot = 0.0; // Dot product
 	double avg1 = 0.0; // Average for map 1
@@ -487,7 +486,6 @@ double corrMaps(float **map1, float **map2, mesh **meshes, int nm)
 
 	for(int r=0; r<nm; r++) // Screen meshes (shells)
 	{
-		nc = (int) roundf( 2*M_PI / meshes[r]->dchi );
 		for(int a=0; a<meshes[r]->ncells; a++)
 		{
 			avg1 += (double) map1[r][a]; // Computing average for map 1
@@ -789,10 +787,8 @@ template <class T1>
 static inline __attribute__((always_inline))
 void freeMap_impl(T1 ****map, mesh **meshes, int nm)
 {
-	int nc;
 	for(long int r=0; r<nm; r++) // Screen meshes (shells)
 	{
-		nc = (int) roundf( 2*M_PI / meshes[r]->dchi );
 		for(long int a=0; a<meshes[r]->ncells; a++)
 		{
 			for(long int b=0; b<meshes[r]->ncells; b++)
@@ -815,7 +811,7 @@ void freeMap(int ****map, mesh **meshes, int nm)
 //           nc         --> Number of gamma bins
 template <class T1>
 static inline __attribute__((always_inline))
-void freeMap_impl(T1 ****map, int nr, int nab, int nc)
+void freeMap_impl(T1 ****map, int nr, int nab, int /*nc*/)
 {
 	for(int r=0; r<nr; r++) // Screen meshes (shells)
 	{
@@ -859,12 +855,12 @@ void freeMap(float ****map, int nr, int nab, int nc)
 //   INPUT:  **map    --> Map
 //           **meshes   --> Meshes array (size "nm")
 //           nm         --> Number of meshes (shells)
-void freeMap(int **map, mesh **meshes, int nm)
+void freeMap(int **map, mesh **/*meshes*/, int nm)
 {
 	for(long int r=0; r<nm; r++) // Screen meshes (shells)
 		free( map[r] ); // free shell
 }
-void freeMap(float **map, mesh **meshes, int nm)
+void freeMap(float **map, mesh **/*meshes*/, int nm)
 {
 	for(long int r=0; r<nm; r++) // Screen meshes (shells)
 		free( map[r] ); // free shell

@@ -18,6 +18,7 @@
 
 #include <string.h>
 #include "floatops.h"
+#include <libtools/include/checked_io.h>
 
 #ifndef HAVE_STRCASECMP
 
@@ -109,7 +110,7 @@ void write(vlVolume *vol,char *fileName)
 }
 
 
-void writeBRIX(char *filename,vlVolume *vol,bool flag)
+void writeBRIX(char *filename,vlVolume *vol,bool /*flag*/)
 {
 	FILE *f;
 
@@ -121,7 +122,7 @@ void writeBRIX(char *filename,vlVolume *vol,bool flag)
 	char header[512];
 	//Buffer de datos
 	char brick[512];
-	float value;
+	float value = 0.0;
 	int xbrix,ybrix,zbrix;
 	float realx,realy,realz;
 	//min y max valores del volumen
@@ -575,16 +576,22 @@ void writeCCP4(char *filename,vlVolume *vol,bool changendian,bool flag)
 	ibuff[2]=(int) fbuff[2];
 
 	if(fabs(fbuff[0]-(float)ibuff[0])>0.5)
+	{
 		if(fbuff[0]>0) ibuff[0]++;
 		else ibuff[0]--;
+	}
 
 	if(fabs(fbuff[1]-(float)ibuff[1])>0.5)
+	{
 		if(fbuff[1]>0) ibuff[1]++;
 		else ibuff[1]--;
+	}
 
 	if(fabs(fbuff[2]-(float)ibuff[2])>0.5)
+	{
 		if(fbuff[2]>0) ibuff[2]++;
 		else ibuff[2]--;
+	}
 
 
 	if(ibuff[0]!=fbuff[0])
@@ -1020,7 +1027,7 @@ vlVolume* readVol(char *filename)
 
 
 
-	fscanf(f," %f %f %f %f %d %d %d\n", &units, &posx,&posy,&posz,&dimx,&dimy,&dimz);
+	chacon::scan_exact(fscanf(f," %f %f %f %f %d %d %d\n", &units, &posx,&posy,&posz,&dimx,&dimy,&dimz), 7, "readVol");
 
 
 	vol=new vlVolume(vlDim(dimx,dimy,dimz),Float,vlUnit(units,units,units));
@@ -1029,7 +1036,7 @@ vlVolume* readVol(char *filename)
 
 	iter.begin();
 	do{
-		fscanf(f,"%f",&buffer);
+		chacon::scan_exact(fscanf(f,"%f",&buffer), 1, "readVol");
 		iter.set(buffer);
 	}while(iter.next());
 
@@ -1059,28 +1066,28 @@ vlVolume* readBrix(char *filename, bool flag)
 
 
 	// read in BRIX file header information -- stored as a 512-element char array
-	fscanf(f, "%s", keyWord);
+	chacon::scan_exact(fscanf(f, "%s", keyWord), 1, "readBrix");
 	if (fwr_strcasecmp(keyWord, ":-)") != 0) {
 		fprintf(stderr, "Improperly formatted header.\n");
 		return NULL;
 	}
 
 	// "Origin: the origin of the map in grid units, along X, Y, Z."
-	fscanf(f, " %s %f %f %f", keyWord, &org_x, &org_y, &org_z);
+	chacon::scan_exact(fscanf(f, " %s %f %f %f", keyWord, &org_x, &org_y, &org_z), 4, "readBrix");
 	if (fwr_strcasecmp(keyWord, "origin") != 0) {
 		fprintf(stderr, "Error reading origin.\n");
 		return NULL;
 	}
 
 	// "Extent: the extent (size) of the map, along X, Y, Z, in grid units"
-	fscanf(f, " %s %d %d %d", keyWord, &ext_x, &ext_y, &ext_z);
+	chacon::scan_exact(fscanf(f, " %s %d %d %d", keyWord, &ext_x, &ext_y, &ext_z), 4, "readBrix");
 	if (fwr_strcasecmp(keyWord, "extent") != 0) {
 		fprintf(stderr, "Error reading extent.\n");
 		return NULL;
 	}
 
 	// "Grid: number of grid points along the whole unit cell, along X, Y, Z."
-	fscanf(f, " %s %f %f %f", keyWord, &grid_x, &grid_y, &grid_z);
+	chacon::scan_exact(fscanf(f, " %s %f %f %f", keyWord, &grid_x, &grid_y, &grid_z), 4, "readBrix");
 	if (fwr_strcasecmp(keyWord, "grid") != 0) {
 		fprintf(stderr, "Error reading grid.\n");
 		return NULL;
@@ -1089,8 +1096,8 @@ vlVolume* readBrix(char *filename, bool flag)
 	// "Cell: Unit cell parameters"
 	// cell x, y, and z are the length of the unit cell along each axis,
 	// cell alpha, beta, and cell_gamma are the angles between axes.
-	fscanf(f, " %s %f %f %f %f %f %f", keyWord,
-			&cell_x, &cell_y, &cell_z, &cell_alpha, &cell_beta, &cell_gamma);
+	chacon::scan_exact(fscanf(f, " %s %f %f %f %f %f %f", keyWord,
+			&cell_x, &cell_y, &cell_z, &cell_alpha, &cell_beta, &cell_gamma), 7, "readBrix");
 	if (fwr_strcasecmp(keyWord, "cell") != 0) {
 		fprintf(stderr, "Error reading cell.\n");
 		return NULL;
@@ -1103,19 +1110,19 @@ vlVolume* readBrix(char *filename, bool flag)
 
 	// "Prod, plus: Constants that bring the electron density from byte to
 	// normal scale."
-	fscanf(f, " %s %f", keyWord, &prod);
+	chacon::scan_exact(fscanf(f, " %s %f", keyWord, &prod), 2, "readBrix");
 	if (fwr_strcasecmp(keyWord, "prod") != 0) {
 		fprintf(stderr, "Error reading prod.\n");
 		return NULL;
 	}
-	fscanf(f, " %s %f", keyWord, &plus);
+	chacon::scan_exact(fscanf(f, " %s %f", keyWord, &plus), 2, "readBrix");
 	if (fwr_strcasecmp(keyWord, "plus") != 0) {
 		fprintf(stderr, "Error reading plus.\n");
 		return NULL;
 	}
 
 	// "Sigma: Rms deviation of electron density map."
-	fscanf(f, " %s %f", keyWord, &sigma);
+	chacon::scan_exact(fscanf(f, " %s %f", keyWord, &sigma), 2, "readBrix");
 	if (fwr_strcasecmp(keyWord, "sigma") != 0) {
 		fprintf(stderr, "Error reading sigma.\n");
 		return NULL;
@@ -1146,7 +1153,7 @@ vlVolume* readBrix(char *filename, bool flag)
 			for(int b1=0;b1<xbrix;b1++)
 			{
 				//Se leen "ladrillos de 8X8X8
-				fread(brick,sizeof(char),512,f);
+				chacon::read_exact(brick,sizeof(char),512,f, "readBrix");
 
 				for(int k=0;k<8;k++)
 					for(int j=0;j<8;j++)
@@ -1305,7 +1312,7 @@ vlVolume* readCCP4(char *filename,bool flag)
 		fprintf(stdout, "readCCP4> Symmetry records found:\n");
 		fseek(f, 1024, SEEK_SET);
 		for (i = 0; i < symBytes/80; i++) {
-			fgets(symData, 81, f);
+			chacon::gets_exact(symData, 81, f, "readCCP4");
 			fprintf(stdout, "readCCP4> %s\n", symData);
 		}
 	}
@@ -1480,7 +1487,7 @@ vlVolume* readMRC2014(char *filename,bool flag)
 	}
 
 
-	int nx, ny, nz;
+	int nx = 0, ny = 0, nz = 0;
 	if (crs2xyz[0] == 1 && crs2xyz[1] == 2 && crs2xyz[2] == 3) {
 		nx = 0;
 		ny = 1;
@@ -1556,7 +1563,7 @@ vlVolume* readMRC2014(char *filename,bool flag)
 		fprintf(stdout, "readCCP4> Symmetry records found:\n");
 		fseek(f, 1024, SEEK_SET);
 		for (i = 0; i < symBytes/80; i++) {
-			fgets(symData, 81, f);
+			chacon::gets_exact(symData, 81, f, "readMRC2014");
 			fprintf(stdout, "readCCP4> %s\n", symData);
 		}
 	}
@@ -1637,7 +1644,7 @@ vlVolume* readMRC2014(char *filename,bool flag)
 }
 
 
-vlVolume *readMAT5(char *filename,float unit,int indian)
+vlVolume *readMAT5(char *filename,float unit,int /*indian*/)
 {
 	FILE *f;
 	f=fopen(filename,"rb");
@@ -1656,65 +1663,65 @@ vlVolume *readMAT5(char *filename,float unit,int indian)
 	int cont=0,i,j,k;
 	vlPoint3ui pos;
 	int size;
-	float aux;
+	float aux = 0.0;
 
-	fread(cab,1,128,f);
+	chacon::read_exact(cab,1,128,f, "readMAT5");
 	if(cab[125]!=0x01 || cab[124]!=0x00 || cab[127]!='M' || cab[126]!='I' )
 	{
 		return NULL;
 	}
 
-	fread(&miMatrix,4,1,f);
+	chacon::read_exact(&miMatrix,4,1,f, "readMAT5");
 	if(miMatrix!=14)
 	{
 		fprintf(stderr,"readMAT5 ERROR: Bad element type\n");
 		return NULL;
 	}
-	fread(&tamMatrix,4,1,f);
+	chacon::read_exact(&tamMatrix,4,1,f, "readMAT5");
 
-	fread(&miUint32,4,1,f);
+	chacon::read_exact(&miUint32,4,1,f, "readMAT5");
 	if(miUint32!=6)
 	{
 		fprintf(stderr,"readMAT5 ERROR: Bad Array Flags\n");
 		return NULL;
 	}
 
-	fread(&mi8,4,1,f);
+	chacon::read_exact(&mi8,4,1,f, "readMAT5");
 	if(mi8!=8)
 	{
 		fprintf(stderr,"readMAT5 ERROR: Bad Array Flags size\n");
 		return NULL;
 	}
 
-	fread(&miType,4,1,f);
-	fread(&tmpv,4,1,f);
+	chacon::read_exact(&miType,4,1,f, "readMAT5");
+	chacon::read_exact(&tmpv,4,1,f, "readMAT5");
 
-	fread(&miInt32,4,1,f);
+	chacon::read_exact(&miInt32,4,1,f, "readMAT5");
 	if(miInt32!=5)
 	{
 		fprintf(stderr,"readMAT5 ERROR: Bad Dimension Array\n");
 		return NULL;
 	}
-	fread(&mi12,4,1,f);
+	chacon::read_exact(&mi12,4,1,f, "readMAT5");
 	if(mi12!=12)
 	{
 		fprintf(stderr,"readMAT5 ERROR: Bad Dimension Array size\n");
 		return NULL;
 	}
 
-	fread(&dimy,4,1,f);
-	fread(&dimx,4,1,f);
-	fread(&dimz,4,1,f);
-	fread(&tmpv,4,1,f);
+	chacon::read_exact(&dimy,4,1,f, "readMAT5");
+	chacon::read_exact(&dimx,4,1,f, "readMAT5");
+	chacon::read_exact(&dimz,4,1,f, "readMAT5");
+	chacon::read_exact(&tmpv,4,1,f, "readMAT5");
 
-	fread(&miInt8,4,1,f);
+	chacon::read_exact(&miInt8,4,1,f, "readMAT5");
 	if(miInt8!=1)
 	{
 		fprintf(stderr,"readMAT5 ERROR: Bad Array name\n");
 		return NULL;
 	}
 
-	fread(&textLenght,4,1,f);
+	chacon::read_exact(&textLenght,4,1,f, "readMAT5");
 	// The name is not used: skip it with its padding to 8 bytes
 	if(textLenght<0 || fseek(f,((long)textLenght+7)/8*8,SEEK_CUR)!=0)
 	{
@@ -1722,7 +1729,7 @@ vlVolume *readMAT5(char *filename,float unit,int indian)
 		return NULL;
 	}
 
-	fread(&miData,4,1,f);
+	chacon::read_exact(&miData,4,1,f, "readMAT5");
 
 	switch(miData)
 	{
@@ -1747,7 +1754,7 @@ vlVolume *readMAT5(char *filename,float unit,int indian)
 	}
 
 
-	fread(&tamData,4,1,f);
+	chacon::read_exact(&tamData,4,1,f, "readMAT5");
 	if(tamData/iaux!=dimx*dimy*dimz)
 	{
 		fprintf(stderr,"readMAT5 ERROR: Bad number of Data\n");
@@ -1794,7 +1801,7 @@ vlVolume *readMAT5(char *filename,float unit,int indian)
 	}
 
 
-	if(fread(data,size,dimx*dimy*dimz,f)!=dimx*dimy*dimz)
+	if(fread(data,size,dimx*dimy*dimz,f)!=(size_t)(dimx*dimy*dimz))
 	{
 		fprintf(stderr,"readMAT5 ERROR: not enough Data\n");
 		return NULL;
@@ -1870,51 +1877,51 @@ vlVolume *readGRD(char *filename)
 	fseek(f,4,SEEK_SET);
 
 
-	fread(title,1,131,f);
+	chacon::read_exact(title,1,131,f, "readGRD");
 	title[132]='\0';
 	fseek(f,144,SEEK_SET);
 
 
 	fprintf(stderr,"title=(%s)\n",title);
 
-	fread(&iii,sizeof(int),1,f);
+	chacon::read_exact(&iii,sizeof(int),1,f, "readGRD");
 	changeE(&iii);
-	fread(&nbyte,sizeof(int),1,f);
+	chacon::read_exact(&nbyte,sizeof(int),1,f, "readGRD");
 	changeE(&nbyte);
-	fread(&intdat,sizeof(int),1,f);
+	chacon::read_exact(&intdat,sizeof(int),1,f, "readGRD");
 	changeE(&intdat);
-	fread(&xext,sizeof(float),1,f);
+	chacon::read_exact(&xext,sizeof(float),1,f, "readGRD");
 	changeE(&xext);
-	fread(&yext,sizeof(float),1,f);
+	chacon::read_exact(&yext,sizeof(float),1,f, "readGRD");
 	changeE(&yext);
-	fread(&zext,sizeof(float),1,f);
+	chacon::read_exact(&zext,sizeof(float),1,f, "readGRD");
 	changeE(&zext);
-	fread(&a1,sizeof(float),1,f);
+	chacon::read_exact(&a1,sizeof(float),1,f, "readGRD");
 	changeE(&a1);
-	fread(&a2,sizeof(float),1,f);
+	chacon::read_exact(&a2,sizeof(float),1,f, "readGRD");
 	changeE(&a2);
-	fread(&a3,sizeof(float),1,f);
+	chacon::read_exact(&a3,sizeof(float),1,f, "readGRD");
 	changeE(&a3);
-	fread(&x11,sizeof(float),1,f);
+	chacon::read_exact(&x11,sizeof(float),1,f, "readGRD");
 	changeE(&x11);
-	fread(&x22,sizeof(float),1,f);
+	chacon::read_exact(&x22,sizeof(float),1,f, "readGRD");
 	changeE(&x22);
-	fread(&y11,sizeof(float),1,f);
+	chacon::read_exact(&y11,sizeof(float),1,f, "readGRD");
 	changeE(&y11);
-	fread(&y22,sizeof(float),1,f);
+	chacon::read_exact(&y22,sizeof(float),1,f, "readGRD");
 	changeE(&y22);
-	fread(&z11,sizeof(float),1,f);
+	chacon::read_exact(&z11,sizeof(float),1,f, "readGRD");
 	changeE(&z11);
-	fread(&z22,sizeof(float),1,f);
+	chacon::read_exact(&z22,sizeof(float),1,f, "readGRD");
 	changeE(&z22);
-	fread(&i1,sizeof(int),1,f);
+	chacon::read_exact(&i1,sizeof(int),1,f, "readGRD");
 	changeE(&i1);
-	fread(&i2,sizeof(int),1,f);
+	chacon::read_exact(&i2,sizeof(int),1,f, "readGRD");
 	changeE(&i2);
-	fread(&i3,sizeof(int),1,f);
+	chacon::read_exact(&i3,sizeof(int),1,f, "readGRD");
 	changeE(&i3);
-	fread(&i,sizeof(int),1,f);
-	fread(&i,sizeof(int),1,f);
+	chacon::read_exact(&i,sizeof(int),1,f, "readGRD");
+	chacon::read_exact(&i,sizeof(int),1,f, "readGRD");
 
 	i1++;
 	i2++;
@@ -1936,7 +1943,7 @@ vlVolume *readGRD(char *filename)
 	for(z=0;z<i3;z++)
 		for(y=0;y<i2;y++)
 		{
-			fread(buffer,sizeof(float),i1,f);
+			chacon::read_exact(buffer,sizeof(float),i1,f, "readGRD");
 			i=0;
 			for(x=0;x<i1;x++)
 			{
@@ -1947,8 +1954,8 @@ vlVolume *readGRD(char *filename)
 				vol->setVoxel(pos,aux);
 				i++;
 			}
-			fread(&i,sizeof(int),1,f);
-			fread(&i,sizeof(int),1,f);
+			chacon::read_exact(&i,sizeof(int),1,f, "readGRD");
+			chacon::read_exact(&i,sizeof(int),1,f, "readGRD");
 		}
 
 
@@ -1973,12 +1980,12 @@ vlVolume* readACNT(char *filename)
 		exit(1);
 	}
 
-	fgets(comment,1000,f);
+	chacon::gets_exact(comment,1000,f, "readACNT");
 
-	fscanf(f,"%f %f %d\n",&posx,&unitsx,&dimx);
-	fscanf(f,"%f %f %d\n",&posy,&unitsy,&dimy);
-	fscanf(f,"%f %f %d\n",&posz,&unitsz,&dimz);
-	fgets(comment,1000,f);
+	chacon::scan_exact(fscanf(f,"%f %f %d\n",&posx,&unitsx,&dimx), 3, "readACNT");
+	chacon::scan_exact(fscanf(f,"%f %f %d\n",&posy,&unitsy,&dimy), 3, "readACNT");
+	chacon::scan_exact(fscanf(f,"%f %f %d\n",&posz,&unitsz,&dimz), 3, "readACNT");
+	chacon::gets_exact(comment,1000,f, "readACNT");
 
 
 
@@ -1988,7 +1995,7 @@ vlVolume* readACNT(char *filename)
 
 	iter.begin();
 	do{
-		fscanf(f,"%f\n",&buffer);
+		chacon::scan_exact(fscanf(f,"%f\n",&buffer), 1, "readACNT");
 		iter.set(buffer);
 	}while(iter.next());
 

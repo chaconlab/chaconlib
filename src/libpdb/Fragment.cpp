@@ -17,7 +17,7 @@ Fragment:: Fragment()
   father=NULL;
 }
 
-Fragment:: Fragment(Tname name, int i_nid, int i_npos,char i_letter)
+Fragment:: Fragment(const Tname name, int i_nid, int i_npos,char i_letter)
 {
   copy_tname(id, name);
 

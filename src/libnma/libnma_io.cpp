@@ -18,6 +18,7 @@
 #include <libnma_io.h>
 #include <sstream>
 #include <iostream>
+#include <libtools/include/checked_io.h>
 
 // Memory allocator
 void *allocate(size_t size, char *message)
@@ -45,7 +46,7 @@ void *reallocate(void *pointer, size_t size, char *message)
 // Saves & Normalizes eigenpairs according to "ptraj" format (normalizes by default)
 void save_ptraj_modes (char * name, int size, int start_mode, int end_mode, floating *eigval, floating *eigvect,bool norm_switch)
 {
-	floating vectorrmsd,norm;
+	floating vectorrmsd,norm = 0;
 	FILE *out;
 	int i,j,nmodes;
 	nmodes=end_mode-start_mode;
@@ -88,7 +89,7 @@ void save_ptraj_modes (char * name, int size, int start_mode, int end_mode, floa
 // Saves & Normalizes eigenpairs with "ptraj" format (normalizes by default) SINGLE PRECISION
 void save_ptraj_modes (char * name, int size, int start_mode, int end_mode, float *eigval, float *eigvect,bool norm_switch)
 {
-	double vectorrmsd,norm;
+	double vectorrmsd,norm = 0.0;
 	FILE *out;
 	int i,j,nmodes;
 	nmodes=end_mode-start_mode;
@@ -137,7 +138,7 @@ void reverse_ptraj(double *eval,double *evec,int size,int nevs)
 {
 	int i,j,k;
 	double val; // value buffer
-	double *vec; // vector buffer
+	double *vec = NULL; // vector buffer
 
 	if(evec!=NULL)
 		if(!(vec=(double *)malloc(sizeof(double)*size)))
@@ -249,12 +250,12 @@ int read_ptraj( char * file, double **evect, double **evals, int *numatoms, int 
 	{
 		if( strncmp(word,"****",4) == 0 )
 		{ // Reads NM index
-			fscanf(f_file,"%d",&n_index);
+			chacon::scan_exact(fscanf(f_file,"%d",&n_index), 1, "read_ptraj");
 			n_index -= 1; // "n_index" is the vector index
-			fscanf(f_file,"%lf",values+n_index);
+			chacon::scan_exact(fscanf(f_file,"%lf",values+n_index), 1, "read_ptraj");
 			for(int i=0; i< (*n_components); i++)
 			{ // Reads NM	vector coordinates
-				fscanf(f_file,"%lf",vector + n_index * (*n_components) + i);
+				chacon::scan_exact(fscanf(f_file,"%lf",vector + n_index * (*n_components) + i), 1, "read_ptraj");
 			}
 		}
 	}
@@ -310,13 +311,13 @@ trs *read_ptraj( char * file, int numatoms, int *n_vectors  )
 	{
 		if( strncmp(word,"****",4) == 0 )
 		{ // Reads NM index
-			fscanf(f_file,"%d %f",&n_index,&nulo);
+			chacon::scan_exact(fscanf(f_file,"%d %f",&n_index,&nulo), 2, "read_ptraj");
 			n_index -= 1; // "n_index" is the vector index
 			for(int i=0; i< numatoms; i++)
 			{ // Reads NM	vector coordinates
-				fscanf(f_file,"%f %f %f",&(vector + n_index * numatoms + i)->x
+				chacon::scan_exact(fscanf(f_file,"%f %f %f",&(vector + n_index * numatoms + i)->x
 						,&(vector + n_index * numatoms + i)->y
-						,&(vector + n_index * numatoms + i)->z);
+						,&(vector + n_index * numatoms + i)->z), 3, "read_ptraj");
 			}
 		}
 	}
@@ -515,7 +516,7 @@ int fixFrag( char *file, Macromolecule *mol, tri *props,bool *fixed)
 	pdbIter *iter_frags; // iter residues
 	num_res = mol->get_num_fragments();
 
-	fscanf(ffix,"%d",&num_fix); // gets first fixed residue number
+	if(fscanf(ffix,"%d",&num_fix) != 1) {} // gets first fixed residue number (an empty list leaves it as it was)
 	for( iter_seg->pos_segment = 0; !iter_seg->gend_segment(); iter_seg->next_segment() )
 	{
 		// Inter-segment Internal Coordinates are allways mobile
@@ -546,7 +547,7 @@ int fixFrag( char *file, Macromolecule *mol, tri *props,bool *fixed)
 				ic_index++;
 			}
 			if( res_index == num_fix && num_fix < num_res)
-				fscanf(ffix,"%d",&num_fix);
+				if(fscanf(ffix,"%d",&num_fix) != 1) {} // end of the list: num_fix keeps its last value
 			res_index++;
 		}
 		delete iter_frags;
@@ -567,7 +568,6 @@ int read_fixIC( char *file, Macromolecule *mol, tri *props,bool *fixed)
 	int num_ic = 0; // counts the mobile IC's
 	int ic_index = 0;
 	int res_index = 0;
-	int num_res;
 
 	FILE *ffix;
 	if( !(ffix = fopen(file,"r")) )
@@ -579,7 +579,6 @@ int read_fixIC( char *file, Macromolecule *mol, tri *props,bool *fixed)
 	Segment *seg;
 	pdbIter *iter_seg = new pdbIter( mol ); // Iterator to screen segments
 	pdbIter *iter_frags; // iter residues
-	num_res = mol->get_num_fragments();
 
 	// First, setting all mobile...
 	for( iter_seg->pos_segment = 0; !iter_seg->gend_segment(); iter_seg->next_segment() )
@@ -622,7 +621,7 @@ int read_fixIC( char *file, Macromolecule *mol, tri *props,bool *fixed)
 //   [angle]= (0=fix / 1=mobile) All allways required! (according to fragment ID)
 // "fixed" array must be already allocated for full- "size" elements!
 // Returns the number of mobile variables
-int read_fixDH( char *file, Macromolecule *mol, tri *props,bool *fixed, int type, int model, bool *addrot)
+int read_fixDH( char *file, Macromolecule *mol, tri *props,bool *fixed, int type, int model, bool */*addrot*/)
 {
 	bool debug=false;
 	// Mobile Internal Coordinates selection
@@ -682,7 +681,7 @@ int read_fixDH( char *file, Macromolecule *mol, tri *props,bool *fixed, int type
 			{
 				fixed[ic_index] = true; // mobile
 				num_ic++; // counts the mobile IC's
-				fscanf(ffix,"%d %d",&num_fix,&rotrans);
+				if(fscanf(ffix,"%d %d",&num_fix,&rotrans) != 2) {} // a short file leaves the values of the previous line
 				if(debug)
 					printf("seg= %2d  -->  %d %d\n",iter_seg->pos_segment,num_fix,rotrans);
 
@@ -713,7 +712,7 @@ int read_fixDH( char *file, Macromolecule *mol, tri *props,bool *fixed, int type
 			// if Protein fragment
 			if( fragtype == tmol_protein )
 			{
-				fscanf(ffix,"%d %d %d %d",&num_fix,&phi,&chi,&psi);
+				if(fscanf(ffix,"%d %d %d %d",&num_fix,&phi,&chi,&psi) != 4) {} // a short file leaves the values of the previous line
 				if(debug)
 					printf("%d %d %d %d  type= %d\n",num_fix,phi,chi,psi,fragtype);
 
@@ -786,7 +785,7 @@ int read_fixDH( char *file, Macromolecule *mol, tri *props,bool *fixed, int type
 			else if( resn == GUA || resn == ADE || resn == CYT || resn == URA ||
 					 resn == DGUA || resn == DADE || resn == DCYT || resn == DTHY )
 			{
-				fscanf(ffix,"%d %d %d %d %d %d %d",&num_fix,&angle[0],&angle[1],&angle[2],&angle[3],&angle[4],&angle[5]);
+				if(fscanf(ffix,"%d %d %d %d %d %d %d",&num_fix,&angle[0],&angle[1],&angle[2],&angle[3],&angle[4],&angle[5]) != 7) {} // a short file leaves the values of the previous line
 				if(debug)
 					printf("%d %d %d %d %d %d %d\n",num_fix,angle[0],angle[1],angle[2],angle[3],angle[4],angle[5]);
 
@@ -900,7 +899,7 @@ int read_fixRes( char *file, Macromolecule *mol, int *fixed)
 			isfixed = false; // by default, false
 			for(int i=0; i<interchain && !isfixed; i++)
 			{
-				fscanf(ffix,"%d %d",&num_fix,&rotrans);
+				if(fscanf(ffix,"%d %d",&num_fix,&rotrans) != 2) {} // a short file leaves the values of the previous line
 				if(debug)
 					printf("seg= %2d  -->  %d %d\n",iter_seg->pos_segment,num_fix,rotrans);
 
@@ -935,7 +934,7 @@ int read_fixRes( char *file, Macromolecule *mol, int *fixed)
 			// if Protein fragment
 			if( fragtype == tmol_protein )
 			{
-				fscanf(ffix,"%d %d %d %d",&num_fix,&phi,&chi,&psi);
+				if(fscanf(ffix,"%d %d %d %d",&num_fix,&phi,&chi,&psi) != 4) {} // a short file leaves the values of the previous line
 				if(debug)
 					printf("%d %d %d %d  type= %d\n",num_fix,phi,chi,psi,fragtype);
 
@@ -953,7 +952,7 @@ int read_fixRes( char *file, Macromolecule *mol, int *fixed)
 			else if( resn == GUA || resn == ADE || resn == CYT || resn == URA ||
 					 resn == DGUA || resn == DADE || resn == DCYT || resn == DTHY )
 			{
-				fscanf(ffix,"%d %d %d %d %d %d %d",&num_fix,&angle[0],&angle[1],&angle[2],&angle[3],&angle[4],&angle[5]);
+				if(fscanf(ffix,"%d %d %d %d %d %d %d",&num_fix,&angle[0],&angle[1],&angle[2],&angle[3],&angle[4],&angle[5]) != 7) {} // a short file leaves the values of the previous line
 				if(debug)
 					printf("%d %d %d %d %d %d %d\n",num_fix,angle[0],angle[1],angle[2],angle[3],angle[4],angle[5]);
 
@@ -1312,7 +1311,7 @@ void write_SSfile(char *ss,int nss,char *file)
 // Shows a triangular packed matrix (standard output)
 template <class T1>
 static inline __attribute__((always_inline))
-void show_matrix_impl(T1 *matrix, int size, char *name, const char *text1, const char *text2)
+void show_matrix_impl(T1 *matrix, int size, const char *name, const char *text1, const char *text2)
 {
 	int i=0;
 	int j=0;
@@ -1330,13 +1329,13 @@ void show_matrix_impl(T1 *matrix, int size, char *name, const char *text1, const
 	}
 }
 
-void show_matrix(floating *matrix, int size, char *name)
+void show_matrix(floating *matrix, int size, const char *name)
 {
 	show_matrix_impl<floating>(matrix, size, name, "%12.5f ", "%12.5f ");
 }
 
 // Shows a triangular packed matrix (standard output) with single precision
-void show_matrix(float *matrix, int size, char *name)
+void show_matrix(float *matrix, int size, const char *name)
 {
 	show_matrix_impl<float>(matrix, size, name, "%10.5f ", "%10.5f ");
 }
@@ -1496,14 +1495,14 @@ void read_matrix(floating **p_matrix, int *p_size, char *name)
 	long int j=0;
 	long int size;
 	FILE *f_file;
-	floating *matrix;
+	floating *matrix = NULL;
 
 	if( !(f_file = fopen(name, "r") ) )
 	{
 		printf("Msg(read_matrix): I'm sorry, unable to open %s file\nForcing exit\n",name);
 		exit(1);
 	}
-	fscanf(f_file,"%d",p_size); // getting size
+	chacon::scan_exact(fscanf(f_file,"%d",p_size), 1, "read_matrix"); // getting size
 	size = *p_size;
 
 	// allocating memory
@@ -1520,7 +1519,7 @@ void read_matrix(floating **p_matrix, int *p_size, char *name)
 
 	for ( i = 0; i < size; i++ )
 		for ( j = i; j < size; j++ ) // diagonal included
-			fscanf(f_file,"%lf",&matrix[i + j*(j+1)/2]);
+			chacon::scan_exact(fscanf(f_file,"%lf",&matrix[i + j*(j+1)/2]), 1, "read_matrix");
 	fclose(f_file);
 }
 
@@ -1532,7 +1531,7 @@ void read_matrixB(floating **p_matrix, int *p_size, char *name)
 	long int j=0;
 	long int size;
 	FILE *f_file;
-	floating *matrix;
+	floating *matrix = NULL;
 	floating dsize;
 	fprintf(stderr,"Hi I'm inside read_matrixB ...\n");
 
@@ -1541,7 +1540,7 @@ void read_matrixB(floating **p_matrix, int *p_size, char *name)
 		printf("Msg(read_matrixB): I'm sorry, unable to open %s file\nForcing exit\n",name);
 		exit(1);
 	}
-	fread(&dsize,sizeof(floating),1,f_file); // getting size
+	chacon::read_exact(&dsize,sizeof(floating),1,f_file, "read_matrixB"); // getting size
 	*p_size = (int) dsize; // casting double into integer
 	size = *p_size;
 
@@ -1561,7 +1560,7 @@ void read_matrixB(floating **p_matrix, int *p_size, char *name)
 
 	for ( i = 0; i < size; i++ )
 		for ( j = i; j < size; j++ ) // diagonal included
-			fread(&matrix[i + j*(j+1)/2],sizeof(floating),1,f_file);
+			chacon::read_exact(&matrix[i + j*(j+1)/2],sizeof(floating),1,f_file, "read_matrixB");
 	fprintf(stderr,"Hi I've finished (inside read_matrixB) ...\n");
 	fclose(f_file);
 	fprintf(stderr,"Hi I've closed file (inside read_matrixB) ...\n");
@@ -1575,7 +1574,7 @@ void read_matrixB2(floating **p_matrix, int *p_size, char *name)
 	long int j=0;
 	long int size;
 	FILE *f_file;
-	floating *matrix;
+	floating *matrix = NULL;
 	floating dsize;
 
 	if( !(f_file = fopen(name, "r") ) )
@@ -1583,7 +1582,7 @@ void read_matrixB2(floating **p_matrix, int *p_size, char *name)
 		printf("Msg(read_matrixB2): I'm sorry, unable to open %s file\nForcing exit\n",name);
 		exit(1);
 	}
-	fread(&dsize,sizeof(floating),1,f_file); // getting size
+	chacon::read_exact(&dsize,sizeof(floating),1,f_file, "read_matrixB2"); // getting size
 	*p_size = (int) dsize; // casting double into integer
 	size = *p_size;
 
@@ -1602,7 +1601,7 @@ void read_matrixB2(floating **p_matrix, int *p_size, char *name)
 
 	for(j=size-1; j >= 0; j--) // b --> dihedrals (column)
 		for(i=0; i <= j; i++)	 // i --> dihedrals (row)
-			fread(&matrix[i + j*(j+1)/2],sizeof(floating),1,f_file);
+			chacon::read_exact(&matrix[i + j*(j+1)/2],sizeof(floating),1,f_file, "read_matrixB2");
 
 	fclose(f_file);
 }
@@ -1613,8 +1612,8 @@ void read_matrixB2(floating **p_matrix, int *p_size, char *name)
 // *******************************************************************************
 void save_ascii_modes (int size, int start_mode, int end_mode, float *eigval, float *eigvect)
 {
-	float current_ampl, vectorrmsd,maximumamplitude;
-	char file_name[8];
+	float current_ampl, vectorrmsd = 0.0,maximumamplitude = 0.0;
+	char file_name[16];
 	FILE *out;
 	int i,j;
 

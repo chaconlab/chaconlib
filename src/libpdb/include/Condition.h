@@ -68,7 +68,7 @@ class Condition{
   * Introduces names of atoms to search
   * @param cad: list of atoms
   */
-  void add(char *cad);
+  void add(const char *cad);
 
   /**
   * Checks if a atom name and a position are valid for the selection

@@ -5,8 +5,8 @@
 
 extern "C"
 {
-	int dpotrf_(char *uplo, int *n, double *a, int *lda, int *info);
-	void dpotrs_( char *uplo, int *n, int *nrhs, double *A, int *lda, double *B, int *ldb, int *info );
+	int dpotrf_(const char *uplo, int *n, double *a, int *lda, int *info);
+	void dpotrs_( const char *uplo, int *n, int *nrhs, double *A, int *lda, double *B, int *ldb, int *info );
 }
 
 // Normalizes a vector (1 length): c = norm(c)

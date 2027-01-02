@@ -43,7 +43,7 @@
 // CRandomMersenne *rg; // Mersenne Twister global object
 
 // Mon: Remove REVERSE here!!! (not used)
-int	bondselect_marker(int nr_atoms_loop, int *marker,int *previous, int reverse)
+int	bondselect_marker(int nr_atoms_loop, int *marker,int *previous, int /*reverse*/)
 {
 	int marker_count;
 	int marker_list[100];
@@ -76,7 +76,7 @@ int	bondselect_marker(int nr_atoms_loop, int *marker,int *previous, int reverse)
 }
 
 // Mon: Remove REVERSE here!!! (not used)
-int	bondselect_marker2(int nr_atoms_loop, int *marker,int *previous, int reverse)
+int	bondselect_marker2(int nr_atoms_loop, int *marker,int *previous, int /*reverse*/)
 {
 	int marker_count;
 	int marker_list[100];
@@ -478,7 +478,7 @@ void residuemarker_seq( Macromolecule *loop, int *residuemarker, int *seqnum)
 	delete iter1;
 }
 
-int clash(vlVolume *vlm, double** co, double**  p1co,  int nr_atoms_loop, int reverse, bool check_p1co)
+int clash(vlVolume *vlm, double** co, double**  p1co,  int nr_atoms_loop, int /*reverse*/, bool check_p1co)
 {
 	vlPoint3f pos;
 	float *m_pData = (float*)vlm->getVoxelVoidPtr(vlPoint3ui(0,0,0));
@@ -766,14 +766,14 @@ int intra_clash_cg(double **co,double **p1co, double fact_co, double fact_ocb, i
 			return 0;
 }
 
-int intra_clash_cg_ibond(double **co,double **p1co, double fact_co, double fact_ocb,  int bond_number, int nr_atoms_loop,int atomshift, int *marker2, int reverse, int cg_mode)
+int intra_clash_cg_ibond(double **co,double **/*p1co*/, double fact_co, double /*fact_ocb*/,  int bond_number, int nr_atoms_loop,int atomshift, int */*marker2*/, int /*reverse*/, int /*cg_mode*/)
 {
 	double d; // required by ISNEAR
 
 
 	for (int i = bond_number; i < nr_atoms_loop; i++) {
 
-		for (int j = i - atomshift; j = 0; j--) // BBi vs BBj
+		for (int j = i - atomshift; (j = 0); j--) // BBi vs BBj. BUG kept: the condition assigns 0, so this loop never runs (docs/REFACTOR.md)
 					ISNEAR(co[i],co[j],fact_co)
 
 		for (int j = i + atomshift; j < nr_atoms_loop; j++) // BBi vs BBj
@@ -796,7 +796,7 @@ int intra_clash_cg_ibond(double **co,double **p1co, double fact_co, double fact_
 void co2map_real( vlVolume *vol, float res, int nat, double **co)
 {
 	vlPoint3ui *position;
-	float eweight, value;
+	float eweight, value = 0.0;
 	float g_cte, kg;
 	int g_width, x[2], y[2], z[2];
 	float gx, gy, gz, dist;
@@ -906,7 +906,7 @@ void co2map_real( vlVolume *vol, float res, int nat, double **co)
 void co2map_real( vlVolume *vol, float res, int nat, double **co, double **pco, int cg, int *residuemarker)
 {
 	vlPoint3ui *position;
-	float eweight, value;
+	float eweight, value = 0.0;
 	float g_cte, kg;
 	int g_width, x[2], y[2], z[2];
 	float gx, gy, gz, dist;
@@ -1106,7 +1106,7 @@ int roundFloat_( float x )
 
 
 // Write Multi-PDB file (N, CA, C, O, H, HA2)
-void multiPDB(double **co,double **p1co,double **p2co,int number_loops,int number_residues, char *name, char **secu, int start)
+void multiPDB(double **co,double **p1co,double **/*p2co*/,int number_loops,int number_residues, char *name, char **secu, int start)
 {	//:INFO: debugged once ---> looks Ok ---> only nomenclature H atoms*/
 
 	FILE* p_file;
@@ -1115,7 +1115,7 @@ void multiPDB(double **co,double **p1co,double **p2co,int number_loops,int numbe
 	if (p_file == NULL)
 		printf("%s opening failed\n",name);
 
-	char *format = "%-6s%5d %4s %3s %1s%4d%4s%8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n";		//:REMARK:	PDB format---exact format
+	const char *format = "%-6s%5d %4s %3s %1s%4d%4s%8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n";		//:REMARK:	PDB format---exact format
 
 	int index;
 	for (int i = 0; i < number_loops; i++)
@@ -1149,7 +1149,7 @@ void multiPDB_cg(double **co,double **p1co,int number_loops,int number_residues,
 	if (p_file == NULL)
 		printf("%s opening failed\n",name);
 
-	char *format = "%-6s%5d %4s %3s %c%4d%4s%8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n";		//:REMARK:	PDB format---exact format
+	const char *format = "%-6s%5d %4s %3s %c%4d%4s%8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n";		//:REMARK:	PDB format---exact format
 
 	int index;
 	for (int i = 0; i < number_loops; i++)
@@ -1198,7 +1198,7 @@ void multiPDB_write(double **co,int number_loops,int number_residues_loop, char 
 	}
 
 	int index;
-	char *format = "%-6s%5d %4s %3s %1s%4d%4s%8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n";	  //:REMARK:	PDB format---exact format critical
+	const char *format = "%-6s%5d %4s %3s %1s%4d%4s%8.3lf%8.3lf%8.3lf%6.2lf%6.2lf\n";	  //:REMARK:	PDB format---exact format critical
 
 	for (int i = 0; i < number_loops-1; i++)
 	{
@@ -1313,7 +1313,7 @@ float **map_bin2(float **map, float thr, int size)
 {
 	double acum=0.0;
 	float d_max;
-	int i_max,j_max;
+	int i_max = 0,j_max = 0;
 	float **mapb;
 
 	mapb = (float **) malloc( sizeof(float *) * size);
@@ -1349,8 +1349,8 @@ float **map_bin2(float **map, float thr, int size)
 float map_cutoff(float **map, float thr, int size)
 {
 	double acum=0.0;
-	float d_max;
-	int i_max,j_max;
+	float d_max = 0.0;
+	int i_max = 0,j_max = 0;
 	float **mapb;
 
 	mapb = (float **) malloc( sizeof(float *) * size);
@@ -1393,7 +1393,7 @@ float **map_bin3(float **map, float thr, int size)
 	float **out_map;
 	double aux = 0.0, acum = 0.0;
 	bool cambio=true;
-	float probthr;
+	float probthr = 0.0;
 
 	out_map = (float **) malloc( sizeof(float *) *size);
 	for( int i=0; i<size; i++)
@@ -1543,11 +1543,11 @@ float **map_mergeh3(float ***map, float **map2, int k, int size, float factor)
 // Plots a 2D map and (optionally) phi and psi values.
 void paint_map_point(float **map,int size, char *file, int indexphi, int indexpsi)
 {
-	float ang_i,ang_j, ang_indexphi, ang_indexpsi;
+	float ang_i,ang_j;
 	FILE *f_file;
 	if( !(f_file = fopen(file,"w")) )
 	{
-		printf("Reading input error! file %s\n",f_file);
+		printf("Reading input error! file %s\n",file);
 		exit(1);
 	}
 
@@ -1560,8 +1560,6 @@ void paint_map_point(float **map,int size, char *file, int indexphi, int indexps
 
 			if((i == indexphi) && (j == indexpsi))
 			{
-				ang_indexphi = (180.0/M_PI)*(index2angle(indexphi,size));
-				ang_indexpsi = (180.0/M_PI)*index2angle(indexpsi,size);
 				fprintf(f_file, "%10.5f %10.5f %10.5f \n", ang_i, ang_j, 5.0);
 			}
 			else
@@ -1587,7 +1585,7 @@ void paint_maps_points(float ***maps, int size, int nres, char *base, double *di
 	int indexphi, indexpsi, index;
 	double anglephi, anglepsi;
 	char file[100];
-	char num[10];
+	char num[16];
 
 	for(int i = 0; i < nres; i++ )
 	{
@@ -1641,12 +1639,12 @@ void paint_maps_points(float ***maps, int size, int nres, char *base, double *di
 //         base --> Output files base name
 //         nsol --> Number of solutions
 // OUTPUT: One Ramachandran map per aminoacid with current dihedral angles represented therein.
-void paint_all_dihedrals(double *dihedral_angle, int size, int nres, int reverse, char *base, int nsol )
+void paint_all_dihedrals(double *dihedral_angle, int /*size*/, int nres, int reverse, char *base, int nsol )
 {
 	int index;
 	double anglephi, anglepsi;
 	char file[500];
-	char num[10];
+	char num[16];
 	int natoms = nres*3;
 	FILE *f_file;
 
@@ -1664,7 +1662,7 @@ void paint_all_dihedrals(double *dihedral_angle, int size, int nres, int reverse
 
 		if( !(f_file = fopen(file,"w")) )
 		{
-			printf("Reading input error! file %s\n",f_file);
+			printf("Reading input error! file %s\n",file);
 			exit(1);
 		}
 
@@ -1694,7 +1692,7 @@ void paint_all_dihedrals(double *dihedral_angle, int size, int nres, int reverse
 
 // CHECK (and count) ALL DIHEDRAL ANGLES
 // count_bad --> true= return the total number of aminoacids with bad dihedrals, false= return 1 as soon as any aminoacid has bad dihedrals (default)
-int check_angles(float ***binmap, double *dihedral, int size, int nr_atoms_loop, int reverse, bool count_bad, int *marker, float *cutoffs)
+int check_angles(float ***binmap, double *dihedral, int size, int nr_atoms_loop, int reverse, bool count_bad, int */*marker*/, float *cutoffs)
 {
 	int indexpsi,indexphi;
 	int bad_angles = 0;
@@ -1753,7 +1751,7 @@ int check_angles(float ***binmap, double *dihedral, int size, int nr_atoms_loop,
 }
 
 // CHECK JUST A GIVEN DIHEDRAL ANGLES PAIR (returns 1 if bad angles or 0 if OK)
-int check_angles_final(float **binmap, double ang_phi, double ang_psi, int size, int nr_atoms_loop, float cutoff)
+int check_angles_final(float **binmap, double ang_phi, double ang_psi, int size, int /*nr_atoms_loop*/, float cutoff)
 {
 	int indexphi,indexpsi;
 
@@ -1770,7 +1768,7 @@ int check_angles_final(float **binmap, double ang_phi, double ang_psi, int size,
 // angle --> Given Phi or Psi (fixed)
 // isphi --> =true if "angle" is Phi, =false otherwise.
 // count_bad --> =true, counts the number of valid Ramachandran map positions (default = false)
-int check1angle(float **binmap, double angle, bool isphi, int size, int reverse, bool count_bad, float cutoff)
+int check1angle(float **binmap, double angle, bool isphi, int size, int /*reverse*/, bool count_bad, float cutoff)
 {
 	int nbad = 0; // counts bads
 	int index = angle2index(angle,size);
@@ -1970,7 +1968,7 @@ void show_points_angle(float anglephi, float anglepsi, int size, char *file)
 	FILE *f_file;
 	if( !(f_file = fopen(file,"w")) )
 	{
-		printf("Reading input error! file %s\n",f_file);
+		printf("Reading input error! file %s\n",file);
 		exit(1);
 	}
 

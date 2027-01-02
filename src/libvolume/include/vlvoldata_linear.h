@@ -338,7 +338,7 @@ inline bool vlVolDataLayout<DataType, vlLayout::Linear>::setVoxel(const vlPoint3
  * @return true if the voxel is set, false otherwise
  */
  template <class DataType>
- inline bool vlVolDataLayout<DataType, vlLayout::Linear>::incVoxel(const vlPoint3f & position, DataType voxel)
+ inline bool vlVolDataLayout<DataType, vlLayout::Linear>::incVoxel(const vlPoint3f & /*position*/, DataType /*voxel*/)
  {
    return true;
  }
@@ -425,7 +425,7 @@ template <> inline bool vlVolDataLayout<float, vlLayout::Linear>::incVoxel(const
 template <class DataType>
 inline bool vlVolDataLayout<DataType, vlLayout::Linear>::clear(const uint8 data)
 {
-  if(memset(this->m_pData, data, sizeof(DataType)*this->m_step.z()*this->m_dim.z())) {
+  if(memset((void *)this->m_pData, data, sizeof(DataType)*this->m_step.z()*this->m_dim.z())) {
     this->m_dirty = true;
     return (true);
   }else

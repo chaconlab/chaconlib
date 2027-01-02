@@ -87,11 +87,12 @@ void Macromolecule::info( FILE *file )
 	Molecule *p;
 	Fragment *frag;
 	// Atom *a;
+	// sized for the longest line each can hold: lineC = lineM + 27, lineS = lineC + lineCv + 30
 	char lineM[100];
 	char lineMv[100];
-	char lineC[100];
+	char lineC[128];
 	char lineCv[100];
-	char lineS[100];
+	char lineS[260];
 
 	fprintf( file, "molinf>\n");
 	fprintf( file, "molinf> Mol Chains   Segments    Atoms\n");
@@ -126,9 +127,9 @@ void Macromolecule::info( FILE *file )
 				cad = ( Chain * ) p->getCurrent();
 
 				if(cont_ch == 1)
-					sprintf(lineC, "%s %3d->%c %d",lineM,cont_ch,cad->getName()[0], cad->getLimit());
+					snprintf(lineC, sizeof(lineC), "%s %3d->%c %d",lineM,cont_ch,cad->getName()[0], cad->getLimit());
 				else
-					sprintf(lineC, "%s %3d->%c %d",lineMv,cont_ch,cad->getName()[0], cad->getLimit());
+					snprintf(lineC, sizeof(lineC), "%s %3d->%c %d",lineMv,cont_ch,cad->getName()[0], cad->getLimit());
 				sprintf(lineCv, "%s",lineMv);
 				cont_seg = 0;
 				contF = true;
@@ -140,16 +141,16 @@ void Macromolecule::info( FILE *file )
 					if(cont_seg == 1)
 					{
 						if(seg->getMolType()==tmol_protein)
-							sprintf(lineS, "%s\n%s %3d %5d aa",lineC,lineCv,cont_seg,seg->getLimit());
+							snprintf(lineS, sizeof(lineS), "%s\n%s %3d %5d aa",lineC,lineCv,cont_seg,seg->getLimit());
 						if(seg->getMolType()==tmol_nacid)
-							sprintf(lineS, "%s\n%s %3d %5d na",lineC,lineCv,cont_seg,seg->getLimit());
+							snprintf(lineS, sizeof(lineS), "%s\n%s %3d %5d na",lineC,lineCv,cont_seg,seg->getLimit());
 					}
 					else
 					{
 						if(seg->getMolType()==tmol_protein)
-							sprintf(lineS, "%s %3d %5d aa",lineCv,cont_seg,seg->getLimit());
+							snprintf(lineS, sizeof(lineS), "%s %3d %5d aa",lineCv,cont_seg,seg->getLimit());
 						if(seg->getMolType()==tmol_nacid)
-							sprintf(lineS, "%s %3d %5d na",lineCv,cont_seg,seg->getLimit());
+							snprintf(lineS, sizeof(lineS), "%s %3d %5d na",lineCv,cont_seg,seg->getLimit());
 					}
 					cont = 0;
 					contR = true;
@@ -538,8 +539,8 @@ Macromolecule * Macromolecule::select( Conditions * cond, bool positive, bool in
 
 	Segment * seg2;
 	Chain * cad2;
-	Molecule * mol2;
-	Fragment * res2;
+	Molecule * mol2 = NULL;
+	Fragment * res2 = NULL;
 
 
 	Macromolecule * m = new Macromolecule();
@@ -714,8 +715,8 @@ Macromolecule * Macromolecule::select_cpy( Conditions * cond, bool positive )
 
 	Segment * seg2;
 	Chain * cad2;
-	Molecule * mol2;
-	Fragment * res2;
+	Molecule * mol2 = NULL;
+	Fragment * res2 = NULL;
 
 
 	Macromolecule * m = new Macromolecule();
@@ -884,8 +885,8 @@ Macromolecule * Macromolecule::select_aaName( char **aaName )
 
 	Segment * seg2;
 	Chain * cad2;
-	Molecule * mol2;
-	Fragment * res2;
+	Molecule * mol2 = NULL;
+	Fragment * res2 = NULL;
 
 
 	Macromolecule * m = new Macromolecule();
@@ -1026,7 +1027,6 @@ float Macromolecule::minRmsd( Macromolecule * mol2, float mdest[4][4] )
 	double **ref_xlist;
 	double **mov_xlist;
 	bool end;
-	bool end2;
 	Tcoor pos1,pos2;
 	Atom *at,*at2;
 	int num_atoms=0;
@@ -1034,7 +1034,6 @@ float Macromolecule::minRmsd( Macromolecule * mol2, float mdest[4][4] )
 	num_atoms = get_num_atoms();
 
 	end = true;
-	end2 = true;
 
 	ref_xlist = (double **) malloc(sizeof(double *) * num_atoms );
 	mov_xlist = (double **) malloc(sizeof(double *) * num_atoms );
@@ -1064,7 +1063,7 @@ float Macromolecule::minRmsd( Macromolecule * mol2, float mdest[4][4] )
 		}
 
 		end = nextAtom();
-		end2 = (bool)mol2->nextAtom();
+		mol2->nextAtom();
 		natoms++;
 	}
 
@@ -1225,7 +1224,6 @@ float Macromolecule::minWRmsd( Macromolecule * mol2, float mdest[4][4], double *
 	double **ref_xlist;
 	double **mov_xlist;
 	bool end = true;
-	bool end2 = true;
 	Tcoor pos1,pos2;
 	Atom *at,*at2;
 	int num_atoms=0;
@@ -1260,7 +1258,7 @@ float Macromolecule::minWRmsd( Macromolecule * mol2, float mdest[4][4], double *
 		}
 
 		end = nextAtom();
-		end2 = mol2->nextAtom();
+		mol2->nextAtom();
 		natoms++;
 	}
 
@@ -1463,7 +1461,7 @@ float Macromolecule::rmsd( Macromolecule * mol2 )
 
 float Macromolecule::rmsd( Macromolecule * mol2, int **list, int total )
 {
-	bool end = true, end2 = true;
+	bool end = true;
 	Fragment *frag1,*frag2;
 	Atom * at, * at2;
 	Tcoor pos1, pos2;
@@ -1506,7 +1504,7 @@ float Macromolecule::rmsd( Macromolecule * mol2, int **list, int total )
 				}
 				suma += tmp;
 
-				end = frag1->next(); end2 = frag2->next();
+				end = frag1->next(); frag2->next();
 				natoms++;
 
 			}
@@ -1524,7 +1522,7 @@ float Macromolecule::rmsd( Macromolecule * mol2, int **list, int total )
 
 float Macromolecule::rmsd( Macromolecule * mol2, int **list, int total, Macromolecule *other1, Macromolecule *other2,int **list2, int total2)
 {
-	bool end = true, end2 = true;
+	bool end = true;
 	Fragment *frag1,*frag2;
 	Atom * at, * at2;
 	Tcoor pos1, pos2;
@@ -1571,7 +1569,7 @@ float Macromolecule::rmsd( Macromolecule * mol2, int **list, int total, Macromol
 				suma += tmp;
 				suma2 += tmp;
 				cont2 ++;
-				end = frag1->next(); end2 = frag2->next();
+				end = frag1->next(); frag2->next();
 				natoms++;
 
 			}
@@ -1617,7 +1615,7 @@ float Macromolecule::rmsd( Macromolecule * mol2, int **list, int total, Macromol
 				suma += tmp;
 				suma2 += tmp;
 				cont2 ++;
-				end = frag1->next(); end2 = frag2->next();
+				end = frag1->next(); frag2->next();
 				natoms++;
 			}
 
@@ -3664,11 +3662,11 @@ int Macromolecule::ppimatrices(float **cxyz, int **tpatom, int **spatom,  int **
 
 float Macromolecule::minRmsd( Macromolecule * mol2 )
 {
-	bool end = true, end2 = true;
+	bool end = true;
 	Atom * at, * at2;
 	Tcoor pos1, pos2;
 	float center1[3], center2[3];
-	double cent[3] [3], det, tmp, tmp1, handedness;
+	double det, tmp, tmp1, handedness;
 	int natoms;
 	double m[3][3], aa[3][3],err;
 	int i, j;
@@ -3692,10 +3690,6 @@ float Macromolecule::minRmsd( Macromolecule * mol2 )
 
 	geoCenter( center1 );
 	mol2->geoCenter( center2 );
-
-	for ( i = 0; i < 3; i++ )
-		for ( j = 0; j < 3; j++ )
-			cent[i] [j] = (double) center1[i] * center2[j];
 
 	/* Calculate correlation matrix */
 	initAll();
@@ -3726,7 +3720,7 @@ float Macromolecule::minRmsd( Macromolecule * mol2 )
 
 
 
-		end = nextAtom(); end2 = mol2->nextAtom();
+		end = nextAtom(); mol2->nextAtom();
 		natoms++;
 	}
 
@@ -3843,7 +3837,7 @@ float Macromolecule::minRmsd( Macromolecule * mol2 )
 	rms_ctx = sqrt( fabs( ev[0] ) ) + sqrt( fabs( ev[1] ) ) + handedness * sqrt( fabs( ev[2] ) );
 
 
-	end = true; end2 = true;
+	end = true;
 	initAll();
 	mol2->initAll();
 	natoms = 0;
@@ -3865,7 +3859,7 @@ float Macromolecule::minRmsd( Macromolecule * mol2 )
 			rms_sum += (tmp * tmp + tmp1 * tmp1);
 		}
 
-		end = nextAtom(); end2 = mol2->nextAtom();
+		end = nextAtom(); mol2->nextAtom();
 		natoms++;
 	}
 
@@ -4016,7 +4010,7 @@ bool sameResidues(Fragment * res1,Fragment *res2, float square_distance, float *
 
 
 int** Macromolecule::getInterface( Macromolecule * mol2, float distance, int *numContacts,
-		char ***interfaceC, bool withHET )
+		char ***interfaceC, bool /*withHET*/ )
 {
 	pdbIter *iterS1, *iterS2, *iter1, *iter2;
 	Fragment * res1,*res2;
@@ -4766,9 +4760,8 @@ char *Macromolecule::get_ss()
 	}
 	cad[num]='\0';
 
-	delete(prot_ca);
 	delete(iter);
-	delete(conds);
+	delete(prot_ca);
 
 	return cad;
 }
@@ -4913,7 +4906,7 @@ double Macromolecule::dist_profile( Macromolecule *mol2, double **profile, bool 
 //***********************************final**************************************
 
 
-void aux_min_w (double **d, int p, int i, int start, int end,  float *min1, float *min2)
+void aux_min_w (double **d, int p, int /*i*/, int start, int end,  float *min1, float *min2)
 {
 	int  minpos=-9999;
 

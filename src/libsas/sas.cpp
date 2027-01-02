@@ -10,6 +10,9 @@
 #include <libpdb/include/pdbIter.h>
 #include "sas.h"
 
+///Number of spheres. Global for being used by all functions of this file
+static int ns;
+
 namespace ASA
 {
 #define abs(x) ((x) >= 0 ? (x) : -(x))
@@ -307,9 +310,9 @@ void preSAS(pdbIter *iter ,SAS_t *sas,float in_wradprobe, VP_type option_VP)
 		Tcoor pos;
 		char name_atom[5];
 		PDB_Container *fath;
-		int aminoacid;
+		int aminoacid = 0;
 		float rad,rwater,asolpar;
-		int index_vp, index_type_atom;
+		int index_vp = 0, index_type_atom;
 
 		// option_VP is not working!!
 
@@ -546,7 +549,7 @@ float localSAS(pdbIter *iter,int num,SAS_t sas,bool prove)
 {
 
 	double area,a,dump;
-	int npole,nls;
+	int npole,nls = 0;
 	int narcs2;
 	int i,j;
 	int32 seed = (int32)time(0);        // random seed
@@ -659,7 +662,7 @@ float localSAS(pdbIter *iter,int num,SAS_t sas,bool prove)
 float localSAS(int start, int end, SAS_t sas, float *sasa, bool prove)
 {
 	double area,a,dump;
-	int npole,nls,nat;
+	int npole,nls = 0,nat;
 	int narcs2;
 	int i,j,sas_cont;
 	int32 seed = (int32)time(0);        // random seed
@@ -1700,7 +1703,7 @@ inline int new_arcs(int i, double **circles, double **arcsnew,  double *angles, 
 
 //___________________________________________________________
 
-inline int new_arcs_3(int i, double **circles, double **arcsnew,  double *angles, int nls, int *col)
+inline int new_arcs_3(int i, double **circles, double **arcsnew,  double *angles, int nls, int */*col*/)
 {
 
     /* Local variables */
@@ -2364,7 +2367,7 @@ inline int avintegral(double **circles, double **arcs,
 
 //_______________________________________________
 
-inline double aintegral(double **circles, double **arcs, int narcs, double r1, double z1)
+inline double aintegral(double **circles, double **arcs, int narcs, double r1, double /*z1*/)
 {
 
 

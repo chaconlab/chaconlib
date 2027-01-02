@@ -68,10 +68,12 @@ Macromolecule *cg_CA( Macromolecule *molNCAC, bool setmodel, bool equalmass, boo
 	{
 		iter = new pdbIter( molNCAC ); // iter to screen fragments (residues)
 		if(debug)
+		{
 			if(equalmass)
 				printf( "Msg(cg_CA): CA's will weight 1.0\n");
 			else
 				printf( "Msg(cg_CA): CA's will weight their residue mass.\n");
+		}
 
 		for ( iter->pos_segment = 0; !iter->gend_segment(); iter->next_segment() )
 		{
@@ -450,6 +452,7 @@ void mass_NCAC( Macromolecule *mol, bool equalmass, bool allatoms, bool equalnel
 	float inelec; // current number of electrons
 
 	if(debug)
+	{
 		if(equalmass) // mass = 1.0
 			if(allatoms)
 				printf( "Msg(mass_NCAC): CA, NH and CO, will weight 1.0\n");
@@ -460,6 +463,7 @@ void mass_NCAC( Macromolecule *mol, bool equalmass, bool allatoms, bool equalnel
 				printf( "Msg(mass_NCAC): NH and CO pseudo-atoms will weight 14 and 28, and CA the remaining residue mass.\n");
 			else
 				printf( "Msg(mass_NCAC): CA's will weight whole residue mass, NH = 0.0, and CO = 0.0\n");
+	}
 
 	for ( iter->pos_segment = 0; !iter->gend_segment(); iter->next_segment() )
 	{
@@ -594,6 +598,7 @@ void cg_3BBR2( Macromolecule *mol, bool equalmass, bool equalnelec, bool setnele
 
 	// Electronic Charges (more EM-like!)
 	if(setnelec)
+	{
 		if(equalnelec)
 		{
 			nelecCH = 1.0;
@@ -610,6 +615,7 @@ void cg_3BBR2( Macromolecule *mol, bool equalmass, bool equalnelec, bool setnele
 			nelecNH = 7 + 1;
 			nelecCO = 6 + 8;
 		}
+	}
 
 	// Masses
 	if(equalmass)
@@ -815,10 +821,12 @@ void mass_FA(Macromolecule *mol, bool equalmass, bool equalnelec, bool setnelec)
 	float imass,inelec;
 
 	if(debug)
+	{
 		if(equalmass)
 			printf( "Msg(mass_FA): Full-Atom model --> Atoms will weight 1.0\n");
 		else
 			printf( "Msg(mass_FA): Full-Atom model --> Atoms will weight their atomic mass.\n");
+	}
 
 	for ( iter->pos_atom = 0; !iter->gend_atom(); iter->next_atom() )
 	{
@@ -857,10 +865,12 @@ void mass_CAonly(Macromolecule *mol, bool equalmass)
 	float imass;
 
 	if(debug)
+	{
 		if(equalmass)
 			printf( "Msg(mass_CAonly): CA-only model --> Atoms will weight 1.0\n");
 		else
 			printf( "Msg(mass_CAonly): CA-only model --> Atoms will weight their whole redidue mass.\n");
+	}
 
 	for ( iter2->pos_fragment = 0, iter->pos_atom = 0; !iter2->gend_fragment();
 			iter2->next_fragment(), iter->next_atom() )
@@ -885,7 +895,7 @@ void backboner(Macromolecule *mol)
 	pdbIter *it_seg,*it_res,*it_at;
 	Segment *seg;
 	Residue *res;
-	Atom *at,*atO;
+	Atom *at,*atO = NULL;
 	int resn,num_res;
 	Tcoor posN,posCA,posC,posO,e1,e2;
 	float module;

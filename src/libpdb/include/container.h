@@ -88,7 +88,7 @@ protected:
   bool leafs;
   /// Returns the position of the first element with the name indicated
   ///param name: name to be search
-  int getPosition(Tname name);
+  int getPosition(const Tname name);
 
 public:
 
@@ -104,7 +104,7 @@ public:
   bool erase(int pos);
   /// Erases the sub-element with the name indicated. The sub-element is completly lost
   /// @param pos: name of the sub-element to be deleted
-  bool erase(Tname name);
+  bool erase(const Tname name);
   /// Erases all the sub-elements of the object
   bool eraseAll();
   /// Returns the number of sub-elements
@@ -132,7 +132,7 @@ public:
   bool remove(int pos);
   /// removes from the list a sub-element. The sub-element is not erased
   /// @param pos: name of the sub_element removed
-  bool remove(Tname name);
+  bool remove(const Tname name);
   /// Removes the total list of sub-elements. The sub-elements are not deleted
   bool removeAll();
   /// Erases all the structure over a level. Type level cannot be the same as the level of the object

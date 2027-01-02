@@ -9,7 +9,7 @@
 
 #include "NAcid.h"
 
-NAcid::NAcid(Tname name,int i_nid):Molecule(name,i_nid)
+NAcid::NAcid(const Tname name,int i_nid):Molecule(name,i_nid)
 {
 }
 NAcid::NAcid(NAcid *old, bool with_elements):Molecule(old,with_elements)

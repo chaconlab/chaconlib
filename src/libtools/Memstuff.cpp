@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-void check_pointer(void *ptr,char *info)
+void check_pointer(void *ptr,const char *info)
 {
 	if(!ptr)
 	{

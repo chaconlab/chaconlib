@@ -156,24 +156,24 @@ typedef double floating;
 // EXTERN FUNCTIONS DECLARATION:
 extern "C"
 {
-	void dsyevr_(char *jobz, char * range, char *uplo, int *n,
+	void dsyevr_(const char *jobz, const char * range, const char *uplo, int *n,
 			double *a, int *lda, double *vl, double *vu, int *il,
 			int *iu, double *abstol, int* m, double *w,
 			double *z__, int *ldz, int *isuppz, double *work,
 			int *lwork, int *iwork, int *liwork, int *info);
 	// Use the following function instead to force double precision diagonalization
-	// int dsyevr_(char *jobz, char * range, char *uplo, int *n,
+	// int dsyevr_(const char *jobz, const char * range, const char *uplo, int *n,
 	// Use the following function instead to force single precision diagonalization
-	//int ssyevr_(char *jobz, char * range, char *uplo, int *n,
+	//int ssyevr_(const char *jobz, const char * range, const char *uplo, int *n,
 	//                myfloat *a, int *lda, myfloat *vl, myfloat *vu, int *il,
 	//                int *iu, myfloat *abstol, int* m, myfloat *w,
 	//                myfloat *z__, int *ldz, int *isuppz, myfloat *work,
 
 	// (D,S)LAMCH - determine (double,single) precision machine parameters
-	double dlamch_(char *cmach);
-	double slamch_(char *cmach);
+	double dlamch_(const char *cmach);
+	double slamch_(const char *cmach);
 
-	void    dsygvd_(int *itype,char *jobz,char *uplo,int *n,double *a,int *lda,double *b,
+	void    dsygvd_(int *itype,const char *jobz,const char *uplo,int *n,double *a,int *lda,double *b,
 			int *ldb,double *w,double *work,int *lwork,int *iwork,int *liwork,int *info);
 
 	//       SUBROUTINE DSPGVD( ITYPE,  JOBZ,  UPLO,  N,  AP,  BP,  W, Z, LDZ, WORK,
@@ -183,14 +183,14 @@ extern "C"
 	//           INTEGER        IWORK( * )
 	//           DOUBLE         PRECISION AP( * ), BP( * ), W( * ), WORK(  *  ),  Z(
 	//                          LDZ, * )
-	void    dspgvd_(int *itype,char *jobz,char *uplo,int *n,double *a,double *b,double *w,
+	void    dspgvd_(int *itype,const char *jobz,const char *uplo,int *n,double *a,double *b,double *w,
 			double *z,int *ldz,double *work,int *lwork,int *iwork,int *liwork,int *info);
 
 	//SUBROUTINE DSYGVX( ITYPE, JOBZ, RANGE, UPLO, N, A, LDA, B, LDB,
 	//$                   VL, VU, IL, IU, ABSTOL, M, W, Z, LDZ, WORK,
 	//$                   LWORK, IWORK, IFAIL, INFO )
 
-	void    dsygvx_(int *itype,char *jobz,char *range,char *uplo,int *n,double *a,int *lda,double *b,int *ldb,
+	void    dsygvx_(int *itype,const char *jobz,const char *range,const char *uplo,int *n,double *a,int *lda,double *b,int *ldb,
 			int *vl,int *vl2,int *il,int *iu,double *abstol,int *m,double *w,double *z,int *ldz,double *work,
 			int *lwork,int *iwork,int *liwork,int *info);
 
@@ -199,7 +199,7 @@ extern "C"
 	//           INTEGER       INFO, ITYPE, LDZ, N
 	//           DOUBLE        PRECISION AP( * ), BP( * ), W( * ),  WORK(  *  ),  Z(
 	//                         LDZ, * )
-	void    dspgv_(int *itype,char *jobz,char *uplo,int *n,double *a,double *b,double *w,
+	void    dspgv_(int *itype,const char *jobz,const char *uplo,int *n,double *a,double *b,double *w,
 			double *z,int *ldz,double *work,int *info);
 
 	//SUBROUTINE SSPGV( ITYPE, JOBZ, UPLO, N, AP, BP, W, Z, LDZ, WORK,
@@ -208,7 +208,7 @@ extern "C"
 	//INTEGER            INFO, ITYPE, LDZ, N
 	//REAL               AP( * ), BP( * ), W( * ), WORK( * ),
 	//$                   Z( LDZ, * )
-	void sspgv_(int *itype,char *jobz,char *uplo,int *n,float *a,float *b,float *w,
+	void sspgv_(int *itype,const char *jobz,const char *uplo,int *n,float *a,float *b,float *w,
 			float *z,int *ldz,float *work,int *info);
 
 	//SUBROUTINE DSPEVX( JOBZ, RANGE, UPLO, N, AP, VL, VU, IL, IU,
@@ -219,7 +219,7 @@ extern "C"
 	//DOUBLE PRECISION   ABSTOL, VL, VU
 	//INTEGER            IFAIL( * ), IWORK( * )
 	//DOUBLE PRECISION   AP( * ), W( * ), WORK( * ), Z( LDZ, * )
-	void dspevx_( char *jobz, char *range, char *uplo, int *size, double *AP, double *nulo, double *nulo2,
+	void dspevx_( const char *jobz, const char *range, const char *uplo, int *size, double *AP, double *nulo, double *nulo2,
 			int *il, int *iu, double *toler, int *eme, double *eigval, double *eigvect, int *size2,
 			double *work, int *iwork, int *ifail, int *info );
 
@@ -231,7 +231,7 @@ extern "C"
 	//REAL               ABSTOL, VL, VU
 	//INTEGER            IFAIL( * ), IWORK( * )
 	//REAL               AP( * ), W( * ), WORK( * ), Z( LDZ, * )
-	void sspevx_( char *jobz, char *range, char *uplo, int *size, float *AP, float *nulo, float *nulo2,
+	void sspevx_( const char *jobz, const char *range, const char *uplo, int *size, float *AP, float *nulo, float *nulo2,
 			int *il, int *iu, float *toler, int *eme, float *eigval, float *eigvect, int *size2,
 			float *work, int *iwork, int *ifail, int *info );
 
@@ -240,28 +240,28 @@ extern "C"
 	// INTEGER            INFO, N
 	// INTEGER            IPIV( * )
 	// DOUBLE PRECISION   AP( * ), WORK( * )
-	void dsptrf_(char *uplo, int *size, double *ap, int *ipiv, int *info); // computes IPIV
+	void dsptrf_(const char *uplo, int *size, double *ap, int *ipiv, int *info); // computes IPIV
 
 	//SUBROUTINE DSPTRI( UPLO, N, AP, IPIV, WORK, INFO )
 	// CHARACTER          UPLO
 	// INTEGER            INFO, N
 	// INTEGER            IPIV( * )
 	// DOUBLE PRECISION   AP( * ), WORK( * )
-	void dsptri_(char *uplo, int *size, double *ap, int *ipiv, double *work, int *info); // computes Inverse-Matrix
+	void dsptri_(const char *uplo, int *size, double *ap, int *ipiv, double *work, int *info); // computes Inverse-Matrix
 
 	//SUBROUTINE DTPTRI( UPLO, DIAG, N, AP, INFO )
 	//LAPACK routine (version 3.2) --
 	//CHARACTER          DIAG, UPLO
 	//INTEGER            INFO, N
 	//DOUBLE PRECISION   AP( * )
-	void dtptri_(char *diag, char *uplo, int *size, double *ap, int *info); // computes Inverse-Matrix
+	void dtptri_(const char *diag, const char *uplo, int *size, double *ap, int *info); // computes Inverse-Matrix
 
 	//SUBROUTINE DSPGST( ITYPE, UPLO, N, AP, BP, INFO )
 	//*  -- LAPACK routine (version 3.0) --
 	//CHARACTER          UPLO
 	//INTEGER            INFO, ITYPE, N
 	//DOUBLE PRECISION   AP( * ), BP( * )
-	void dspgst_(int *itype, char *uplo, int *size, double *ap, double *bp, int *info);
+	void dspgst_(int *itype, const char *uplo, int *size, double *ap, double *bp, int *info);
 
 	//SUBROUTINE DSPGVX( ITYPE, JOBZ, RANGE, UPLO, N, AP, BP, VL, VU,
 	//$                   IL, IU, ABSTOL, M, W, Z, LDZ, WORK, IWORK,
@@ -273,38 +273,38 @@ extern "C"
 	//INTEGER            IFAIL( * ), IWORK( * )
 	//DOUBLE PRECISION   AP( * ), BP( * ), W( * ), WORK( * ),
 	//$                   Z( LDZ, * )
-	void dspgvx_( int *itype, char *jobz, char *range, char *uplo, int *size,
+	void dspgvx_( int *itype, const char *jobz, const char *range, const char *uplo, int *size,
 			double *AP, double *BP, double *nulo, double *nulo2, int *il, int *iu,
 			double *tol, int *eme, double *eigval, double *eigvect, int *ldz,
 			double *work, int *iwork, int *ifail, int *info );
-	void sspgvx_( int *itype, char *jobz, char *range, char *uplo, int *size,
+	void sspgvx_( int *itype, const char *jobz, const char *range, const char *uplo, int *size,
 			float *AP, float *BP, float *nulo, float *nulo2, int *il, int *iu,
 			float *tol, int *eme, float *eigval, float *eigvect, int *ldz,
 			float *work, int *iwork, int *ifail, int *info );
 
 	// ARPACK needed functions, from J.I.Aliaga (17/5/2013)
-	int dpptrf_(char *uplo, int *n, double *ap, int *info);
-	int dpotrf_(char *uplo, int *n, double *a, int *lda, int *info);
-	void dsaupd_(int *ido, char *bmat, int *n, char *which,
+	int dpptrf_(const char *uplo, int *n, double *ap, int *info);
+	int dpotrf_(const char *uplo, int *n, double *a, int *lda, int *info);
+	void dsaupd_(int *ido, const char *bmat, int *n, const char *which,
 				int *nev, double *tol, double *resid, int *ncv,
 				double *v, int *ldv, int *iparam, int *ipntr,
 				double *workd, double *workl, int *lworkl,
 				int *info);
 	int dcopy_(int *n, double *dx, int *incx, double *dy, int *incy);
-	int dtptrs_(char *uplo, char *trans, char *diag, int *n,
+	int dtptrs_(const char *uplo, const char *trans, const char *diag, int *n,
 		int *nrhs, double *ap, double *b, int *ldb, int *info);
-	int dtrtrs_(char *uplo, char *trans, char *diag, int *n,
+	int dtrtrs_(const char *uplo, const char *trans, const char *diag, int *n,
 			int *nrhs, double *a, int *lda, double *b,
 			int *ldb, int *info );
-	int dspmv_(char *uplo, int *n, double *alpha,
+	int dspmv_(const char *uplo, int *n, double *alpha,
 		double *ap, double *x, int *incx, double *beta,
 		double *y, int *incy);
-	int dgemv_(char *trans, int *m, int *n, double *
+	int dgemv_(const char *trans, int *m, int *n, double *
 		alpha, double *a, int *lda, double *x, int *incx,
 		double *beta, double *y, int *incy);
-	void dseupd_(int *rvec, char *All, int *select, double *d,
+	void dseupd_(int *rvec, const char *All, int *select, double *d,
 				double *z, int *ldz, double *sigma,
-				char *bmat, int *n, char *which, int *nev,
+				const char *bmat, int *n, const char *which, int *nev,
 				double *tol, double *resid, int *ncv, double *v,
 				int *ldv, int *iparam, int *ipntr, double *workd,
 				double *workl, int *lworkl, int *ierr);
@@ -314,7 +314,7 @@ extern "C"
 	//######################################################################
 	//Symmetric-definite case (packed storage):                            #
 	//######################################################################
-	 int dspgeig(int *itype, char *jobz, char *range, char *uplo,
+	 int dspgeig(int *itype, const char *jobz, const char *range, const char *uplo,
 	             int *n, double *AP, double *BP, double *vl,
 	             double *vu, int *il, int *iu, int *m, double *W,
 	             double *Z, int *ldz);

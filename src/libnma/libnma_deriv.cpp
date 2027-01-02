@@ -150,7 +150,7 @@ void dydqMCAx(Macromolecule *mol,float *coord, trd **p_der, int size, bool *fix)
 	double temp1,temp2;
 	int m, n, num_atoms, i, k, j, j2, k2;
 	Residue *res;
-	int resn,num_res,num_res2,num_seg;
+	int resn,num_res,num_res2;
 
 	pdbIter *iter = new pdbIter( mol ); //Iterador para recorrer atomos
 	pdbIter *iter_frag; // Iter to screen all fragments
@@ -158,7 +158,6 @@ void dydqMCAx(Macromolecule *mol,float *coord, trd **p_der, int size, bool *fix)
 	pdbIter *iter_frag2; // Iter to screen all fragments
 	pdbIter *iter_seg2 = new pdbIter(mol); // Iter to screen all segments
 
-	num_seg = iter->num_segment();
 	num_atoms = mol->get_num_atoms();
 
 	// Computing the PDB's Center of Mass (CoM) --> Better outside!
@@ -254,7 +253,7 @@ void dydqMCAx(Macromolecule *mol,float *coord, trd **p_der, int size, bool *fix)
 	double temp;
 	double my[3], e[3], y[3], Y1[3], I1[3] [3], I2[3] [3], v[2] [3], w[2] [3]; // calcoef's
 	double nr2, mfa;
-	double mb1, mb2;
+	double mb1, mb2 = 0.0;
 	int k1, b, k0;
 	float pos[3];
 
@@ -861,7 +860,7 @@ void dydqMCA3x(Macromolecule *mol,float *coord, trd **p_der, int size, bool *fix
 	double temp1,temp2;
 	int m, n, num_atoms, i, k, j, j2;
 	Residue *res;
-	int resn,num_res,num_seg;
+	int resn,num_res;
 
 	num_atoms = mol->get_num_atoms(); // Note this will be "3*num_res" (CA-model)
 	num_res = mol->get_num_fragments();
@@ -874,7 +873,6 @@ void dydqMCA3x(Macromolecule *mol,float *coord, trd **p_der, int size, bool *fix
 	pdbIter *iter = new pdbIter( mol ); //Iterador para recorrer atomos
 	pdbIter *iter_frag; // Iter to screen all fragments
 	pdbIter *iter_seg; // Iter to screen all segments
-	num_seg = iter->num_segment();
 
 	// Initializing Inertia-Matrix
 	for ( i = 0; i < 3; i++ )
@@ -917,7 +915,7 @@ void dydqMCA3x(Macromolecule *mol,float *coord, trd **p_der, int size, bool *fix
 	double temp;
 	double my[3], e[3], y[3], Y1[3], I1[3] [3], I2[3] [3], v[2] [3], w[2] [3]; // calcoef's
 	double nr2, mfa;
-	float mb1, mb2;
+	float mb1, mb2 = 0.0;
 	int k1, b;
 	float pos[3];
 
@@ -3159,18 +3157,16 @@ void vwMCA3x(Macromolecule *mol,float *coord, double ****p_V, double ****p_W, in
 	float r[3];
 	double I[3][3],J[3][3];
 	double temp1,temp2;
-	int m, n, num_atoms, i, j, j2;
+	int m, n, i, j, j2;
 	Residue *res;
-	int resn,num_res,num_seg;
+	int resn,num_res;
 
-	num_atoms = mol->get_num_atoms(); // Note this will be "3*num_res" (CA-model)
 	num_res = mol->get_num_fragments();
 
 	pdbIter *iter = new pdbIter( mol ); //Iterador para recorrer atomos
 	pdbIter *iter_frag; // Iter to screen all fragments
 	pdbIter *iter_seg; // Iter to screen all segments
 
-	num_seg = iter->num_segment();
 
 	// V and W vector arrays Memory Allocation: der[] --> N x size -matrix !!!! (DERIVATIVES)
 	double ***V;
@@ -3299,7 +3295,7 @@ void vwMCA3x(Macromolecule *mol,float *coord, double ****p_V, double ****p_W, in
 	double temp;
 	double my[3], e[3], y[3], Y1[3], I1[3] [3], I2[3] [3], v[2] [3], w[2] [3]; // calcoef's
 	double nr2, mfa;
-	float mb1, mb2;
+	float mb1, mb2 = 0.0;
 	int k1, kCA;
 	float pos[3];
 
@@ -3690,7 +3686,7 @@ void vwMFAx(Macromolecule *molr,float *coord, tri *props, double ****p_V, double
 	double r[3];
 	double I[3][3],J[3][3];
 	double temp1,temp2;
-	int m, n, num_atoms, i, j;
+	int m, n, i, j;
 	Residue *res;
 	int resn,num_res,num_seg,res_index=0;
 	int CBindex;
@@ -3703,7 +3699,6 @@ void vwMFAx(Macromolecule *molr,float *coord, tri *props, double ****p_V, double
 	else // HA
 		CBindex = 4;
 
-	num_atoms = molr->get_num_atoms();
 	num_res = molr->get_num_fragments();
 
 	pdbIter *iter = new pdbIter( molr ); //Iterador para recorrer atomos

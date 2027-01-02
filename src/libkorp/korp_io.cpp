@@ -7,6 +7,7 @@
 
 
 #include "korp_io.h"
+#include <libtools/include/checked_io.h>
 
 // Prints into "f" file-handle all contact information in contact "c"
 void print_contact(FILE *f, contact *c, bool header)
@@ -23,7 +24,7 @@ void print_contact(FILE *f, contact *c, bool header)
 // Prints into "f" file-handle all contact information in the "ncont" contacts
 void print_contacts(FILE *f, contact *contacts, long ncont, bool header)
 {
-	fprintf(f,"contacts_inside= %x (Hex)  ncont= %ld\n",contacts,ncont);
+	fprintf(f,"contacts_inside= %p  ncont= %ld\n",(void *)contacts,ncont);
 
 	if(header)
 		fprintf(f,"#%2s %5s %3s %2s %3s  %6s %5s %5s %5s %5s %5s\n",
@@ -119,7 +120,7 @@ void dumpMap(float ****map, int nr, int nab, int nc, FILE *f_map)
 float **getMapICOSA(FILE *f_map, mesh **meshes, int nr, int *p_smap)
 {
 	float **map;
-	int smap; // size of map [bytes]
+	int smap = 0; // size of map [bytes]
 
 	map = (float **) malloc( sizeof(float *) * nr); // allocate radial dimension (R)
 	smap += sizeof(float *) * nr;
@@ -128,7 +129,7 @@ float **getMapICOSA(FILE *f_map, mesh **meshes, int nr, int *p_smap)
 	{
 		map[r] = (float *) malloc( sizeof(float) * meshes[r]->ncells); // allocate shell for A residue (ThetaA and PsiA dimensions)
 		smap += sizeof(float) * meshes[r]->ncells;
-		fread(map[r], sizeof(float), meshes[r]->ncells, f_map); // Read all orientation bins for A residue
+		chacon::read_exact(map[r], sizeof(float), meshes[r]->ncells, f_map, "getMapICOSA"); // Read all orientation bins for A residue
 	}
 
 	*p_smap = smap;
@@ -167,7 +168,7 @@ float ****getMap(FILE *f_map, mesh **meshes, int nr, int *p_smap)
 				smap += sizeof(float) * nc;
 				for(int c=0; c<nc; c++)
 				{
-					fread(&map[r][a][b][c], sizeof(float), 1, f_map); // Read all orientation bins for A residue
+					chacon::read_exact(&map[r][a][b][c], sizeof(float), 1, f_map, "getMap"); // Read all orientation bins for A residue
 				}
 			}
 		}
@@ -207,7 +208,7 @@ float ****getMap(FILE *f_map, int nr, int nab, int ng, int *p_smap)
 				smap += sizeof(float) * ng;
 				for(int g=0; g<ng; g++)
 				{
-					fread(&map[r][a][b][g], sizeof(float), 1, f_map); // Read all orientation bins
+					chacon::read_exact(&map[r][a][b][g], sizeof(float), 1, f_map, "getMap"); // Read all orientation bins
 				}
 			}
 		}
@@ -280,15 +281,15 @@ void readContactsHeader(FILE *f_cont, int nintfra, float **p_xi, float *cutoff, 
 	long nread;
 	float *xi;
 
-	fread(icont, sizeof(long), 1, f_cont); // First data is an integer with the total number of contacts expected in file
+	chacon::read_exact(icont, sizeof(long), 1, f_cont, "readContactsHeader"); // First data is an integer with the total number of contacts expected in file
 	fflush(stdout);
 	if(icont == NULL) // was "icont <= 0": compares the pointer, not *icont (ISSUES.md, korp-icont); same result
 	{
-		printf( "%s> Error! Invalid number of contacts found in library: %d  Forcing exit!!!\n", prog, icont );
+		printf( "%s> Error! Invalid number of contacts found in library: %ld  Forcing exit!!!\n", prog, *icont );
 		exit(1);
 	}
-	fread(cutoff, sizeof(float), 1, f_cont); // Second data is a float with the distance cutoff used to obtain contacts
-	fread(frame_model, sizeof(char), 1, f_cont); // Third data is a char with the frame model used to obtain contacts
+	chacon::read_exact(cutoff, sizeof(float), 1, f_cont, "readContactsHeader"); // Second data is a float with the distance cutoff used to obtain contacts
+	chacon::read_exact(frame_model, sizeof(char), 1, f_cont, "readContactsHeader"); // Third data is a char with the frame model used to obtain contacts
 
 	if( !(xi = (float *) malloc( sizeof(float) * nintfra) ) ) // Allocating memory for interaction frame molar fractions
 	{
@@ -298,7 +299,7 @@ void readContactsHeader(FILE *f_cont, int nintfra, float **p_xi, float *cutoff, 
 	nread = fread(xi, sizeof(float), nintfra, f_cont); // Fourth data is a float array with the interaction frames molar fractions
 	if( nread != nintfra )
 	{
-		printf( "%s> Error! %d molar fractions expected but %d found! Forcing exit!!!\n", prog, nintfra, nread );
+		printf( "%s> Error! %d molar fractions expected but %ld found! Forcing exit!!!\n", prog, nintfra, nread );
 		exit(1);
 	}
 
@@ -319,11 +320,11 @@ void readContacts(char *lib_file, contact **p_contacts, float **p_xi, float *cut
 		printf( "%s> Error, I can't read %s binary file! Forcing exit!\n", "readContacts", lib_file );
 		exit(1);
 	}
-	fread(icont, sizeof(long), 1, f_cont); // First data is an integer with the total number of contacts expected in file
+	chacon::read_exact(icont, sizeof(long), 1, f_cont, "readContacts"); // First data is an integer with the total number of contacts expected in file
 	fflush(stdout);
 	if(icont == NULL) // was "icont <= 0": compares the pointer, not *icont (ISSUES.md, korp-icont); same result
 	{
-		printf( "%s> Error! Invalid number of contacts found in library: %d  Forcing exit!!!\n", prog, icont );
+		printf( "%s> Error! Invalid number of contacts found in library: %ld  Forcing exit!!!\n", prog, *icont );
 		exit(1);
 	}
 	if( !(xi = (float *) malloc( sizeof(float) * nintfra) ) ) // Allocating memory for interaction frames molar fractions
@@ -333,21 +334,21 @@ void readContacts(char *lib_file, contact **p_contacts, float **p_xi, float *cut
 	}
 	if( !(contacts = (contact *) malloc( sizeof(contact) * (*icont)) ) ) // Allocating memory for all contacts
 	{
-		printf( "%s> Error! Unable to allocate memory for the %ld contacts found in library. Forcing exit!!!\n", prog, icont );
+		printf( "%s> Error! Unable to allocate memory for the %ld contacts found in library. Forcing exit!!!\n", prog, *icont );
 		exit(1);
 	}
-	fread(cutoff, sizeof(float), 1, f_cont); // Second data is a float with the distance cutoff used to obtain contacts
-	fread(frame_model, sizeof(char), 1, f_cont); // Third data is a float with the frame model used to obtain contacts
+	chacon::read_exact(cutoff, sizeof(float), 1, f_cont, "readContacts"); // Second data is a float with the distance cutoff used to obtain contacts
+	chacon::read_exact(frame_model, sizeof(char), 1, f_cont, "readContacts"); // Third data is a float with the frame model used to obtain contacts
 	nread = fread(xi, sizeof(float), nintfra, f_cont); // Fourth data is a float array with the interaction frames molar fractions
 	if( nread != nintfra )
 	{
-		printf( "%s> Error! %d mole fractions expected in %s but %d found! Forcing exit!!!\n", prog, nintfra, lib_file, nread );
+		printf( "%s> Error! %d mole fractions expected in %s but %ld found! Forcing exit!!!\n", prog, nintfra, lib_file, nread );
 		exit(1);
 	}
 	nread = fread(contacts, sizeof(contact), *icont, f_cont); // Remaining data is an array of "contact" structures
 	if( nread != *icont )
 	{
-		printf( "%s> Error! %ld contacts expected in %s but %d found! Forcing exit!!!\n", prog, icont, lib_file, nread );
+		printf( "%s> Error! %ld contacts expected in %s but %ld found! Forcing exit!!!\n", prog, *icont, lib_file, nread );
 		exit(1);
 	}
 	fclose(f_cont);
@@ -371,7 +372,7 @@ void readContacts(FILE *f_cont, contact **p_contacts, long icont)
 	nread = fread(contacts, sizeof(contact), icont, f_cont); // Contat data is an array of "contact" structures
 	if( nread != icont )
 	{
-		printf( "%s> Error! %ld contacts expected but %d found! Forcing exit!!!\n", prog, icont, nread );
+		printf( "%s> Error! %ld contacts expected but %ld found! Forcing exit!!!\n", prog, icont, nread );
 		exit(1);
 	}
 
@@ -394,7 +395,7 @@ int readContact(FILE *f_cont, contact *mycontact)
 //        nr --> Number of radial bins
 //        nc --> Number of chi bins
 //        norm --> Map normalization (for visualization)
-void printMap(FILE *f, int **map, mesh **mesh, int nr, int nc, int norm)
+void printMap(FILE *f, int **map, mesh **mesh, int nr, int /*nc*/, int norm)
 {
 	int it = 0; // Theta index
 
@@ -587,7 +588,7 @@ void printMap(FILE *f, int **map, mesh **mesh, int nr, int nc, int norm)
 //        nr --> Number of radial bins
 //        nc --> Number of chi bins
 //        norm --> Map normalization (for visualization)
-void printMap(FILE *f, float **map, mesh **mesh, int nr, int nc, int norm)
+void printMap(FILE *f, float **map, mesh **mesh, int nr, int /*nc*/, int norm)
 {
 	int it = 0; // Theta index
 	float tot = 0; // Total density
@@ -612,7 +613,7 @@ void printMap(FILE *f, float **map, mesh **mesh, int nr, int nc, int norm)
 					fprintf(f,"%3.1f ", map[r][a]);
 			}
 		}
-		fprintf(f,"Total density: %d\n",tot);
+		fprintf(f,"Total density: %f\n",tot);
 	}
 	break;
 
@@ -657,11 +658,11 @@ void printMap(FILE *f, float **map, mesh **mesh, int nr, int nc, int norm)
 			{
 				if(a >= mesh[r]->icell[it])
 				{
-					fprintf(f,"\n%2.0f ", (int)(100*map[r][a]/max));
+					fprintf(f,"\n%2d ", (int)(100*map[r][a]/max));
 					it++; // Next latitude ring (Theta)
 				}
 				else
-					fprintf(f,"%2.0f ", (int)(100*(float)map[r][a]/max));
+					fprintf(f,"%2d ", (int)(100*(float)map[r][a]/max));
 			}
 		}
 	}
@@ -687,14 +688,14 @@ void printMap(FILE *f, float **map, mesh **mesh, int nr, int nc, int norm)
 					if(map[r][a]==0)
 						fprintf(f,"\n- ");
 					else
-						fprintf(f,"\n%1.0f ", (int)(10*map[r][a]/max));
+						fprintf(f,"\n%1d ", (int)(10*map[r][a]/max));
 					it++; // Next latitude ring (Theta)
 				}
 				else
 					if(map[r][a]==0)
 						fprintf(f,"- ");
 					else
-						fprintf(f,"%1.0f ", (int)(10*map[r][a]/max));
+						fprintf(f,"%1d ", (int)(10*map[r][a]/max));
 			}
 		}
 	}
@@ -900,7 +901,7 @@ void writeMapHeader(FILE *f_map, int dimensions, float cutoff, char frame_model,
 }
 
 // Write mesh data into map file
-void writeMeshes(FILE *f_map, mesh **meshes, int nr, float *br, int *scell, float dchi)
+void writeMeshes(FILE *f_map, mesh **meshes, int nr, float *br, int *scell, float /*dchi*/)
 {
 	fwrite(&nr, sizeof(int), 1, f_map); // 3rd data is an integer with the Number of radial bins expected in file
 	fwrite(br, sizeof(float), nr+1, f_map); // 4th, "nr+1" data is an array of floats with the Boundaries of radial bins
@@ -925,16 +926,16 @@ void writeMeshOA(FILE *f_map, int nr, float *br, int nab, int ng)
 // Read header data into map file
 void readMapHeader(FILE *f_map, int *dimensions, float *cutoff, char *frame_model, int *nonbonding, int *nonbonding2, float *bonding_factor, bool *use_ji, bool *each_bonding)
 {
-	fread(dimensions, sizeof(int), 1, f_map); // Number of dimensions (3- or 6-D)
-	fread(cutoff, sizeof(float), 1, f_map); // Distance Cutoff used in map
-	fread(frame_model, sizeof(char), 1, f_map); // Frame model used to obtain contacts
-	fread(nonbonding, sizeof(int), 1, f_map); // Lower cutoff (nb < |i-j|)
-	fread(nonbonding2, sizeof(int), 1, f_map); // Upper cutoff (|i-j| < nb2)
-	fread(bonding_factor, sizeof(float), 1, f_map); // Bonding map factor
+	chacon::read_exact(dimensions, sizeof(int), 1, f_map, "readMapHeader"); // Number of dimensions (3- or 6-D)
+	chacon::read_exact(cutoff, sizeof(float), 1, f_map, "readMapHeader"); // Distance Cutoff used in map
+	chacon::read_exact(frame_model, sizeof(char), 1, f_map, "readMapHeader"); // Frame model used to obtain contacts
+	chacon::read_exact(nonbonding, sizeof(int), 1, f_map, "readMapHeader"); // Lower cutoff (nb < |i-j|)
+	chacon::read_exact(nonbonding2, sizeof(int), 1, f_map, "readMapHeader"); // Upper cutoff (|i-j| < nb2)
+	chacon::read_exact(bonding_factor, sizeof(float), 1, f_map, "readMapHeader"); // Bonding map factor
 
 	// Mon: Add here --symNB and/or --useJI ????
 	int ngauss;
-	fread(&ngauss, sizeof(int), 1, f_map); // Number of gaussians of the old GMM maps (<=0 for Binned maps)
+	chacon::read_exact(&ngauss, sizeof(int), 1, f_map, "readMapHeader"); // Number of gaussians of the old GMM maps (<=0 for Binned maps)
 	if(ngauss > 0)
 	{
 		fprintf(stderr,"readMapHeader> Error, this is a GMM map (%d gaussians) and GMM maps are no longer supported! Forcing exit!\n",ngauss);
@@ -942,37 +943,37 @@ void readMapHeader(FILE *f_map, int *dimensions, float *cutoff, char *frame_mode
 	}
 
 	char dummychar;
-	fread(&dummychar, sizeof(char), 1, f_map); // Type of gaussians of the old GMM maps, unused
+	chacon::read_exact(&dummychar, sizeof(char), 1, f_map, "readMapHeader"); // Type of gaussians of the old GMM maps, unused
 
-	fread(&dummychar, sizeof(char), 1, f_map); // Use ji (1) or Not-use ji (0) interactions (only for 3D)
+	chacon::read_exact(&dummychar, sizeof(char), 1, f_map, "readMapHeader"); // Use ji (1) or Not-use ji (0) interactions (only for 3D)
 	if(dummychar > 0)
 		*use_ji= true; // Set either true or false for using ji (1) or Not-using ji (0) interactions (only for 3D)
 	else
 		*use_ji = false; // Set either true or false for using ji (1) or Not-using ji (0) interactions (only for 3D)
 
-	fread(&dummychar, sizeof(char), 1, f_map); // "Each bonding", to separate bonding contacts (i+1, i+2, etc...)
+	chacon::read_exact(&dummychar, sizeof(char), 1, f_map, "readMapHeader"); // "Each bonding", to separate bonding contacts (i+1, i+2, etc...)
 	if(dummychar > 0)
 		*each_bonding = true; // Set either true or false for using ji (1) or Not-using ji (0) interactions (only for 3D)
 	else
 		*each_bonding = false; // Set either true or false for using ji (1) or Not-using ji (0) interactions (only for 3D)
 
-	fread(&dummychar, sizeof(char), 1, f_map); // Some extra unused char... for future use
+	chacon::read_exact(&dummychar, sizeof(char), 1, f_map, "readMapHeader"); // Some extra unused char... for future use
 
 	int dummyint;
-	fread(&dummyint, sizeof(int), 1, f_map); // Some extra unused integer... for future use
-	fread(&dummyint, sizeof(int), 1, f_map); // Some extra unused integer... for future use
+	chacon::read_exact(&dummyint, sizeof(int), 1, f_map, "readMapHeader"); // Some extra unused integer... for future use
+	chacon::read_exact(&dummyint, sizeof(int), 1, f_map, "readMapHeader"); // Some extra unused integer... for future use
 }
 
 // Read meshes and related variables
 mesh **readMeshes(FILE *f_map, int *nr, float *br, int **scell )
 {
 	// Getting "nr" from Map file
-	fread(nr, sizeof(int), 1, f_map); // 3rd data is an integer with the Number of radial bins expected in file
+	chacon::read_exact(nr, sizeof(int), 1, f_map, "readMeshes"); // 3rd data is an integer with the Number of radial bins expected in file
 	// Getting "br" from Map file
-	fread(br, sizeof(float), *nr+1, f_map); // 4th, "nr+1" data is an array of floats with the Boundaries of radial bins
+	chacon::read_exact(br, sizeof(float), *nr+1, f_map, "readMeshes"); // 4th, "nr+1" data is an array of floats with the Boundaries of radial bins
 	// Computing Number of cells in each shell
 	*scell = (int *) malloc( sizeof(int) * (*nr) );
-	fread(*scell, sizeof(int), *nr, f_map); // 5th, "nr" data is an array of integers with the Number of cells within each shell
+	chacon::read_exact(*scell, sizeof(int), *nr, f_map, "readMeshes"); // 5th, "nr" data is an array of integers with the Number of cells within each shell
 
 	// Get meshes
 	mesh **meshes;
@@ -989,13 +990,13 @@ mesh **readMeshes(FILE *f_map, int *nr, float *br, int **scell )
 void readMeshOA(FILE *f_map, int *nr, float *br, int *nab, int *ng)
 {
 	// Getting "nr" from Map file
-	fread(nr, sizeof(int), 1, f_map); // integer with the Number of radial bins expected in file
+	chacon::read_exact(nr, sizeof(int), 1, f_map, "readMeshOA"); // integer with the Number of radial bins expected in file
 	// Getting "br" from Map file
-	fread(br, sizeof(float), *nr+1, f_map); // array of floats with the Boundaries of radial bins
+	chacon::read_exact(br, sizeof(float), *nr+1, f_map, "readMeshOA"); // array of floats with the Boundaries of radial bins
 	// Getting "nab" from Map file
-	fread(nab, sizeof(int), 1, f_map); // integer with the Number of Alpha or Beta bins expected in file
+	chacon::read_exact(nab, sizeof(int), 1, f_map, "readMeshOA"); // integer with the Number of Alpha or Beta bins expected in file
 	// Getting "ng" from Map file
-	fread(ng, sizeof(int), 1, f_map); // integer with the Number of Gamma bins expected in file
+	chacon::read_exact(ng, sizeof(int), 1, f_map, "readMeshOA"); // integer with the Number of Gamma bins expected in file
 }
 
 // Get raw meshes from binary FILE (automatic memory allocation)
@@ -1019,17 +1020,17 @@ mesh **getMeshes(FILE *f_map, int nr)
 			exit(1);
 		}
 
-		fread(&meshes[i]->ncells, sizeof(int), 1, f_map);                   // 1 INT --> Number of cells (total)
-		fread(&meshes[i]->nring, sizeof(int), 1, f_map);                    // 2 INT --> Number of rings
+		chacon::read_exact(&meshes[i]->ncells, sizeof(int), 1, f_map, "getMeshes");                   // 1 INT --> Number of cells (total)
+		chacon::read_exact(&meshes[i]->nring, sizeof(int), 1, f_map, "getMeshes");                    // 2 INT --> Number of rings
 		meshes[i]->ncellsring = (int *) malloc( sizeof(int) * meshes[i]->nring); // Memory allocation
-		fread(meshes[i]->ncellsring, sizeof(int), meshes[i]->nring, f_map); // 3 Array of INTs --> Number of cells per ring
+		chacon::read_exact(meshes[i]->ncellsring, sizeof(int), meshes[i]->nring, f_map, "getMeshes"); // 3 Array of INTs --> Number of cells per ring
 		meshes[i]->icell = (int *) malloc( sizeof(int) * meshes[i]->nring); // Memory allocation
-		fread(meshes[i]->icell, sizeof(int), meshes[i]->nring, f_map);      // 4 Array of INTs --> Index of the first cell per ring
+		chacon::read_exact(meshes[i]->icell, sizeof(int), meshes[i]->nring, f_map, "getMeshes");      // 4 Array of INTs --> Index of the first cell per ring
 		meshes[i]->theta = (float *) malloc( sizeof(float) * meshes[i]->nring); // Memory allocation
-		fread(meshes[i]->theta, sizeof(float), meshes[i]->nring, f_map);    // 5 Array of FLOATs --> Theta angles per ring
+		chacon::read_exact(meshes[i]->theta, sizeof(float), meshes[i]->nring, f_map, "getMeshes");    // 5 Array of FLOATs --> Theta angles per ring
 		meshes[i]->dpsi = (float *) malloc( sizeof(float) * meshes[i]->nring); // Memory allocation
-		fread(meshes[i]->dpsi, sizeof(float), meshes[i]->nring, f_map);     // 6 Array of FLOATs -->  Psi increment per ring
-		fread(&meshes[i]->dchi, sizeof(float), 1, f_map);     				// 7 FLOAT -->  Chi increment per shell
+		chacon::read_exact(meshes[i]->dpsi, sizeof(float), meshes[i]->nring, f_map, "getMeshes");     // 6 Array of FLOATs -->  Psi increment per ring
+		chacon::read_exact(&meshes[i]->dchi, sizeof(float), 1, f_map, "getMeshes");     				// 7 FLOAT -->  Chi increment per shell
 	}
 
 	return meshes;
@@ -1159,8 +1160,8 @@ float **read_wmap(char *wmap_file, char *aa2i)
 				fprintf(stderr,"%s> Invalid format in line: %s\n Forcing exit!\n",prog,myline);
 				exit(1);
 			}
-			wmap[ aa2i[ xy[0] ] ][ aa2i[ xy[1] ] ] = factor;  // i-j different
-			wmap[ aa2i[ xy[1] ] ][ aa2i[ xy[0] ] ] = factor;  // i-j and j-i the same
+			wmap[ (int)(aa2i[ (int)(xy[0]) ]) ][ (int)(aa2i[ (int)(xy[1]) ]) ] = factor;  // i-j different
+			wmap[ (int)(aa2i[ (int)(xy[1]) ]) ][ (int)(aa2i[ (int)(xy[0]) ]) ] = factor;  // i-j and j-i the same
 		}
 	}
 
@@ -1253,7 +1254,7 @@ int read_stride(char *file, char **p_ss, float **p_area, bool rel)
 		{
 			if(rel) // Relative Area
 			{
-				nscan = sscanf(myline,"%*s %s %*c %*d %*d %c %*s %*f %*f %f %*s", &seq, &ss[index], &myarea);
+				nscan = sscanf(myline,"%*s %9s %*c %*d %*d %c %*s %*f %*f %f %*s", seq, &ss[index], &myarea);
 
 				if(nscan != 3)
 				{

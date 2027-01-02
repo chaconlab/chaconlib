@@ -95,7 +95,7 @@ static void project_atoms(adp_fit *d, const double *x)
 	}
 }
 
-double fit_CC(unsigned n, const double *x, double *grad, void *data)
+double fit_CC(unsigned /*n*/, const double *x, double */*grad*/, void *data)
 {
 	adp_fit *d = (adp_fit *) data;
 
@@ -105,7 +105,7 @@ double fit_CC(unsigned n, const double *x, double *grad, void *data)
 	return masked_correlation<occupied>(d->vol, d->vol2, d->dim_vol);
 }
 
-double fit_LCC(unsigned n, const double *x, double *grad, void *data)
+double fit_LCC(unsigned /*n*/, const double *x, double */*grad*/, void *data)
 {
 	adp_fit *d = (adp_fit *) data;
 
@@ -152,7 +152,7 @@ static void project_atoms(adp_multifit *d, int num_pdb, const double *x)
 	}
 }
 
-double multifit_CC(unsigned n, const double *x, double *grad, void *data)
+double multifit_CC(unsigned n, const double *x, double */*grad*/, void *data)
 {
 	adp_multifit *d = (adp_multifit *) data;
 
@@ -169,7 +169,7 @@ double multifit_CC(unsigned n, const double *x, double *grad, void *data)
 	return -1.0*masked_correlation<occupied>(d->vol, d->vol2, d->dim_vol);
 }
 
-double multifit_LCC(unsigned n, const double *x, double *grad, void *data)
+double multifit_LCC(unsigned n, const double *x, double */*grad*/, void *data)
 {
 	adp_multifit *d = (adp_multifit *) data;
 

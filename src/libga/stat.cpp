@@ -357,7 +357,7 @@ void Stat::printsize(FILE * stream)
 	fprintf(stream,"%-40s %25d\n","Number samples",size);
 }
 
-void Stat::histogram(int size_histogram,char* xlabel,char* ylabel)
+void Stat::histogram(int size_histogram,char* /*xlabel*/,char* /*ylabel*/)
 {
 
 	double *xhist;
@@ -379,7 +379,7 @@ void Stat::histogram(int size_histogram,char* xlabel,char* ylabel)
 
 }
 
-void Stat::plot2d(char* xlabel,char* ylabel,int cycle_limit)
+void Stat::plot2d(char* /*xlabel*/,char* /*ylabel*/,int /*cycle_limit*/)
 {
 
 
@@ -390,7 +390,7 @@ void Stat::plot2d(char* xlabel,char* ylabel,int cycle_limit)
 }
 
 
-void Stat::polar(int size_histogram,char* xlabel,char* ylabel){	//	PROBLEM FOR PLOTTIN SMALL VALUES
+void Stat::polar(int size_histogram,char* /*xlabel*/,char* /*ylabel*/){	//	PROBLEM FOR PLOTTIN SMALL VALUES
 
 	double *xhist;
 	double *yhist;

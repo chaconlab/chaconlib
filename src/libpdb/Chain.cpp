@@ -17,7 +17,7 @@ Chain:: Chain()
 
 }
 
-Chain:: Chain(Tname name,int i_nid )
+Chain:: Chain(const Tname name,int i_nid )
 {
   copy_tname(id, name);
 

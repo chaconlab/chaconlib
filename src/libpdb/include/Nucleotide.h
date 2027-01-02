@@ -24,7 +24,7 @@ public:
 
 	///Constructor
 	///@param name: name of the object created
-	Nucleotide( Tname name, int in_nid=0, int in_npos=0, char i_letter=' ' ) ;
+	Nucleotide( const Tname name, int in_nid=0, int in_npos=0, char i_letter=' ' ) ;
 
 	///Copy Constructor
 	///@param old: Reference object to make the copy

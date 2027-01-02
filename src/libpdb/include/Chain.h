@@ -19,7 +19,7 @@
    ///@param name: Name of the chain
    ///@param i_nid: Chain identifier
    ///@param t: Molecule datatype
-   Chain(Tname name,int i_nid=0 );
+   Chain(const Tname name,int i_nid=0 );
    /**
     *  Copy Constructor
     *  @param old: Reference Chain to be copied

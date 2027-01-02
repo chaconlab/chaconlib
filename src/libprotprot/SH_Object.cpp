@@ -2,6 +2,7 @@
 
 #include <libbessel/include/bessels.h>
 #include <libpdb/include/pdbIter.h>
+#include <libtools/include/checked_io.h>
 
 extern void cart2sph(float *rad,float *theta,float *lambda,float posx,float posy,float posz,
               float cx,float cy,float cz);
@@ -389,9 +390,9 @@ void precomputationE(Macromolecule *mol,float **SH_layerr,float **SH_layeri,floa
   PDB_Container *fath;
   float rho,theta,lambda;
   int *num_atoms;
-  int aminoacid,atom;
+  int aminoacid = 0,atom;
   char name[5];
-  float charge;
+  float charge = 0.0;
   bool error=false;
 
   num_atoms=(int*)malloc(sizeof(int)*rmax);
@@ -510,10 +511,10 @@ void precomputationP(Macromolecule *mol,float **SH_layerr,float **SH_layeri,floa
   PDB_Container *fath;
   float rho,theta,lambda;
   int *num_atoms;
-  int aminoacid;
+  int aminoacid = 0;
   char name[5];
   bool type_found,atom_found;
-  int atom_type;
+  int atom_type = 0;
 
 
   num_atoms=(int*)malloc(sizeof(int)*rmax);
@@ -635,7 +636,7 @@ void precomputationP(Macromolecule *mol,float **SH_layerr,float **SH_layeri,floa
 }
 
 
-void writeSH(vlVolume *vol,float **SH_layerr,float **SH_layeri,float *radius,float steprho,int rmax,int bw,float *associatedC)
+void writeSH(vlVolume *vol,float **SH_layerr,float **SH_layeri,float */*radius*/,float steprho,int rmax,int bw,float *associatedC)
 {
   int l,n,init,layer;
   float sol[2];
@@ -867,10 +868,10 @@ void SH_Object::read(char *name)
 	int i,j;
 	f=fopen(name,"rb");
 
-	fread(&bw, sizeof(int),  1, f);
-	fread(&radius_max, sizeof(int),  1, f);
-	fread(&rho_amstrongs, sizeof(float),  1, f);
-	fread(eval,sizeof(bool),NUM_POT,f);
+	chacon::read_exact(&bw, sizeof(int),  1, f, "SH_Object::read");
+	chacon::read_exact(&radius_max, sizeof(int),  1, f, "SH_Object::read");
+	chacon::read_exact(&rho_amstrongs, sizeof(float),  1, f, "SH_Object::read");
+	chacon::read_exact(eval,sizeof(bool),NUM_POT,f, "SH_Object::read");
 	float aux=( bw * bw + bw ) / 2;
 	SH_layerr = ( float * * * ) malloc( NUM_POT * sizeof( float * * ) );
   SH_layeri = ( float * * * ) malloc( NUM_POT * sizeof( float * * ) );
@@ -887,16 +888,16 @@ void SH_Object::read(char *name)
   			SH_layerr[j][i]= (float*)malloc(sizeof(float)*aux);
   			SH_layeri[j][i]= (float*)malloc(sizeof(float)*aux);
 
-  			fread(SH_layerr[j][i], sizeof(float),  aux, f);
-  			fread(SH_layeri[j][i], sizeof(float),  aux, f);
+  			chacon::read_exact(SH_layerr[j][i], sizeof(float),  aux, f, "SH_Object::read");
+  			chacon::read_exact(SH_layeri[j][i], sizeof(float),  aux, f, "SH_Object::read");
   		}
 
 			radius_layer[j]=( float *  ) malloc( ( int )radius_max * sizeof( float ) );
-  		fread(radius_layer[j], sizeof(float),  radius_max, f);
+  		chacon::read_exact(radius_layer[j], sizeof(float),  radius_max, f, "SH_Object::read");
 		}
   }
   associatedC=(float*)malloc(sizeof(float)*((bw*bw)+bw)/2);
-  fread(associatedC,sizeof(float),aux,f);
+  chacon::read_exact(associatedC,sizeof(float),aux,f, "SH_Object::read");
 	fclose(f);
 
 

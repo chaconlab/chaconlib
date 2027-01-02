@@ -20780,6 +20780,7 @@ void change_H_names(ConventionNames opt) {
 		strcpy( AA[CYM].atom[10].atom_name, " OXT" );
 		strcpy( AA[CYM].atom[11].atom_name, " H2 " );
 		strcpy( AA[CYM].atom[12].atom_name, " H3 " );
+		break;
 	case  pdb:
 		strcpy( AA[CYM].atom[6].atom_name, " H  " );
 		strcpy( AA[CYM].atom[7].atom_name, " HA " );
@@ -20811,6 +20812,7 @@ void change_H_names(ConventionNames opt) {
 		strcpy( AA[CYX].atom[10].atom_name, " OXT" );
 		strcpy( AA[CYX].atom[11].atom_name, " H2 " );
 		strcpy( AA[CYX].atom[12].atom_name, " H3 " );
+		break;
 	case  pdb:
 		strcpy( AA[CYX].atom[6].atom_name, " H  " );
 		strcpy( AA[CYX].atom[7].atom_name, " HA " );

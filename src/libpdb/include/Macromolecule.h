@@ -110,7 +110,7 @@ public:
 	/// Simple Constructor
 	///@param name: Name of the macromolecule
 	///@param i_nid: ID number of the macromolecule
-	Macromolecule(Tname name,int i_nid=0);
+	Macromolecule(const Tname name,int i_nid=0);
 	/// Constructor. Make a copy of the referenced object
 	/// @param old: reference object to be copied
 	Macromolecule(Macromolecule *old);

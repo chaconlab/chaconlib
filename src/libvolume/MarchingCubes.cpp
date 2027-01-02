@@ -35,11 +35,11 @@ void MarchingCubes::print_cube() { printf( "\t%f %f %f %f %f %f %f %f\n", _cube[
 MarchingCubes::MarchingCubes(vlVolume *vol,float cutoff) :
 //-----------------------------------------------------------------------------
   _originalMC(false),
+  data      (vol),
+  _cutoff    (cutoff),
   _size_x    (vol->dim().x()),
   _size_y    (vol->dim().y()),
   _size_z    (vol->dim().z()),
-  data      (vol),
- _cutoff    (cutoff),
  _x_verts   (( int *)NULL),
   _y_verts   (( int *)NULL),
   _z_verts   (( int *)NULL),

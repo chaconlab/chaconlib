@@ -101,7 +101,7 @@ a un nuevo volumen rellenado
   old: puntero al volumen a rellenar
   margin: triplete que indica el numero de voxels de los margenes en x,y y z. estos
   margenes son introducidos en un solo lado del volumen*/
-  vlVolume * padVolume(vlVolume *old, vlDim margin, int dummy,bool self)
+  vlVolume * padVolume(vlVolume *old, vlDim margin, int /*dummy*/,bool self)
   {
     vlPoint3ui newPos;
 
@@ -243,7 +243,7 @@ vlVolume *interpolate_map(vlVolume *old, vlUnit newUnit, bool self)
 vlVolume * resize(vlVolume *old, vlDim size, bool self)
 {
   vlPoint3i minCorner((old->dim().x()-size.x())/2 ,(old->dim().y()-size.y())/2,(old->dim().z()-size.z())/2);
-  float aux;
+  float aux = 0.0;
 
   vlVolume *vOut=new vlVolume(size,Float,old->units());
   vlVolIter<float, vlLayout::Linear> iter2(vOut);

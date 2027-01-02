@@ -28,13 +28,12 @@ void pdb2map(Macromolecule *in_pdb, vlVolume **volume, float resolution, float g
 {
 	bool debug=false;
 	float sigma_factor = 3; // from "emt_pdb2vol"
-    vlVolume *vol,*vol2;
+    vlVolume *vol,*vol2 = NULL;
 	int pad[3];
-	float r_half, r_cut, sigm;
+	float r_half, sigm;
 
 	sigm = resolution/2.0;  // sigma
     r_half = sigm*sqrt(log(2.0))/sqrt(3.0/2.0); // r_half (Takes into account 3D...)
-   	r_cut = sqrt(3.0)*sigm; // r_cut
 
     if (filter_method==1)
     {
@@ -399,7 +398,7 @@ void init_tree(tree *current, int level, int max_level, float *prof, int *p_inde
 // Based on the Wong & Easton (1980)'s method taken from Olken & Rotem (1995)
 // (allocates memory to store the selected modes array, if *modes==NULL)
 // profile (float)
-void select_mode_WOR(float *profile, int size, int num, mode **modes, float cutoff)
+void select_mode_WOR(float *profile, int size, int num, mode **modes, float /*cutoff*/)
 {
 	mode *p_modes;
 	tree root; // allocating root
@@ -407,11 +406,13 @@ void select_mode_WOR(float *profile, int size, int num, mode **modes, float cuto
 	int rank,item_i;
 
 	if(*modes == NULL) // Allocate memory
+	{
 		if( !(p_modes=(mode *)malloc(sizeof(mode) * num)) )
 		{
 			printf("Unable to allocate memory (select_mode_WOR)\n");
 			exit(1);
 		}
+	}
 	else // Don't allocate memory
 		p_modes = *modes;
 
@@ -437,14 +438,14 @@ void select_mode_WOR(float *profile, int size, int num, mode **modes, float cuto
 // profile --> (float *)
 // eigval --> (double *) Eigenvalues array for SCV weighting...
 //void select_mode_prob(float *profile, int size, int num, mode **modes, float cutoff, bool randweight)
-void select_mode_prob(float *profile, double *eigval, int size, int num, mode **modes, float cutoff, bool randweight)
+void select_mode_prob(float *profile, double *eigval, int size, int num, mode **modes, float /*cutoff*/, bool randweight)
 {
 	bool debug=false;
 	float dice;
 	int i;
 	float *prob,*prof;
 	mode *p_modes;
-	int n_mode,n_mode_i,chosen=0;
+	int n_mode = 0,n_mode_i = 0,chosen=0;
 	double weight;
 	int *index_modes;
 	int curr_size=size;
@@ -490,8 +491,9 @@ void select_mode_prob(float *profile, double *eigval, int size, int num, mode **
 		index_modes[i] = i; // indices initialization
 	}
 
-	// First Cumulative probability
-	prob[0]=prof[0];
+	// First Cumulative probability (size 0: nothing to choose from, and prob has no element 0)
+	if(size > 0)
+		prob[0]=prof[0];
 	for(i=1; i<size-chosen; i++)
 		prob[i] = prob[i-1] + prof[i];
 
@@ -843,7 +845,7 @@ void rand_mode_weight(mode *modes, int num)
 // (allocates memory to store the selected modes array, if *indexes==NULL)
 void sort_profile(float *profile, int **indexes, int size)
 {
-	int *p_indexes;
+	int *p_indexes = NULL;
 	bool changed=true;
 	float dummy[size];
 	float tempf;
@@ -1062,7 +1064,6 @@ void project_map2pdb(vlVolume *map, Macromolecule *mol,double **p_profile,float 
 
 	vlPoint3f pos;
 	map->getPosition(&pos); // map corner position
-	int num_res = mol->get_num_fragments();
 
 	// SCREENING MACROMOLECULE FIRST
 	iter_res = new pdbIter(mol);
@@ -1354,18 +1355,11 @@ float dffe_diff2(vlVolume *map, vlVolume *target, int *offsets, int n_max)
 // It checks both maps maximum dimensions, and makes a new map to where both maps fit.
 vlVolume *fitsize(vlVolume *map, vlVolume *map2)
 {
-	int dx,dy,dz,dx2,dy2,dz2;
 	vlPoint3f orig,orig2;
 	vlPoint3f oldPosition, newPosition;
 	vlVolume *out=NULL;
 
 	// Get sizes and origins
-	dx = map->dim().x();
-	dy = map->dim().y();
-	dz = map->dim().z();
-	dx2 = map2->dim().x();
-	dy2 = map2->dim().y();
-	dz2 = map2->dim().z();
     map->getPosition(&orig);
     map2->getPosition(&orig2);
 
@@ -1441,48 +1435,48 @@ float pose_ref(
 			if( verbose > 1 )
 				printf("pose_ref> Correlation before refinement iter %d: %f (chain= %d)\n",n_ref+1,corr_iter,sel_chain);
 
-				// Numerical Recipes, pag 402.
-				// 10.2 Parabolic Interpolation (1D x 6)
-				// INVERSE PARABOLIC INTERPOLATION
-				fx = 1 - corr_iter;
-				for(int j=0; j<6; j++)
-					result[j] = 0.0; // reset
+			// Numerical Recipes, pag 402.
+			// 10.2 Parabolic Interpolation (1D x 6)
+			// INVERSE PARABOLIC INTERPOLATION
+			fx = 1 - corr_iter;
+			for(int j=0; j<6; j++)
+				result[j] = 0.0; // reset
 
-				// Iters each dimension (6D)
-				for(int i=0; i<6; i++)
+			// Iters each dimension (6D)
+			for(int i=0; i<6; i++)
+			{
+				if(fptr!=NULL) // CA-model
 				{
-					if(fptr!=NULL) // CA-model
-					{
-						mol_delta2->copy_coordinates(mol_iter2); // copy current coords.
-					}
-					else
-					{
-						mol_delta->copy_coordinates(mol_iter); // copy current coords.
-					}
+					mol_delta2->copy_coordinates(mol_iter2); // copy current coords.
+				}
+				else
+				{
+					mol_delta->copy_coordinates(mol_iter); // copy current coords.
+				}
 
-					for(int j=0; j<6; j++)
-						deltas[j] = 0.0; // reset
+				for(int j=0; j<6; j++)
+					deltas[j] = 0.0; // reset
 
-					// MOVEMENT "+"
-					if( i < 3 ) // TRASLATION
-					{
-						// "shake" decreases as "refine_iter" increases (to force convergence)
-						shake = shake_mov/powf(2.0,(float)n_ref);
-						deltas[i] = shake;
-					}
-					else // ROTATION
-					{
-						shake = shake_rot/powf(2.0,(float)n_ref);
-						deltas[i] = shake;
-					}
+				// MOVEMENT "+"
+				if( i < 3 ) // TRASLATION
+				{
+					// "shake" decreases as "refine_iter" increases (to force convergence)
+					shake = shake_mov/powf(2.0,(float)n_ref);
+					deltas[i] = shake;
+				}
+				else // ROTATION
+				{
+					shake = shake_rot/powf(2.0,(float)n_ref);
+					deltas[i] = shake;
+				}
 
-					// Rotates and traslates a Macromolecule, checking whether its necessary!
-					if(fptr!=NULL) // CA-model
-						rotrans(mol_delta2, (float) deltas[0], (float) deltas[1], (float) deltas[2],
-								(float) deltas[3], (float) deltas[4], (float) deltas[5], sel_chain );
-					else
-						rotrans(mol_delta, (float) deltas[0], (float) deltas[1], (float) deltas[2],
-								(float) deltas[3], (float) deltas[4], (float) deltas[5], sel_chain );
+				// Rotates and traslates a Macromolecule, checking whether its necessary!
+				if(fptr!=NULL) // CA-model
+					rotrans(mol_delta2, (float) deltas[0], (float) deltas[1], (float) deltas[2],
+							(float) deltas[3], (float) deltas[4], (float) deltas[5], sel_chain );
+				else
+					rotrans(mol_delta, (float) deltas[0], (float) deltas[1], (float) deltas[2],
+							(float) deltas[3], (float) deltas[4], (float) deltas[5], sel_chain );
 
 #ifdef USE_PTHREAD // Enables PThread parallel routines
 					// PROJECTION AND FILTRATION

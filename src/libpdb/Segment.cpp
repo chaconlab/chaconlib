@@ -15,7 +15,7 @@ Segment:: Segment()
   father=NULL;
 }
 
-Segment:: Segment(Tname name, int in_nid )
+Segment:: Segment(const Tname name, int in_nid )
 {
   copy_tname(id, name);
   elements=(PDB_Contained**)malloc(0);

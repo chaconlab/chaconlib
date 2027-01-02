@@ -1,7 +1,7 @@
 #include "floatops.h"
 
 
-void signDistanceGridMol(S_Grid g, float voxelSize,vlVolume *vol)
+void signDistanceGridMol(S_Grid g, float /*voxelSize*/,vlVolume *vol)
  {
 
          vlVolIter<float, vlLayout::Linear> iter(vol);
@@ -18,7 +18,7 @@ void signDistanceGridMol(S_Grid g, float voxelSize,vlVolume *vol)
 
  }
 
-void signDistanceGridMol2(S_Grid g, float voxelSize,vlVolume *vol)
+void signDistanceGridMol2(S_Grid g, float /*voxelSize*/,vlVolume *vol)
  {
          vlVolIter<float, vlLayout::Linear> iter(vol);
         do

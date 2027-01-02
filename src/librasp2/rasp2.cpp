@@ -159,11 +159,11 @@ void dump_rasp(CLD *rasp)
 {
 	FILE *f = stderr;
 
-	for(int i=0; i < rasp->Pdb.size(); i++ )
+	for(int i=0; i < (int)rasp->Pdb.size(); i++ )
 	{
 		fprintf(f,"%4d %4d %c %3s %2d\n",i,rasp->Pdb[i].Rsn,rasp->Pdb[i].Ci,rasp->Pdb[i].Rn.c_str(),(int)rasp->Pdb[i].An.size());
 
-		for(int j=0; j < rasp->Pdb[i].An.size(); j++)
+		for(int j=0; j < (int)rasp->Pdb[i].An.size(); j++)
 		{
 			fprintf(f,"\t%2d %4s %c %8.3f %8.3f %8.3f\n",j,rasp->Pdb[i].An[j].c_str(),rasp->Pdb[i].At[j],rasp->Pdb[i].xyz[j][0],rasp->Pdb[i].xyz[j][1],rasp->Pdb[i].xyz[j][2]);
 //			fprintf(f,"%2d %4s \n",j,rasp->Pdb[i].An[j]);
@@ -252,7 +252,7 @@ void append_mdl(char *file, CLD *rasp, int index, int start, int end)
 
 	for(int i = start; i <= end; i++) // Screen loop residues
 	{
-		for(int j=0; j < rasp->Pdb[i].An.size(); j++) // Screen residue's atoms
+		for(int j=0; j < (int)rasp->Pdb[i].An.size(); j++) // Screen residue's atoms
 		{
 			fprintf(f,"ATOM  %5d %-5s%3s %c%4d    %8.3lf%8.3lf%8.3lf%6.2f%6.2f\n",
 					ati,

@@ -249,7 +249,7 @@ void buildDotProductCorrelationMatrix(Macromolecule *mol, double *vector, float 
 // nclus --> number of cluster atoms
 // p_expMat --> pointer to the OUTPUT Affine transformation matrix (=NULL --> automatic memory allocation)
 // weights --> array with weighting factors (OPTIONAL)
-void getExpMat(float *coords, int natoms, double *vector, int *cluster, int nclus, double **p_expMat, float *weights)
+void getExpMat(float *coords, int /*natoms*/, double *vector, int *cluster, int nclus, double **p_expMat, float *weights)
 {
 	int i,j,k;
 	double *expMat;
@@ -629,17 +629,17 @@ void getExp(double *Af, double *X, double scale, int iters)
 
     double D[16],N[16],dummy[16],temp,fact;
 
-    for(int i=0; i<4; i++)
-    	for(int j=0; j<4; j++)
-    	{
-    		if(i==j)
-    			temp = 1.0;
-    		else
-    			temp = 0.0;
-    		D[j*4 + i] = temp;
-    		N[j*4 + i] = temp;
-    		X[j*4 + i] = temp;
-    	}
+	for(int i=0; i<4; i++)
+		for(int j=0; j<4; j++)
+		{
+			if(i==j)
+				temp = 1.0;
+			else
+				temp = 0.0;
+			D[j*4 + i] = temp;
+			N[j*4 + i] = temp;
+			X[j*4 + i] = temp;
+		}
 
 	double c = 1.0;
 
@@ -937,7 +937,7 @@ void doHiearchicalExpMatClustering(Macromolecule *mol, float *coords, int reques
 	}
 	else // Initializing with one rigid body per cluster
 	{
-		int curr_atom; // current cluster atom index
+		int curr_atom = 0; // current cluster atom index
 		int rb = -1; // current rigid body index
 		int rb_old = -1; // previous rigid body index
 		for( iter->pos_fragment = 0; !iter->gend_fragment(); iter->next_fragment() )
@@ -986,7 +986,7 @@ void doHiearchicalExpMatClustering(Macromolecule *mol, float *coords, int reques
 	}
 
 	// Allocate memory for the array of requested clusters arrays.
-	int ***rclusters;
+	int ***rclusters = NULL;
 	if(*p_rclusters == NULL)
 	{
 		if( !(rclusters = (int ***) malloc( sizeof(int **) * requested) ) )
@@ -996,7 +996,7 @@ void doHiearchicalExpMatClustering(Macromolecule *mol, float *coords, int reques
 		}
 		*p_rclusters = rclusters; // output requested clusters
 	}
-	int **rnatoms;
+	int **rnatoms = NULL;
 	if(*p_rnatoms == NULL)
 	{
 		if( !(rnatoms = (int **) malloc( sizeof(int *) * requested) ) )
@@ -1006,7 +1006,7 @@ void doHiearchicalExpMatClustering(Macromolecule *mol, float *coords, int reques
 		}
 		*p_rnatoms = rnatoms; // output requested clusters
 	}
-	float **rerrors;
+	float **rerrors = NULL;
 	if(*p_rerrors == NULL)
 	{
 		if( !(rerrors = (float **) malloc( sizeof(float *) * requested) ) )
@@ -1020,7 +1020,7 @@ void doHiearchicalExpMatClustering(Macromolecule *mol, float *coords, int reques
 	// Creating temporary cluster (of maximum attainable size)
 	int *temporary; // Temporary cluster
 	int ntemporary; // Number of atoms in current temporary cluster
-	int nextended; // Number of atoms in current extended cluster
+	int nextended = 0; // Number of atoms in current extended cluster
 	if( !(temporary = (int *) malloc( sizeof(int) * num_atoms) ) ) // Allocating maximum memory for the temporary cluster...
 	{
 		printf("doHiearchicalExpMatClustering: Memory allocation error...\nForcing exit!\n");
@@ -1394,7 +1394,7 @@ void updateClusterAdjMatrix(float *coords, int **clusters, int nclusters, int *n
 // cutoff --> distance cutoff for adjacency
 // i,j --> merged cluster indices (i<j)
 // NOTE: "clusters", "nclusters" and "natoms" should NOT have been updated yet!
-void updateClusterAdjMatrix2(int **clusters, int nclusters, int *natoms, bool *cadj, float cutoff, int x, int y)
+void updateClusterAdjMatrix2(int **/*clusters*/, int nclusters, int */*natoms*/, bool *cadj, float /*cutoff*/, int x, int y)
 {
 	int i,j;
 	bool *buf = (bool *) malloc( sizeof(bool) * nclusters );
@@ -1476,7 +1476,7 @@ void computeClusterMinDistMatrix(float *coords, int **clusters, int nclusters, i
 		}
 }
 
-void updateClusterMinDistMatrix(Macromolecule *mol,int **clusters, int nclusters, int *natoms, float *cadj, float cutoff, int x, int y)
+void updateClusterMinDistMatrix(Macromolecule *mol,int **clusters, int nclusters, int *natoms, float *cadj, float /*cutoff*/, int x, int y)
 {
 	int i,j;
 	bool close = false;

@@ -173,7 +173,7 @@ void kinetic_naiveVW_impl( Macromolecule *mol, float *coord, T1 **p_mass_matrix,
  	{
  		if( !(mass_matrix = (T1 *) malloc( sizeof(T1) * size*(size+1)/2 )) ) // Triangular
  		{
- 			printf(text1);
+ 			printf("%s", text1);
  			exit(1);
  		}
  		*p_mass_matrix = mass_matrix; // outputs Hessian Matrix
@@ -2916,17 +2916,17 @@ void kineticMFAx( Macromolecule *mol, float *coord2, tri *props, int size, float
 // "fix" --> bool array (number of Internal Coords sized) with the mask of mobile IC's.
 // Noguti & Go (1983) pp. 3283-8 (ec. 26)
 // Warning: Coordinates should be already centered! (Center of Mass)
-void kineticMCAx( Macromolecule *mol, float *coord, tri *props, int size, floating **p_Hmatrix, int model, bool *fix)
+void kineticMCAx( Macromolecule *mol, float *coord, tri */*props*/, int size, floating **p_Hmatrix, int /*model*/, bool *fix)
 {
 	bool debug=false;
-	double mtot,mta,mb1,mb3,nr2,mfa,fm;
+	double mtot,mta,mb1,mb3 = 0.0,nr2,mfa,fm;
 	double r[3],my[3],y[3],e[3],Y1[3],Y3[3],T[3],EL[3];
 	double I[3][3],J[3][3];
 	double temp,temp1,temp2;
-	int m, n, num_atoms, i, j2, k1, k0;
+	int m, n, i, j2, k1, k0;
 	long int j; // Needed for huge systems!
 	long int sizel = size; // Needed for huge systems!
-	int resn,num_res,num_seg;
+	int resn,num_res;
 	floating *Hmatrix;
 	double **I1,**I3;
 	TMOL fragtype;
@@ -2935,7 +2935,6 @@ void kineticMCAx( Macromolecule *mol, float *coord, tri *props, int size, floati
 	pdbIter *iter_frag; // Iterator to screen fragments
 	pdbIter *iter_seg; // Iterator to screen segments
 
-	num_atoms = mol->get_num_atoms();
 	num_res = mol->get_num_fragments();
 	I1 = (double **) malloc( sizeof(double *) * 3 );
 	I3 = (double **) malloc( sizeof(double *) * 3 );
@@ -3130,7 +3129,6 @@ void kineticMCAx( Macromolecule *mol, float *coord, tri *props, int size, floati
 	k0 = 0; // iters CA-model atoms (first-NH and last-CO included)
 	Segment * seg;
 	iter_seg = new pdbIter( mol ); // Iterator to screen segments
-	num_seg = iter_seg->num_segment();
 	// Screening segments
 	for( iter_seg->pos_segment = 0; !iter_seg->gend_segment(); iter_seg->next_segment() )
 	{
@@ -3558,17 +3556,17 @@ void kineticMCAx( Macromolecule *mol, float *coord, tri *props, int size, floati
 // "justfile" --> true, it only outputs the disk file (no memory allocation)
 // Noguti & Go (1983) pp. 3283-8 (ec. 26)
 // Warning: Coordinates should be already centered! (Center of Mass)
-void kineticMCAxHD( Macromolecule *mol, float *coord2, tri *props, int size, floating **p_Hmatrix, int model, bool *fix, char *file, bool justfile)
+void kineticMCAxHD( Macromolecule *mol, float *coord2, tri */*props*/, int size, floating **p_Hmatrix, int /*model*/, bool *fix, char *file, bool justfile)
 {
 	bool debug = false;
-	double mtot,mta,mb1,mb3,nr2,mfa,fm;
+	double mtot,mta,mb1,mb3 = 0.0,nr2,mfa,fm;
 	double r[3],my[3],y[3],e[3],Y1[3],Y3[3],T[3],EL[3];
 	double I[3][3],J[3][3];
 	double temp,temp1,temp2,kine;
-	int m, n, num_atoms, i, j2, k1, k0;
+	int m, n, i, j2, k1, k0;
 	long int j; // Needed for huge systems!
 	long int sizel = size; // Needed for huge systems!
-	int resn,num_res,num_seg;
+	int resn,num_res;
 	floating *Hmatrix; // the Kinetic Energy matrix
 	double **I1,**I3;
 	TMOL fragtype;
@@ -3577,7 +3575,6 @@ void kineticMCAxHD( Macromolecule *mol, float *coord2, tri *props, int size, flo
 	pdbIter *iter_frag; // Iterator to screen fragments
 	pdbIter *iter_seg; // Iterator to screen segments
 
-	num_atoms = mol->get_num_atoms();
 	num_res = mol->get_num_fragments();
 	I1 = (double **) malloc( sizeof(double *) * 3 );
 	I3 = (double **) malloc( sizeof(double *) * 3 );
@@ -3863,7 +3860,6 @@ void kineticMCAxHD( Macromolecule *mol, float *coord2, tri *props, int size, flo
 	k0 = 0; // iters CA-model atoms (first-NH and last-CO included)
 	Segment * seg;
 	iter_seg = new pdbIter( mol ); // Iterator to screen segments
-	num_seg = iter_seg->num_segment();
 	// Screening segments
 	for( iter_seg->pos_segment = 0; !iter_seg->gend_segment(); iter_seg->next_segment() )
 	{

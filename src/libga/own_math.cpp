@@ -202,7 +202,7 @@ static void quatrotate_cg_block(double **dest, double **src, double **ref, int n
 	}
 }
 
-void quatrotate_cg(double **co,double **co1,double **co2,int nratoms, double *quaternion, int mode)
+void quatrotate_cg(double **co,double **co1,double **/*co2*/,int nratoms, double *quaternion, int mode)
 {
 	//ALLOCATE ARRAYS
 	double **difference;												/*difference vectors with respect to the first atom*/

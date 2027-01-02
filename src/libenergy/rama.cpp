@@ -6,6 +6,7 @@
  */
 
 #include "libenergy/include/rama.h" // Ramachandran energies
+#include <libtools/include/checked_io.h>
 
 // Reads all Dunbrack's PDFs from file (created with "rang" program)
 float *****read_dunbrack(char *file, int *p_size, float *p_step)
@@ -18,8 +19,8 @@ float *****read_dunbrack(char *file, int *p_size, float *p_step)
 	}
 
 	// Write header with "size" and "step"
-	fread(p_size,sizeof(int),1,f_map);
-	fread(p_step,sizeof(float),1,f_map);
+	chacon::read_exact(p_size,sizeof(int),1,f_map, "read_dunbrack");
+	chacon::read_exact(p_step,sizeof(float),1,f_map, "read_dunbrack");
 
 	// Memory allocation
 	float *****pdfs; // 5*pointer containing all pdfs
@@ -53,7 +54,7 @@ float *****read_dunbrack(char *file, int *p_size, float *p_step)
 		for( int lr=0; lr<2; lr++)
 			for( int s=0; s<NAAS+1; s++)
 				for( int i=0; i<*p_size; i++)
-					fread(pdfs[c][lr][s][i], sizeof(float), *p_size, f_map); // read data  ("i" is the Phi angle index)
+					chacon::read_exact(pdfs[c][lr][s][i], sizeof(float), *p_size, f_map, "read_dunbrack"); // read data  ("i" is the Phi angle index)
 
 	fclose(f_map);
 	return pdfs;
@@ -78,10 +79,10 @@ float ***read_h3(char *file, int *p_size, float *p_step)
 
 
 
-	fread(&ntot, sizeof(int), 1, f);
-	fread(&nnom, sizeof(int), 1, f);
-	fread(&nnt, sizeof(int), 1, f);
-	fread(&nct, sizeof(int), 1, f);
+	chacon::read_exact(&ntot, sizeof(int), 1, f, "read_h3");
+	chacon::read_exact(&nnom, sizeof(int), 1, f, "read_h3");
+	chacon::read_exact(&nnt, sizeof(int), 1, f, "read_h3");
+	chacon::read_exact(&nct, sizeof(int), 1, f, "read_h3");
 
 	printf("rcd> reading %d maps aa %d nt %d ct %d\n", ntot, nnom, nnt, nct);
 
@@ -90,9 +91,9 @@ float ***read_h3(char *file, int *p_size, float *p_step)
 	char mapaname[ntot][20];
 	for (int i = 0; i < ntot; ++i)
 	{
-		fread(&bins, sizeof(int), 1, f);  // must be a int....
-		fread(&paso, sizeof(float), 1, f);
-		fread(&mapaname[i], sizeof(char), 20, f);
+		chacon::read_exact(&bins, sizeof(int), 1, f, "read_h3");  // must be a int....
+		chacon::read_exact(&paso, sizeof(float), 1, f, "read_h3");
+		chacon::read_exact(&mapaname[i], sizeof(char), 20, f, "read_h3");
 		mapas[i] = (float **)malloc(sizeof(float *)*bins);
 
 		for(int j=0; j < bins; ++j)
@@ -100,7 +101,7 @@ float ***read_h3(char *file, int *p_size, float *p_step)
 			mapas[i][j] = (float *)malloc(sizeof(float)*bins);
 			for(int k=0; k < bins; ++k)
 			{
-				fread(&mapas[i][j][k], sizeof(float), 1, f);
+				chacon::read_exact(&mapas[i][j][k], sizeof(float), 1, f, "read_h3");
 
 			}
 		}
@@ -514,7 +515,7 @@ float *****gen_allrama(float *****pdfs, int rama_model, int size)
 	//	korp> Total memory used for contacts: 9586236456 bytes (9142.1 MB)
 	//	korp> 266284346 contacts with a 16.00 A cutoff written into deleteme_cont.bin
 
-	float **refmap; // "Total" reference map from Dunbrack's tabulated PDFs (allocating output map memory).
+	float **refmap = NULL; // "Total" reference map from Dunbrack's tabulated PDFs (allocating output map memory).
 	if(rama_model == 1 || rama_model == 2) // Weighted total probability map required
 		refmap = ref_gen(pdfs, size, aax);
 	else if(rama_model == 5 || rama_model == 6) // Non-weighted total probability map required

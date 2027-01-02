@@ -39,7 +39,7 @@ bool PDB_Contained::setFather(void *f)
 	return true;
 }
 
-int PDB_Container::getPosition(Tname name)
+int PDB_Container::getPosition(const Tname name)
 {
   int i;
 
@@ -94,7 +94,7 @@ bool PDB_Container::erase(int pos)
   return false;
 }
 
-bool PDB_Container::erase(Tname name)
+bool PDB_Container::erase(const Tname name)
 {
   int index;
   index= getPosition(name);
@@ -227,7 +227,7 @@ bool PDB_Container::remove(int pos)
   return false;
 }
 
-bool PDB_Container::remove(Tname name)
+bool PDB_Container::remove(const Tname name)
 {
   int index;
   index= getPosition(name);

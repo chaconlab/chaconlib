@@ -2,7 +2,7 @@
 
 #include "Protein.h"
 
-Protein::Protein(Tname name,int i_nid):Molecule(name,i_nid)
+Protein::Protein(const Tname name,int i_nid):Molecule(name,i_nid)
 {
 }
 Protein::Protein(Protein *old, bool with_elements):Molecule(old,with_elements)

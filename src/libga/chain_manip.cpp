@@ -2357,7 +2357,7 @@ void rotate_angles2(double **co, double *angles,int *bondnumbers, int bondrange,
 }
 
 
-void rotate_angles3(double **co, double *angles,int *bondnumbers, int bondrange,int number_atoms, double *valence,double *bond,double *dihedral){
+void rotate_angles3(double **co, double *angles,int *bondnumbers, int bondrange,int number_atoms, double */*valence*/,double */*bond*/,double */*dihedral*/){
 	double term1;											//	intermediate term
 	int j;
 	int switch_debug = 0;									//	switch to show debug information
@@ -2530,7 +2530,7 @@ void rotate_angles3(double **co, double *angles,int *bondnumbers, int bondrange,
 
 
 
-void rotate_angles4(double **co, double *angles,int *bondnumbers, int bondrange,int number_atoms, double *valence,double *bond,double *dihedral){
+void rotate_angles4(double **co, double *angles,int *bondnumbers, int bondrange,int number_atoms, double */*valence*/,double */*bond*/,double */*dihedral*/){
 	double term1;											//	intermediate term
 	int j;
 	int switch_debug = 0;									//	switch to show debug information
@@ -2830,7 +2830,7 @@ void matrixrotate(	double **co,					/*loop coordinates*/
 		const int *bondnumbers,		/*physical bond numbers*/
 		const int bondrange,		/*# of bonds rotating*/
 		const int number_atoms,		/*# atoms in loop*/
-		const double *valence,		/*valence angles loop*/
+		const double */*valence*/,		/*valence angles loop*/
 		const double *bond,			/*bond lengths loop*/
 		double *dihedral,			/*dihedral angles loop*/
 		const double *cosarray,		/*preallocated -cosines*/
@@ -2891,13 +2891,13 @@ void matrixrotate(	double **co,					/*loop coordinates*/
 
 
 void isafrotate(double **co,				/*loop coordinates*/
-		const double *angles,		/*angle variations from optimization*/
+		const double */*angles*/,		/*angle variations from optimization*/
 		double *posespinor,			/*pose spinor for anchor*/
 		int chosenbond,
-		const int *bondnumbers,		/*physical bond numbers*/
-		const int bondrange,		/*# of bonds rotating*/
+		const int */*bondnumbers*/,		/*physical bond numbers*/
+		const int /*bondrange*/,		/*# of bonds rotating*/
 		const int number_atoms,		/*# atoms in loop*/
-		const double *valence,		/*valence angles loop*/
+		const double */*valence*/,		/*valence angles loop*/
 		const double *bond,			/*bond lengths loop*/
 		double *dihedral,			/*dihedral angles loop*/
 		double *cosarrayd,		/*preallocated -cosines*/
@@ -2965,7 +2965,7 @@ void ga_rotate_anglesm2(double **co,				/*loop coordinates*/
 		const int *bondnumbers,		/*physical bond numbers*/
 		const int bondrange,		/*# of bonds rotating*/
 		const int number_atoms,		/*# atoms in loop*/
-		const double *valence,		/*valence angles loop*/
+		const double */*valence*/,		/*valence angles loop*/
 		const double *bond,			/*bond lengths loop*/
 		double *dihedral,			/*dihedral angles loop*/
 		const double *cosarray,		/*preallocated -cosines*/
@@ -3028,11 +3028,11 @@ void ga_rotate_anglesm2(double **co,				/*loop coordinates*/
 void isafrotatetreefs(double **co,				/*loop coordinates*/
 		double **p1co,				/*coordinates 1st parallel chain*/
 		double **p2co,				/*coordinates 2nd parallel chain*/
-		const double *angles,		/*angle variations from optimization*/
+		const double */*angles*/,		/*angle variations from optimization*/
 		int chosenbond,
-		double *posespinor,			/*pose spinor for anchor*/
-		const int *bondnumbers,		/*physical bond numbers*/
-		const int bondrange,		/*# of bonds rotating*/
+		double */*posespinor*/,			/*pose spinor for anchor*/
+		const int */*bondnumbers*/,		/*physical bond numbers*/
+		const int /*bondrange*/,		/*# of bonds rotating*/
 		const int number_atoms,		/*# atoms in loop*/
 		const double *valence,		/*valence angles loop*/
 		const double *bond,			/*bond lengths loop*/
@@ -3041,8 +3041,8 @@ void isafrotatetreefs(double **co,				/*loop coordinates*/
 		const double *cosarray,		/*preallocated -cosines*/
 		const double *sinarray,		/*preallocated sines*/
 		double *dihedral,			/*dihedral angles loop*/
-		double *p1dihedral,			/*dihedral angles loop*/
-		double *p2dihedral,			/*dihedral angles loop*/
+		double */*p1dihedral*/,			/*dihedral angles loop*/
+		double */*p2dihedral*/,			/*dihedral angles loop*/
 		int *marker,
 		double *spinor1,			/*auxiliary spinor 1-preallocated*/
 		double *spinor2,			/*auxiliary spinor 2-preallocated*/
@@ -3720,7 +3720,7 @@ void isafrotatetreef_cg_old(double **co,				// loop coordinates
 void isafrotatetreef(double **co,				/*loop coordinates*/
 		double **p1co,				/*coordinates 1st parallel chain*/
 		double **p2co,				/*coordinates 2nd parallel chain*/
-		double *posespinor,			/*pose spinor for anchor*/
+		double */*posespinor*/,			/*pose spinor for anchor*/
 		int number_atoms,		/*# atoms in loop*/
 		double *valence,		/*valence angles loop*/
 		double *bond,			/*bond lengths loop*/
@@ -3729,8 +3729,8 @@ void isafrotatetreef(double **co,				/*loop coordinates*/
 		double *cosarray,		/*preallocated -cosines*/
 		double *sinarray,		/*preallocated sines*/
 		double *dihedral,			/*dihedral angles loop*/
-		double *p1dihedral,			/*dihedral angles loop*/
-		double *p2dihedral,			/*dihedral angles loop*/
+		double */*p1dihedral*/,			/*dihedral angles loop*/
+		double */*p2dihedral*/,			/*dihedral angles loop*/
 		int *marker,
 		double *spinor1,			/*auxiliary spinor 1-preallocated*/
 		double *spinor2,			/*auxiliary spinor 2-preallocated*/
@@ -3852,7 +3852,7 @@ void isafrotatetreef(double **co,				/*loop coordinates*/
 void isafrotatetreef2(double **co,				/*loop coordinates*/
 		double **p1co,				/*coordinates 1st parallel chain*/
 		double **p2co,				/*coordinates 2nd parallel chain*/
-		double *posespinor,			/*pose spinor for anchor*/
+		double */*posespinor*/,			/*pose spinor for anchor*/
 		int number_atoms,		/*# atoms in loop*/
 		double *valence,		/*valence angles loop*/
 		double *bond,			/*bond lengths loop*/
@@ -3861,8 +3861,8 @@ void isafrotatetreef2(double **co,				/*loop coordinates*/
 		double *cosarray,		/*preallocated -cosines*/
 		double *sinarray,		/*preallocated sines*/
 		double *dihedral,			/*dihedral angles loop*/
-		double *p1dihedral,			/*dihedral angles loop*/
-		double *p2dihedral,			/*dihedral angles loop*/
+		double */*p1dihedral*/,			/*dihedral angles loop*/
+		double */*p2dihedral*/,			/*dihedral angles loop*/
 		int *marker,
 		double *spinor1,			/*auxiliary spinor 1-preallocated*/
 		double *spinor2,			/*auxiliary spinor 2-preallocated*/
@@ -3977,19 +3977,19 @@ void isafrotatetree(double **co,				/*loop coordinates*/
 		double **p1co,				/*coordinates 1st parallel chain*/
 		double **p2co,				/*coordinates 2nd parallel chain*/
 		int chosenbond,
-		double *posespinor,			/*pose spinor for anchor*/
-		const int *bondnumbers,		/*physical bond numbers*/
-		const int bondrange,		/*# of bonds rotating*/
+		double */*posespinor*/,			/*pose spinor for anchor*/
+		const int */*bondnumbers*/,		/*physical bond numbers*/
+		const int /*bondrange*/,		/*# of bonds rotating*/
 		const int number_atoms,		/*# atoms in loop*/
 		const double *valence,		/*valence angles loop*/
 		const double *bond,			/*bond lengths loop*/
-		double *cosarrayd,		/*preallocated -cosines*/
-		double *sinarrayd,		/*preallocated sines*/
-		const double *cosarray,		/*preallocated -cosines*/
-		const double *sinarray,		/*preallocated sines*/
+		double */*cosarrayd*/,		/*preallocated -cosines*/
+		double */*sinarrayd*/,		/*preallocated sines*/
+		const double */*cosarray*/,		/*preallocated -cosines*/
+		const double */*sinarray*/,		/*preallocated sines*/
 		double *dihedral,			/*dihedral angles loop*/
-		double *p1dihedral,			/*dihedral angles loop*/
-		double *p2dihedral,			/*dihedral angles loop*/
+		double */*p1dihedral*/,			/*dihedral angles loop*/
+		double */*p2dihedral*/,			/*dihedral angles loop*/
 		int *marker,
 		double *spinor1,			/*auxiliary spinor 1-preallocated*/
 		double *spinor2,			/*auxiliary spinor 2-preallocated*/
@@ -4121,16 +4121,16 @@ void isafrotatetree(double **co,				/*loop coordinates*/
 void ga_rotate_anglesm2tree(double **co,				/*loop coordinates*/
 		double **p1co,				/*coordinates 1st parallel chain*/
 		double **p2co,				/*coordinates 2nd parallel chain*/
-		const double *angles,		/*angle variations from optimization*/
+		const double */*angles*/,		/*angle variations from optimization*/
 		double *posespinor,			/*pose spinor for anchor*/
-		const int *bondnumbers,		/*physical bond numbers*/
-		const int bondrange,		/*# of bonds rotating*/
+		const int */*bondnumbers*/,		/*physical bond numbers*/
+		const int /*bondrange*/,		/*# of bonds rotating*/
 		const int number_atoms,		/*# atoms in loop*/
 		const double *valence,		/*valence angles loop*/
 		const double *bond,			/*bond lengths loop*/
 		double *dihedral,			/*dihedral angles loop*/
-		double *p1dihedral,			/*dihedral angles loop*/
-		double *p2dihedral,			/*dihedral angles loop*/
+		double */*p1dihedral*/,			/*dihedral angles loop*/
+		double */*p2dihedral*/,			/*dihedral angles loop*/
 		int *marker,
 		double *spinor1,			/*auxiliary spinor 1-preallocated*/
 		double *spinor2,			/*auxiliary spinor 2-preallocated*/
@@ -4290,8 +4290,8 @@ void spinorrotate(double **co,				/*loop coordinates*/
 		const double *valence,		/*valence angles loop*/
 		const double *bond,			/*bond lengths loop*/
 		double *dihedralangle,			/*dihedral angles loop*/
-		const double *cosarray,		/*preallocated -cosines*/
-		const double *sinarray,		/*preallocated sines*/
+		const double */*cosarray*/,		/*preallocated -cosines*/
+		const double */*sinarray*/,		/*preallocated sines*/
 		double *spinor1,			/*auxiliary spinor 1-preallocated*/
 		double *spinor2,			/*auxiliary spinor 2-preallocated*/
 		double *spinortot			/*total spinor-preallocated*/
@@ -5278,8 +5278,9 @@ double bestangle_anchor_new(double** co,int bond_number,int number_atoms,double*
 	if( isnan(angle) )
 	{
 		fprintf(stderr,"\n\nbest angle= %f  num= %f   den= %f bond %d number_atoms %d\n",angle,numerator,denominator, bond_number, number_atoms);
-		fprintf(stderr," polpoint %f %f %f\n",polpoint[0],polpoint[1],polpoint[2]);
-		fprintf(stderr," anchorpoint %f %f %f\n",anchorpoint[0],anchorpoint[1],anchorpoint[2]);
+		for(int k=0; k<3; k++)
+			fprintf(stderr," polpoint[%d] %f %f %f   anchorpoint[%d] %f %f %f\n",k,polpoint[k][0],polpoint[k][1],polpoint[k][2],
+					k,anchorpoint[k][0],anchorpoint[k][1],anchorpoint[k][2]);
 		fprintf(stderr," bond2 %f %f %f\n\n",bond2[0],bond2[1],bond2[2]);
 		exit(1);
 	}
@@ -5291,7 +5292,7 @@ double bestangle_anchor_new(double** co,int bond_number,int number_atoms,double*
 
 
 void bestangles(double** co,double *angles,int *bondsequence,int bondrange,int number_atoms,double** anchor,						//	Preallocated version
-		double** matrix,double** polpoint,double** anchorpoint,double** result1,double** result2, double** result3) {
+		double** matrix,double** /*polpoint*/,double** anchorpoint,double** result1,double** result2, double** result3) {
 
 	double angle;							//	optimal angle we want
 
@@ -5415,7 +5416,7 @@ void bestanglesm(	double** co,		/*loop coordinates*/
 		double** result3,	/*matrix for spatial points 3*/
 		double*  bond,		/*rotation bond in optimization*/
 		double *rotor,		/*rotor for spatial transformation*/
-		double *result,		/*auxiliary array*/
+		double */*result*/,		/*auxiliary array*/
 		double **copyanchor, /*matrix for copy anchor*/
 		double **polanchor,  /*matrix for polymer anchor????*/
 		double **anchorpoint2	/*other extra matrix*/
@@ -5586,8 +5587,8 @@ void bestanglesm(	double** co,		/*loop coordinates*/
 
 }
 
-void bestanglesm3(double** co,double *angles,int *bondsequence,int bondrange,int number_atoms,double** anchor,						//	Preallocated version
-		double** matrix,double** polpoint,double** anchorpoint,double** result1,double** result2, double** result3) {
+void bestanglesm3(double** co,double *angles,int *bondsequence,int /*bondrange*/,int number_atoms,double** anchor,						//	Preallocated version
+		double** matrix,double** /*polpoint*/,double** anchorpoint,double** result1,double** result2, double** result3) {
 
 	double 	angle;															//	Optimal angle to rotate at given bond
 	double 	bond[3];														//	Coordinates of bond around which we rotate
@@ -6314,7 +6315,7 @@ void constructpsi(int *marker, int nratoms)
 
 
 
-int	bondbreaksel(int start,int range,int *bond_previous,int *bond_preimage,int counter,int flag)
+int	bondbreaksel(int start,int range,int *bond_previous,int *bond_preimage,int /*counter*/,int /*flag*/)
 {
 	//	START is the n-th and last rotation bond  which cannot rotate
 	//  RANGE is the full range of rotation bonds

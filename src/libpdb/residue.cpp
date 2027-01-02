@@ -195,7 +195,7 @@ inline float sin_cos_range( float const x, float const tol =.001f )
   }
 }
 
-Residue::Residue( Tname name, int in_nid, int in_npos, char i_letter):Fragment(name, in_nid, in_npos, i_letter)
+Residue::Residue( const Tname name, int in_nid, int in_npos, char i_letter):Fragment(name, in_nid, in_npos, i_letter)
 	  {
 	  };
 
@@ -205,7 +205,7 @@ Residue::Residue( Residue * old, bool with_elements ):Fragment( old, with_elemen
 
 
 // build from template
-Residue::Residue( int aa,  int in_nid, int in_npos,char in_letter,  TMOL t)
+Residue::Residue( int aa,  int in_nid, int in_npos,char in_letter,  TMOL /*t*/)
 {
   Atom * at;
   memcpy(id,AA[aa].aa_name3,4);

@@ -25,7 +25,7 @@ class NAcid:public Molecule{
    * @param name: Name of the Protein
    * @param i_nid: Nucleacid identifier
    */
-	 NAcid(Tname name,int i_nid=0);
+	 NAcid(const Tname name,int i_nid=0);
    /**
    * Copy Constructor
    * @param old: Reference Nucleacid to be copied

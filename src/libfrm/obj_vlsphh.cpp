@@ -139,32 +139,38 @@ bool vlDCoef::writef(char *out)
   if(f==NULL)
     return false;
 
-  fwrite(&bw,sizeof(int),1,f);
-  fwrite(ddd,sizeof(float),bw*(4*bw*bw-1)/3,f);
+  size_t n=bw*(4*bw*bw-1)/3;
+  bool ok = fwrite(&bw,sizeof(int),1,f)==1 && fwrite(ddd,sizeof(float),n,f)==n;
 
-  fclose(f);
+  return fclose(f)==0 && ok;
 }
 
 bool vlDCoef::readf(char *in)
 {
   FILE *f;
 
-  f=fopen(in,"rt");
+  f=fopen(in,"rb");
   if(f==NULL)
     return false;
-  if(fread(&bw,sizeof(int),1,f)==NULL)
+  if(fread(&bw,sizeof(int),1,f)!=1)
+  {
+    fclose(f);
     return false;
+  }
 
-  ddd=(float*)malloc( (bw*(4*bw*bw-1)/3) *sizeof(float));
+  size_t n=bw*(4*bw*bw-1)/3;
+  ddd=(float*)malloc(n*sizeof(float));
 
-  if(fread(ddd,sizeof(float),bw*(4*bw*bw-1)/3,f)==NULL)
+  if(fread(ddd,sizeof(float),n,f)!=n)
   {
     free(ddd);
+    ddd=NULL;
+    fclose(f);
     return false;
   }
 
   fclose(f);
-
+  return true;
 }
 
 

@@ -1639,7 +1639,7 @@ bool distance_motions_trc( float * buf1[], float * buf2[], int a,
 
 
 int best_solutions( float * corr[], int npeaks, float * corr_max[], int nsolut, float ii, float jj, float kidx,
-		float unit, float dist_cut_rot,float  dist_cut_trans)
+		float /*unit*/, float dist_cut_rot,float  dist_cut_trans)
 {
 	int indexS = 0;
 	int indexP = 0;

@@ -78,7 +78,7 @@
 
    vlLayoutType layout() { return Layout; };
 
-   DataType getValueAt(vlVolIterConst<DataType, Layout> & iter, const vlPoint3f & position, bool check=true)
+   DataType getValueAt(vlVolIterConst<DataType, Layout> & iter, const vlPoint3f & position, bool /*check*/=true)
    {
      vlPoint3ui oldPos = iter.pos();
      vlPoint3ui pos((int)position.x(), (int)position.y(), (int)position.z());
@@ -107,7 +107,7 @@
      return (value);
    };
 
-   DataType getValueAtOffset(vlVolIterConst<DataType, Layout> & iter, const vlPoint3f & offset, bool check=true)
+   DataType getValueAtOffset(vlVolIterConst<DataType, Layout> & iter, const vlPoint3f & offset, bool /*check*/=true)
    {
      int16 ofX = (offset.x() < 0.0)?-1:1;
      int16 ofY = (offset.y() < 0.0)?-1:1;

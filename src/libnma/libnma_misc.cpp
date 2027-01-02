@@ -25,6 +25,7 @@
 
 #include "libnma_io.h"
 #include "libnma_misc.h"
+#include <libtools/include/checked_io.h>
 CRandomMersenne *rg; // Mersenne Twister global object
 
 #define DEVEL
@@ -532,7 +533,7 @@ void cont_matrix_mix(Macromolecule *mol, double *cont_matrix, int num_atoms, int
 // Fills a contact_matrix with force constants given a Macromolecule ("mol")
 void cont_matrix_pfENM(Macromolecule *mol, double *cont_matrix, int num_atoms, int *p_nipa)
 {
-	int nipa, num_res,i,j;
+	int nipa,i,j;
 	double d;
 	nipa = 0; // counts the number of interacting pseudo-atom pairs
 	pdbIter *iterA,*iterB;
@@ -544,7 +545,6 @@ void cont_matrix_pfENM(Macromolecule *mol, double *cont_matrix, int num_atoms, i
 	double power = 2.0; // exponential term
 
 	// Setting cutoff: cutoff=integer(Sl*log(N)-In) (log--> Natural log)
-	num_res = mol->get_num_fragments();
 
 	for(i=iterA->pos_atom=0; !iterA->gend_atom(); iterA->next_atom(), i++ )
 	{
@@ -576,7 +576,7 @@ void cont_matrix_pfENM(Macromolecule *mol, double *cont_matrix, int num_atoms, i
 // Fills a contact_matrix with force constants given a Macromolecule ("mol")
 void cont_matrix_Kovacs(Macromolecule *mol, double *cont_matrix, int num_atoms, int *p_nipa)
 {
-	int nipa, num_res,i,j;
+	int nipa,i,j;
 	double d;
 	nipa = 0; // counts the number of interacting pseudo-atom pairs
 	pdbIter *iterA,*iterB;
@@ -590,7 +590,6 @@ void cont_matrix_Kovacs(Macromolecule *mol, double *cont_matrix, int num_atoms, 
 	double power = 6.0; // exponential term
 
 	// Setting cutoff: cutoff=integer(Sl*log(N)-In) (log--> Natural log)
-	num_res = mol->get_num_fragments();
 
 	for(i=iterA->pos_atom=0; !iterA->gend_atom(); iterA->next_atom(), i++ )
 	{
@@ -1031,6 +1030,7 @@ int seg_props(Macromolecule *mol, tri *props, bool *fix, int model, int type, bo
 		seg_atoms_current = seg->num_atoms();
 
 		if(iter_seg->pos_segment != 0)
+		{
 			if(    	(effseg[iter_seg->pos_segment] != effseg[iter_seg->pos_segment-1]) &&
 					( (seg_atoms_current > 1) ||
 							( iter_seg->pos_segment < num_seg-1 && effseg[iter_seg->pos_segment] ==
@@ -1052,6 +1052,7 @@ int seg_props(Macromolecule *mol, tri *props, bool *fix, int model, int type, bo
 			}
 			else
 				addrot[iter_seg->pos_segment] = false; // nothing
+		}
 
 		if(seg_atoms_old > 1 ||
 				(iter_seg->pos_segment < num_seg-1 &&
@@ -1573,7 +1574,7 @@ void changemodelIC(Macromolecule *moli, tri *propsi, tri *propsf, floating *evec
 	int jjf = 0; // "f" current dihedral index (screens all dihedrals)
 	int ji = 0; // "i" active dihedral index (screens all mobile dihedrals)
 	int jf = 0; // "f" active dihedral index (screens all mobile dihedrals)
-	int num_res,resn,res_index;
+	int num_res,resn,res_index = 0;
 
 	pdbIter *iter_seg,*iter_frag;
 	iter_seg = new pdbIter( moli ); // Iterator to screen segments "i"
@@ -1825,7 +1826,7 @@ void changefixIC(Macromolecule *moli, tri *propsi, tri *propsf, bool *fixi, bool
 	bool debug = false;
 	int j = 0; // "i" current dihedral index (screens all dihedrals)
 	int jjf = 0; // "f" current dihedral index (screens all dihedrals)
-	int num_res,resn,res_index;
+	int num_res,resn,res_index = 0;
 
 	if(inverse) // inverse
 	{
@@ -2355,7 +2356,7 @@ void swapSPmatrix(char *file, long int mem)
 		printf("Msg(swapSPmatrix): I'm sorry, unable to open %s file\nForcing exit\n",file);
 		exit(1);
 	}
-	fread(&dsize,sizeof(double),1,f_file); // getting size
+	chacon::read_exact(&dsize,sizeof(double),1,f_file, "swapSPmatrix"); // getting size
 	size = (long int) dsize; // casting double into integer
 	if(debug)
 	{
@@ -2414,7 +2415,7 @@ void swapSPmatrix(char *file, long int mem)
 					d++;
 				for(x = 0; x < p-d; x++ )
 				{
-					fread(&matrix[y*p+x],sizeof(double),1,f_file); // placing elements into memory
+					chacon::read_exact(&matrix[y*p+x],sizeof(double),1,f_file, "swapSPmatrix"); // placing elements into memory
 					if(debug)
 						fprintf(stderr,"%f ",matrix[y*p+x]);
 				}

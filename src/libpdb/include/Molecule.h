@@ -22,7 +22,7 @@
   * @param name: Name of the Molecule
   * @param i_nid: Molecule identifier
   */
-  Molecule(Tname name,int i_nid=0);
+  Molecule(const Tname name,int i_nid=0);
   /**
   * Copy Constructor
   * @param old: Reference Molecule to be copied

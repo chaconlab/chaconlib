@@ -26,7 +26,7 @@ class SMol:public Molecule{
    * i_nid: Small Molecule identifier
    * i_pos: Order position
    */
-	SMol(Tname name,int i_nid=0,int i_pos=0);
+	SMol(const Tname name,int i_nid=0,int i_pos=0);
    /**
    * Copy Constructor
    * @param old: Reference small molecule to be copied

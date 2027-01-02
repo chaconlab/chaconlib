@@ -370,7 +370,7 @@ vlVolume *crop(vlVolume *vol, float threshold, bool self)
 		exit(1);
 	}
 
-	float aux2;
+	float aux2 = 0.0;
 	int limitx, limity,limitz;
 
 	// force to odd limits
@@ -466,7 +466,7 @@ vlVolume *cropad(vlVolume *vol, float threshold, int pad, bool self)
 
 	}
 
-	float aux2;
+	float aux2 = 0.0;
 	int limitx, limity,limitz;
 
 	// force to odd limits
@@ -576,7 +576,7 @@ vlVolume *crop_square(vlVolume *vol, float threshold, bool self)
 	else
 		maxCorner.z(minCorner.z()*2);
 
-	float aux2;
+	float aux2 = 0.0;
 	vlDim newD(vol->dim().x()-maxCorner.x(),
 			vol->dim().y()-maxCorner.y(),
 			vol->dim().z()-maxCorner.z());

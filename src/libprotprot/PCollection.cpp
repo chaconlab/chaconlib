@@ -1,6 +1,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "include/PCollection.h"
+#include <libtools/include/checked_io.h>
 
 
 PCollection::PCollection(float in_stepsize)
@@ -21,11 +22,11 @@ PCollection::PCollection(char *filename,int max,Tcoor origin, float voxsize, flo
 	num=0;
 	stepsize=in_stepsize;
 	points=(Tcoor*)malloc(0);
-	fread(&total,  sizeof(int),  1, file);
+	chacon::read_exact(&total,  sizeof(int),  1, file, "PCollection");
 
 		for ( i = 0; (i < total) && ((max==-1) || (i<max)); i++)
   {
-  	fread(buffer,sizeof(float),11,file);
+  	chacon::read_exact(buffer,sizeof(float),11,file, "PCollection");
   	point[0]=(buffer[3]-origin[0]- voxsize/2.0)/voxsize;
   	point[1]=(buffer[4]-origin[1]- voxsize/2.0)/voxsize;
   	point[2]=(buffer[5]-origin[2]- voxsize/2.0)/voxsize;

@@ -45,7 +45,7 @@ Molecule:: Molecule()
   father=NULL;
 }
 
-Molecule::Molecule(Tname name, int in_nid)
+Molecule::Molecule(const Tname name, int in_nid)
 {
   copy_tname(id, name);
 

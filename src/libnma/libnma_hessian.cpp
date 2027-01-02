@@ -29,6 +29,7 @@
 #include <libnma_io.h>
 #include <unistd.h>
 #include <vector>
+#include <libtools/include/checked_io.h>
 
 #define DEVEL
 
@@ -374,19 +375,19 @@ void hessianMDHxHD(Macromolecule *mol,tri *props,char *file,double omega,bool *f
 		printf("Msg(hessianMDHxHD): I'm sorry, unable to open %s file\nForcing exit\n",file);
 		exit(1);
 	}
-	fread(&aux,sizeof(double),1,f_file); // getting size
+	chacon::read_exact(&aux,sizeof(double),1,f_file, "hessianMDHxHD"); // getting size
 	size = (int) aux; // casting double into integer
 
 	// TO-DO LIST:
 	// UN POCO MAS "COHERENTE"... "Se busca el minimo en todas y solo se aplica a los DH" ¿?
 	//
 	// Ma's ec.5 condition? Ambiguous. We understand this:
-	fread(&hess,sizeof(double),1,f_file); // getting Hessian element
+	chacon::read_exact(&hess,sizeof(double),1,f_file, "hessianMDHxHD"); // getting Hessian element
 	min = hess; // Hessian's diagonal elements are always positive
 	fseek( f_file, -1*sizeof(double), SEEK_CUR ); // one element back (because we've just read one)
 	for(i = 0; i < size; i++)
 	{
-		fread(&hess,sizeof(double),1,f_file); // getting Hessian element
+		chacon::read_exact(&hess,sizeof(double),1,f_file, "hessianMDHxHD"); // getting Hessian element
 		aux = hess;
 		if( min > aux && aux > 0.0000001) // necessary when segments are not linked
 			min = aux;
@@ -444,7 +445,7 @@ void hessianMDHxHD(Macromolecule *mol,tri *props,char *file,double omega,bool *f
 				if( fix == NULL || fix[j] ) // Check whether current variable it's mobile
 				{
 					// Only diagonal terms!
-					fread(&hess,sizeof(double),1,f_file); // getting Hessian element
+					chacon::read_exact(&hess,sizeof(double),1,f_file, "hessianMDHxHD"); // getting Hessian element
 					hess += omega;
 					fseek( f_file, -1*sizeof(double), SEEK_CUR ); // one element back (because we've just read one)
 					fwrite(&hess,sizeof(double),1,f_file); // setting Hessian element
@@ -488,12 +489,11 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 	double r[3],e[3];
 	double R[6],U[6][6];
 	double temp;
-	int resn,num_res,num_atoms,num_seg;
+	int resn,num_res,num_seg;
 	Residue *res;
 	pdbIter *iter = new pdbIter( mol ); // Iterator to screen atoms
 	pdbIter *iter_frag; // Iterator to screen fragments
 	pdbIter *iter_seg; // Iterator to screen segments
-	num_atoms = mol->get_num_atoms();
 	num_res = mol->get_num_fragments();
 	int index_res = 0;
 	floating *hess_matrix;
@@ -528,7 +528,6 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 	dhup = (int *) malloc( sizeof(int) * size );
 	dhright = (int *) malloc( sizeof(int) * size );
 	cc = (int *) malloc( sizeof(int) * size );
-	bool last_chi = false;
 	bool any_rotrans = false;
 	int indexbase;
 
@@ -848,9 +847,6 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 							if(debug)
 								fprintf(out,"CHI j= %d  j2= %d  k1= %d  k2=%d  dhup[j2]= %d  dhright[j2]= %d  erx= %f %f %f %f %f %f\n",j,j2,k1,k2,dhup[j2],dhright[j2],erx[0][j2],erx[1][j2],erx[2][j2],erx[3][j2],erx[4][j2],erx[5][j2]);
 
-							// ESTO SOBRA, CHECK PLEASE!
-							if(fix != NULL)
-								last_chi = true; // last chi is mobile
 							j2++;
 						}
 						else
@@ -1163,9 +1159,6 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 							n_bb2 = n_bb;
 						}
 
-						// ESTO SOBRA? CHECK PLEASE!
-						if(fix != NULL)
-							last_chi = true; // last chi is mobile
 
 						// Updating "unat" for "chi" atoms
 						for(int n=12; n<props[index_res].nat; n++)
@@ -1511,9 +1504,6 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 							n_bb2 = n_bb;
 						}
 
-						// ESTO SOBRA? CHECK PLEASE!
-						if(fix != NULL)
-							last_chi = true; // last chi is mobile
 
 						// Updating "unat" for "chi" atoms
 						for(int n=11; n<props[index_res].nat; n++)
@@ -1759,7 +1749,7 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 	int Usize=0;
 	int uab_index,uab1,uab2,uab3,uab4,uab5,uab6,uab_void;
 	double ***Uab;
-	if( Uab = (double ***) malloc( sizeof(double **) * (1 + size*(size+1)/2) ) ) // Uab[size]
+	if( (Uab = (double ***) malloc( sizeof(double **) * (1 + size*(size+1)/2) )) ) // Uab[size]
 		for(int i=0; i<size*(size+1)/2; i++)
 			Uab[i] = NULL; // initialization
 	else
@@ -2448,7 +2438,7 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 // "fix" --> bool array (number of Internal Coords sized) with the mask of mobile IC's.
 // Noguti & Go (1983) pp. 3685-90
 // (3/2/2010)
-void hessianMCAx(Macromolecule *mol,twid *decint,int nipa,int size,float *coord,float *coordCA,floating **p_hess_matrix,tri *props, int *unat, bool *fix)
+void hessianMCAx(Macromolecule *mol,twid *decint,int nipa,int size,float *coord,float *coordCA,floating **p_hess_matrix,tri */*props*/, int *unat, bool *fix)
 {
 	// TESTING variables
 	long int allocated_mem = 0;
@@ -2461,12 +2451,10 @@ void hessianMCAx(Macromolecule *mol,twid *decint,int nipa,int size,float *coord,
 	double r[3],e[3];
 	double R[6];
 	double temp;
-	int resn,num_res,num_atoms,num_seg;
+	int resn,num_res;
 	Residue *res;
-	pdbIter *iter = new pdbIter( mol ); // Iterator to screen atoms
 	pdbIter *iter_frag; // Iterator to screen fragments
 	pdbIter *iter_seg; // Iterator to screen segments
-	num_atoms = mol->get_num_atoms();
 	num_res = mol->get_num_fragments();
 	int index_res = 0;
 	floating *hess_matrix;
@@ -2519,7 +2507,6 @@ void hessianMCAx(Macromolecule *mol,twid *decint,int nipa,int size,float *coord,
 	Segment * seg;
 	// Screening segments
 	iter_seg = new pdbIter( mol ); // Iterator to screen segments
-	num_seg = iter_seg->num_segment();
 	for( iter_seg->pos_segment = 0; !iter_seg->gend_segment(); iter_seg->next_segment() )
 	{
 		seg = ( Segment * ) iter_seg->get_segment();
@@ -2873,10 +2860,10 @@ void hessianMCAx(Macromolecule *mol,twid *decint,int nipa,int size,float *coord,
 
 	// Uabmn minimal-memory allocation (full-square + 6 cols. + Tij "on the fly" computation)
 	long int Usize=0; // Needed for huge systems!
-	long int uij_index,uij1,uij2,uij3; // Needed for huge systems!
+	long int uij_index,uij1,uij2,uij3 = 0; // Needed for huge systems!
 	double ***Uij;
 	// +1 due to void element (when there are just Traslational/Rotational DoFs)
-	if( Uij = (double ***) malloc( sizeof(double **) * (num_units*(num_units+1)/2) ) ) // Uab[size]
+	if( (Uij = (double ***) malloc( sizeof(double **) * (num_units*(num_units+1)/2) )) ) // Uab[size]
 	{
 		allocated_mem += sizeof(double **) * (num_units*(num_units+1)/2);
 		for(i=0; i<(num_units*(num_units+1)/2); i++)
@@ -2918,12 +2905,12 @@ void hessianMCAx(Macromolecule *mol,twid *decint,int nipa,int size,float *coord,
 			{
 				// "in situ" Uij memory allocation
 
-				if( Uij[uij_index] = (double **) malloc( sizeof(double *) * 6 ) )
+				if( (Uij[uij_index] = (double **) malloc( sizeof(double *) * 6 )) )
 				{
 					allocated_mem += sizeof(double *) * 6;
 					for(int m=0;m<6;m++)
 					{
-						if( Uij[uij_index][m] = (double *) malloc( sizeof(double) * 6 ) )
+						if( (Uij[uij_index][m] = (double *) malloc( sizeof(double) * 6 )) )
 						{
 							allocated_mem += sizeof(double) * 6;
 							for(int n=0; n<6; n++)
@@ -3106,7 +3093,7 @@ void hessianMCAx(Macromolecule *mol,twid *decint,int nipa,int size,float *coord,
 // "justfile" --> true, it only outputs the disk file (no memory allocation)
 // [Ref.] Noguti & Go (1983) pp. 3685-90
 void hessianMCAxHD(Macromolecule *mol,twid *decint,int nipa,long int size,float *coord,float *coordCA,
-		floating **p_hess_matrix,tri *props, int *unat, bool *fix, char *file, bool justfile)
+		floating **p_hess_matrix,tri */*props*/, int *unat, bool *fix, char *file, bool justfile)
 {
 	bool debug = false;
 	int j2,m,k1;
@@ -3114,17 +3101,15 @@ void hessianMCAxHD(Macromolecule *mol,twid *decint,int nipa,long int size,float 
 
 	double r[3],e[3],R[6];
 	double temp;
-	int resn,num_res,num_atoms,num_seg;
+	int resn,num_res;
 	int index_res = 0;
 	floating *hess_matrix;
 	TMOL fragtype;
 	twid **sipas; // "Sorted ipas" array
 	int isipas = 0; // "Sorted ipas" array index
 	Residue *res;
-	pdbIter *iter = new pdbIter( mol ); // Iterator to screen atoms
 	pdbIter *iter_frag; // Iterator to screen fragments
 	pdbIter *iter_seg; // Iterator to screen segments
-	num_atoms = mol->get_num_atoms();
 // MON: "num_res" is loaded while iterating each segment, initialization may be avoided...
 	num_res = 0;
 
@@ -3171,7 +3156,6 @@ void hessianMCAxHD(Macromolecule *mol,twid *decint,int nipa,long int size,float 
 	Segment * seg;
 	// Screening segments
 	iter_seg = new pdbIter( mol ); // Iterator to screen segments
-	num_seg = iter_seg->num_segment();
 	for( iter_seg->pos_segment = 0; !iter_seg->gend_segment(); iter_seg->next_segment() )
 	{
 		seg = ( Segment * ) iter_seg->get_segment();
@@ -3451,23 +3435,23 @@ void hessianMCAxHD(Macromolecule *mol,twid *decint,int nipa,long int size,float 
 	long int Usize=0;
 
 	// Now indexing is a bit different
-	int uij1x,uij1y,uij2x,uij2y,uij3x,uij3y,uijx,uijy;
-	long int col, col_buf;
+	int uij1x,uij1y,uij2x,uij2y,uij3x = 0,uij3y,uijx,uijy;
+	long int col = 0, col_buf;
 
 	// Now we will allocate just a (2 cols. x num_units rows.) matrix
 	// with 6x6 elements on each position.
 	double ****Uij;
 	double ***Uitemp;
-	if( Uij = (double ****) malloc( sizeof(double ***) * 2 ) ) // Just 2 columns!
+	if( (Uij = (double ****) malloc( sizeof(double ***) * 2 )) ) // Just 2 columns!
 		for(int i=0; i<2; i++)
 		{
-			if( Uij[i] = (double ***) malloc( sizeof(double **) * num_units) ) // rows
+			if( (Uij[i] = (double ***) malloc( sizeof(double **) * num_units)) ) // rows
 				for(int j=0; j<num_units; j++)
-					if( Uij[i][j] = (double **) malloc( sizeof(double *) * 6 ) )
+					if( (Uij[i][j] = (double **) malloc( sizeof(double *) * 6 )) )
 					{
 						for(int m=0;m<6;m++)
 						{
-							if( Uij[i][j][m] = (double *) malloc( sizeof(double) * 6 ) )
+							if( (Uij[i][j][m] = (double *) malloc( sizeof(double) * 6 )) )
 								for(int n=0; n<6; n++)
 									Uij[i][j][m][n] = 0.0; // initialization
 							else
@@ -3700,7 +3684,7 @@ void hessianMCAxHD(Macromolecule *mol,twid *decint,int nipa,long int size,float 
 // "justfile" --> true, it only outputs the disk file (no memory allocation)
 // [Ref.] Noguti & Go (1983) pp. 3685-90
 void hessianMCAxHD_par(Macromolecule *mol,twid *decint,int nipa,long int size,float *coord,float *coordCA,
-		floating **p_hess_matrix,tri *props, int *unat, bool *fix, int nthreads, char *file, bool justfile)
+		floating **p_hess_matrix,tri */*props*/, int *unat, bool *fix, int nthreads, char *file, bool justfile)
 {
 	bool debug = false;
 	int j2,m,k1;
@@ -3708,17 +3692,15 @@ void hessianMCAxHD_par(Macromolecule *mol,twid *decint,int nipa,long int size,fl
 
 	double r[3],e[3];
 	double temp;
-	int resn,num_res,num_atoms,num_seg;
+	int resn,num_res;
 	int index_res = 0;
 	floating *hess_matrix;
 	TMOL fragtype;
 	twid **sipas; // "Sorted ipas" array
 	int isipas = 0; // "Sorted ipas" array index
 	Residue *res;
-	pdbIter *iter = new pdbIter( mol ); // Iterator to screen atoms
 	pdbIter *iter_frag; // Iterator to screen fragments
 	pdbIter *iter_seg; // Iterator to screen segments
-	num_atoms = mol->get_num_atoms();
 	num_res = mol->get_num_fragments();
 
 	if(debug)
@@ -3764,7 +3746,6 @@ void hessianMCAxHD_par(Macromolecule *mol,twid *decint,int nipa,long int size,fl
 	Segment * seg;
 	// Screening segments
 	iter_seg = new pdbIter( mol ); // Iterator to screen segments
-	num_seg = iter_seg->num_segment();
 	for( iter_seg->pos_segment = 0; !iter_seg->gend_segment(); iter_seg->next_segment() )
 	{
 		seg = ( Segment * ) iter_seg->get_segment();
@@ -4295,8 +4276,6 @@ void *hessianMCAxHD_thread(void *targ)
 	// Variables definition
 	bool readyfound;
 	int cbox; // current box-index
-	int tbox; // top box-index
-	int rbox; // right box-index
 	int lbox; // left box-index
 	int bbox; // bottom box-index
 	int nbox; // Maximum number of boxes per matrix dimension
@@ -4310,7 +4289,6 @@ void *hessianMCAxHD_thread(void *targ)
 	int isipas = 0; // "Sorted ipas" array index
 	twid ***asipas; // Array with pointers to an array of "sorted ipas" belonging only to a single Hessian box.
 	int *nasipas; // number of sipas whithin each box
-	int nipa; // Number of "ipas".
 	twid **sipas; // array of "sorted ipas" belonging only to a single Hessian box.
 	bool *isready; // This bool array tells if box(k,l) is ready to be computed.
 	bool *isdone; // This bool array tells if box(k,l) was already computed.
@@ -4333,7 +4311,6 @@ void *hessianMCAxHD_thread(void *targ)
 	icbox = ((hessianCApar_data *) targ)->icbox;
 	asipas = ((hessianCApar_data *) targ)->asipas;
 	nasipas = ((hessianCApar_data *) targ)->nasipas;
-	nipa = ((hessianCApar_data *) targ)->nipa;
 	isready = ((hessianCApar_data *) targ)->isready;
 	isdone = ((hessianCApar_data *) targ)->isdone;
 	Ut = ((hessianCApar_data *) targ)->Ut;
@@ -4424,8 +4401,6 @@ void *hessianMCAxHD_thread(void *targ)
 		{
 			// BEGIN MEAT ------------------------------------------------------------------------------------------------------------
 			cbox = k + l*(l+1)/2; // current box index
-			tbox = (k-1) + l*(l+1)/2; // top box index
-			rbox = k + (l+1)*(l+2)/2; // right box index
 			lbox = k + (l-1)*l/2; // left box index
 			bbox = (k+1) + l*(l+1)/2; // bottom box index
 
@@ -4461,7 +4436,7 @@ void *hessianMCAxHD_thread(void *targ)
 			//
 			// Uabmn minimal-memory allocation (full-square + 2 cols. + Tij "on the fly" computation)
 			// Now indexing is a bit different
-			int uij1x,uij1y,uij2x,uij2y,uij3x,uij3y,uijx,uijy;
+			int uij1x = 0,uij1y,uij2x = 0,uij2y,uij3x = 0,uij3y,uijx,uijy;
 			int col,col_buf;
 			// Now we will allocate just a (2 cols. x num_units rows.) matrix
 			// with 6x6 elements on each position.
@@ -4606,6 +4581,7 @@ void *hessianMCAxHD_thread(void *targ)
 
 				// Copy current-box Ut-element (undh[bi]-undh[b]) into Uij[0] only when "a" changes unit.
 				if(k > 0)
+				{
 					if(undh[ai] != undh[ai-1]) // if "a" belongs to a different unit than "a-1", then Ut-element should go to Uij[0][0]
 						for(int m=0;m<6;m++)
 							for(int x=0; x<6; x++)
@@ -4614,6 +4590,7 @@ void *hessianMCAxHD_thread(void *targ)
 						for(int m=0;m<6;m++)
 							for(int x=0; x<6; x++)
 								Uij[0][1][m][x] = Ut[cbox][undh[bi]-undh[b]][m][x];
+				}
 
 
 				fprintf(stderr,"BEGIN column b=%ld\n",b);
@@ -5414,7 +5391,7 @@ void hess_naiveVW0(float *coord,twid *decint,double ***V,double ***W,int **body1
 	double prod,prod1;
 	float rk[3],rl[3];
 	int k,l;
-	double *dummy;
+	double *dummy = NULL;
 	double *hess_matrix;
 
 	// (Mon, 19/02/2009)

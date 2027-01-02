@@ -70,7 +70,7 @@
 	 		quicksort(arr, index, i, high);
 	 };
 
- void norm_threshold(vlVolume *vol, float limit, float dens)
+ void norm_threshold(vlVolume *vol, float /*limit*/, float dens)
   {
 
     vlVolIter<float, vlLayout::Linear>  iter(vol);

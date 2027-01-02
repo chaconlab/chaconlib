@@ -36,7 +36,7 @@
     vlVolIter<float, vlLayout::Linear> iter(vol);
     vlVolIter<float, vlLayout::Linear> iter2(vol2);
     int cont;
-    float aux,corrTotal=0;
+    float aux = 0.0,corrTotal=0;
     float average1,average2,sigma1,sigma2;
 
     //map 1 average
@@ -1638,7 +1638,7 @@ int *indices_mask(vlVolume *vol, float thr)
 
 	// Screen all voxels
 	int n = 0;
-	for(int i = 0; i < vol->voxelCount(); i++)
+	for(int i = 0; i < (int)vol->voxelCount(); i++)
 	{
 		if( (*( container + i )) > thr ) // if voxel value greater than "thr"
 		{
@@ -1684,7 +1684,7 @@ int *indices_mask(vlVolume *vol, float thr, bool over, vlVolume *vol2, float thr
 	// 4 different combinations of "over" and "over2" are possible:
 	int n = 0;
 	if(over && over2)
-		for(int i = 0; i < vol->voxelCount(); i++) // Screen all voxels
+		for(int i = 0; i < (int)vol->voxelCount(); i++) // Screen all voxels
 		{
 			if( (*( container + i )) > thr && (*( container2 + i )) > thr2 ) // if both voxel values are greater than the respective thresholds
 			{
@@ -1693,7 +1693,7 @@ int *indices_mask(vlVolume *vol, float thr, bool over, vlVolume *vol2, float thr
 			}
 		}
 	if(over && !over2)
-		for(int i = 0; i < vol->voxelCount(); i++) // Screen all voxels
+		for(int i = 0; i < (int)vol->voxelCount(); i++) // Screen all voxels
 		{
 			if( (*( container + i )) > thr && (*( container2 + i )) < thr2 ) // if vol voxel value is greater than "thr" and vol2 voxel value is smaller than "thr2"
 			{
@@ -1702,7 +1702,7 @@ int *indices_mask(vlVolume *vol, float thr, bool over, vlVolume *vol2, float thr
 			}
 		}
 	if(!over && !over2)
-		for(int i = 0; i < vol->voxelCount(); i++) // Screen all voxels
+		for(int i = 0; i < (int)vol->voxelCount(); i++) // Screen all voxels
 		{
 			if( (*( container + i )) < thr && (*( container2 + i )) < thr2 ) // if both voxel values are smaller than the respective thresholds
 			{
@@ -1711,7 +1711,7 @@ int *indices_mask(vlVolume *vol, float thr, bool over, vlVolume *vol2, float thr
 			}
 		}
 	if(!over && over2)
-		for(int i = 0; i < vol->voxelCount(); i++) // Screen all voxels
+		for(int i = 0; i < (int)vol->voxelCount(); i++) // Screen all voxels
 		{
 			if( (*( container + i )) < thr && (*( container2 + i )) > thr2 ) // if vol voxel value is smaller than "thr" and vol2 voxel value is greater than "thr2"
 			{
@@ -1748,7 +1748,7 @@ vlVolume *apply_mask(vlVolume *vol, int *mask)
 	// Screen all voxels
 	int n = 0;
 	int x = 0;
-	for(int i = 0; i < out->voxelCount(); i++) // Screen the whole map
+	for(int i = 0; i < (int)out->voxelCount(); i++) // Screen the whole map
 	{
 		if( (x = mask[n]) >= 0 ) // Only copy "in-mask" values from "vol" to "out"
 		{

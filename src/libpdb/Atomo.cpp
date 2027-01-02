@@ -186,37 +186,37 @@ Atom_type atom_types_EEF1[31]=
   // Solo he rellenado con EEF1 at, vdw, soft, deep
 // at   name   hybridation polar    chrge   vdw     soft    deep   acept  donor
 //											Rmin/2	Rmin/2	emin
-  {1 , "H",    SP2_HYBRID, APOLAR,  0.550, 0.8000, 0.8000, 0.04980, false, false},  //  1
-  {1 , "HC",   SP2_HYBRID, APOLAR,  0.620, 0.6000, 0.6000, 0.04980, false, false},  //  2
-  {1 , "HA",   SP3_HYBRID, APOLAR, -0.090, 1.4680, 1.4680, 0.04500, false, false},  //  3
-  {0 , "CT",   SP3_HYBRID, APOLAR, -0.180, 2.4900, 2.4900, 0.02620, false, false},  //  4
-  {0 , "C",    SP3_HYBRID, APOLAR, -0.270, 2.1000, 2.1000, 0.12000, false, false},  //  5
-  {0 , "CH1E", SP2_HYBRID, APOLAR, -0.115, 2.3650, 2.3650, 0.04860, false, false},  //  6
-  {0 , "CH2E", SP2_HYBRID, POLAR,  -0.610, 2.2350, 2.2350, 0.11420, false,  true},  //  7
-  {0 , "CH3E", RING_HYBRID,POLAR,  -0.530, 2.1650, 2.1650, 0.18110, true,  false},  //  8
-  {0 , "CR1E", SP2_HYBRID, POLAR,  -0.470, 2.1000, 2.1000, 0.12000, false,  true},  //  9
-  {2 , "N",    SP3_HYBRID, POLAR,  -0.620, 1.6000, 1.6000, 0.23840, false,  true},  // 10
-  {2 , "NR",  SP2_HYBRID, POLAR,  -0.750, 1.6000, 1.6000, 0.23840, false,  true},  // 11
-  {2 , "NP",  SP2_HYBRID, APOLAR, -0.370, 1.6000, 1.6000, 0.23840, false,  true},  // 12
-  {2 , "NH1", SP3_HYBRID, POLAR,  -0.660, 1.6000, 1.6000, 0.23840, true,   true},  // 13
-  {2 , "NH2", SP2_HYBRID, POLAR,  -0.550, 1.6000, 1.6000, 0.23840, true,  false},  // 14
-  {2 , "NH3", SP2_HYBRID, POLAR,  -0.760, 1.6000, 1.6000, 0.23840, true,  false},  // 15
-  {2 , "NC2", SP3_HYBRID, POLAR,  -0.160, 1.6000, 1.6000, 0.23840, false, false},  // 16
-  {3 , "O",   SP2_HYBRID, POLAR,  -0.470, 1.6000, 1.6000, 0.15910, false,  true},  // 17
-  {3 , "OC",  SP3_HYBRID, APOLAR,  0.070, 1.6000, 1.6000, 0.64690, false, false},  // 18
-  {3 , "OH1", SP2_HYBRID, APOLAR,  0.510, 1.6000, 1.6000, 0.15910, false, false},  // 19
-  {3 , "OH2", SP2_HYBRID, POLAR,  -0.510, 1.7398, 1.7398, 0.07580, true,  false},  // 20
-  {5 , "S",   SP3_HYBRID, APOLAR, -0.160, 1.8900, 1.8900, 0.04300, false, false},  // 21
-  {5 , "SH1E",H_HYBRID,   APOLAR,  0.430, 1.8900, 1.8900, 0.04300, false, false},  // 22
-  {7 , "FE",  H_HYBRID,   APOLAR,  0.095, 0.6500, 0.6500, 0.00000, false, false},  // 23
-  {99 , "OS",  H_HYBRID,   APOLAR,  0.115, 1.6000, 1.6000, 0.15910, false, false},  // 24
-  {99 , "CR",  H_HYBRID,   APOLAR,  0.310, 2.1000, 2.1000, 0.12000, false, false},  // 25
-  {99 , "CM",  SP3_HYBRID, POLAR,   0.000, 2.4900, 2.4900, 0.02620, true,   true},  // 26
-  {99, "OM",   SP3_HYBRID, APOLAR, -0.250, 1.6000, 1.6000, 0.15910, false, false},  // 27
-  {99, "LP",   SP3_HYBRID, APOLAR, -0.130, 0.2245, 0.2245, 0.04598, false, false},  // 28
-  {99, "HT",   SP3_HYBRID, APOLAR, -0.100, 0.8000, 0.8000, 0.04980, false, false},  // 29
-  {99, "OT",   SP3_HYBRID, APOLAR, -0.090, 1.6000, 1.6000, 0.15910, false, false},  // 30
-  {99, "CAL",  SP3_HYBRID, POLAR,   2.000, 1.7100, 1.7100, 0.12000, false, false}  // 31
+  {1 , "H",    SP2_HYBRID, APOLAR,  0.550, 0.8000, 0.8000, 0.04980, false, false, 0.0, 0.0},  //  1
+  {1 , "HC",   SP2_HYBRID, APOLAR,  0.620, 0.6000, 0.6000, 0.04980, false, false, 0.0, 0.0},  //  2
+  {1 , "HA",   SP3_HYBRID, APOLAR, -0.090, 1.4680, 1.4680, 0.04500, false, false, 0.0, 0.0},  //  3
+  {0 , "CT",   SP3_HYBRID, APOLAR, -0.180, 2.4900, 2.4900, 0.02620, false, false, 0.0, 0.0},  //  4
+  {0 , "C",    SP3_HYBRID, APOLAR, -0.270, 2.1000, 2.1000, 0.12000, false, false, 0.0, 0.0},  //  5
+  {0 , "CH1E", SP2_HYBRID, APOLAR, -0.115, 2.3650, 2.3650, 0.04860, false, false, 0.0, 0.0},  //  6
+  {0 , "CH2E", SP2_HYBRID, POLAR,  -0.610, 2.2350, 2.2350, 0.11420, false,  true, 0.0, 0.0},  //  7
+  {0 , "CH3E", RING_HYBRID,POLAR,  -0.530, 2.1650, 2.1650, 0.18110, true,  false, 0.0, 0.0},  //  8
+  {0 , "CR1E", SP2_HYBRID, POLAR,  -0.470, 2.1000, 2.1000, 0.12000, false,  true, 0.0, 0.0},  //  9
+  {2 , "N",    SP3_HYBRID, POLAR,  -0.620, 1.6000, 1.6000, 0.23840, false,  true, 0.0, 0.0},  // 10
+  {2 , "NR",  SP2_HYBRID, POLAR,  -0.750, 1.6000, 1.6000, 0.23840, false,  true, 0.0, 0.0},  // 11
+  {2 , "NP",  SP2_HYBRID, APOLAR, -0.370, 1.6000, 1.6000, 0.23840, false,  true, 0.0, 0.0},  // 12
+  {2 , "NH1", SP3_HYBRID, POLAR,  -0.660, 1.6000, 1.6000, 0.23840, true,   true, 0.0, 0.0},  // 13
+  {2 , "NH2", SP2_HYBRID, POLAR,  -0.550, 1.6000, 1.6000, 0.23840, true,  false, 0.0, 0.0},  // 14
+  {2 , "NH3", SP2_HYBRID, POLAR,  -0.760, 1.6000, 1.6000, 0.23840, true,  false, 0.0, 0.0},  // 15
+  {2 , "NC2", SP3_HYBRID, POLAR,  -0.160, 1.6000, 1.6000, 0.23840, false, false, 0.0, 0.0},  // 16
+  {3 , "O",   SP2_HYBRID, POLAR,  -0.470, 1.6000, 1.6000, 0.15910, false,  true, 0.0, 0.0},  // 17
+  {3 , "OC",  SP3_HYBRID, APOLAR,  0.070, 1.6000, 1.6000, 0.64690, false, false, 0.0, 0.0},  // 18
+  {3 , "OH1", SP2_HYBRID, APOLAR,  0.510, 1.6000, 1.6000, 0.15910, false, false, 0.0, 0.0},  // 19
+  {3 , "OH2", SP2_HYBRID, POLAR,  -0.510, 1.7398, 1.7398, 0.07580, true,  false, 0.0, 0.0},  // 20
+  {5 , "S",   SP3_HYBRID, APOLAR, -0.160, 1.8900, 1.8900, 0.04300, false, false, 0.0, 0.0},  // 21
+  {5 , "SH1E",H_HYBRID,   APOLAR,  0.430, 1.8900, 1.8900, 0.04300, false, false, 0.0, 0.0},  // 22
+  {7 , "FE",  H_HYBRID,   APOLAR,  0.095, 0.6500, 0.6500, 0.00000, false, false, 0.0, 0.0},  // 23
+  {99 , "OS",  H_HYBRID,   APOLAR,  0.115, 1.6000, 1.6000, 0.15910, false, false, 0.0, 0.0},  // 24
+  {99 , "CR",  H_HYBRID,   APOLAR,  0.310, 2.1000, 2.1000, 0.12000, false, false, 0.0, 0.0},  // 25
+  {99 , "CM",  SP3_HYBRID, POLAR,   0.000, 2.4900, 2.4900, 0.02620, true,   true, 0.0, 0.0},  // 26
+  {99, "OM",   SP3_HYBRID, APOLAR, -0.250, 1.6000, 1.6000, 0.15910, false, false, 0.0, 0.0},  // 27
+  {99, "LP",   SP3_HYBRID, APOLAR, -0.130, 0.2245, 0.2245, 0.04598, false, false, 0.0, 0.0},  // 28
+  {99, "HT",   SP3_HYBRID, APOLAR, -0.100, 0.8000, 0.8000, 0.04980, false, false, 0.0, 0.0},  // 29
+  {99, "OT",   SP3_HYBRID, APOLAR, -0.090, 1.6000, 1.6000, 0.15910, false, false, 0.0, 0.0},  // 30
+  {99, "CAL",  SP3_HYBRID, POLAR,   2.000, 1.7100, 1.7100, 0.12000, false, false, 0.0, 0.0}  // 31
   };
 
 Atom_type atom_types_Sybil[45]=
@@ -354,7 +354,7 @@ Atom::Atom()
  e: Element Object of the atom. The Object element is copied in another object, not assignated
  p: three-dimension position of the atom
  ch: charge of the atom*/
-Atom::Atom(Element *e, Tcoor p,float ch,char name[5],int serial, float occ, float fact)
+Atom::Atom(Element *e, Tcoor p,float ch,const char name[5],int serial, float occ, float fact)
 {
   element=e;
   memcpy(pdbName,(const char *)name,5);

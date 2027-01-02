@@ -9,6 +9,7 @@
 
 
 #include <libfrm/include/Correlation.h>
+#include <libtools/include/checked_io.h>
 
 #define INFINITY_PP 100000000000000.0
 
@@ -99,16 +100,16 @@ bool SCollection::insert(float * correlation,Tcoor point)
     if ( totalPeaks > n_solutions )
     	totalPeaks = n_solutions;
 
-  	totalPeaks=0;
-  	for(i=0;i<n_solutions;i++)
-  	{
-  		if(best_solutions_found[0] [i]>0)
-  			totalPeaks++;
-  		else
-  			return true;
-  	}
+    totalPeaks=0;
+    for(i=0;i<n_solutions;i++)
+    {
+    	if(best_solutions_found[0] [i]>0)
+    		totalPeaks++;
+    	else
+    		return true;
+    }
 
-  	return true;
+    return true;
   }
 
 
@@ -147,10 +148,10 @@ bool SCollection::insert_all2(float * sp[],Tcoor point, int npeaks_found, float 
 					}
 	    		for ( i = 0; i < 4; i++ )
 				best_solutions_found[i] [totalPeaks] = sp[i] [j];
-			  	best_solutions_found[4] [totalPeaks] = point[0];
-			  	best_solutions_found[5] [totalPeaks] = point[1];
-			  	best_solutions_found[6] [totalPeaks] = point[2];
-			  	totalPeaks++;
+			best_solutions_found[4] [totalPeaks] = point[0];
+			best_solutions_found[5] [totalPeaks] = point[1];
+			best_solutions_found[6] [totalPeaks] = point[2];
+			totalPeaks++;
 				}
 	    }
 	  }
@@ -203,13 +204,13 @@ void SCollection::show_solutions(int option,Macromolecule * ligand,char *in_ref)
 {
 	int i,j;
 	float min_distance,min_distance10,min_distance5,min_distance100, min_distance1000,min_distance2000;
-	int solution,solution10,solution5,solution100,solution1000,solution2000;
+	int solution = 0,solution10 = 0,solution5 = 0,solution100 = 0,solution1000 = 0,solution2000 = 0;
 	float min_distances[10];
 	int min_pos[10];
 	Tcoor dzpl;
 	float rmsd_distance;
 	char out_string[64];
-	Macromolecule * ligand2;
+	Macromolecule * ligand2 = NULL;
   EulerRot * rot;
   //calculo del desplazamiento que hay que realizar para centrar sobre el centro
   //de masas del volumen en baja resolucion el origen de coordenad as
@@ -409,9 +410,9 @@ void SCollection::write_solutions(char *output,bool append)
 
 
 	if(!append)
-  	f=fopen(output,"wb");
-  else
-  	f=fopen(output,"rb+");
+		f=fopen(output,"wb");
+	else
+		f=fopen(output,"rb+");
 
 
 
@@ -419,16 +420,16 @@ void SCollection::write_solutions(char *output,bool append)
 	if(append)
 	{
 		fseek ( f, 0, SEEK_SET );
-		fread(&npeaksTotal,  sizeof(int),  1, f);
-		fread(&Lorigin,  sizeof(float),  3, f);
+		chacon::read_exact(&npeaksTotal,  sizeof(int),  1, f, "SCollection::write_solutions");
+		chacon::read_exact(&Lorigin,  sizeof(float),  3, f, "SCollection::write_solutions");
 		npeaksTotal+=totalPeaks;
 		fseek ( f, 0, SEEK_SET );
 		fwrite(&npeaksTotal,  sizeof(int),  1, f);
 		fwrite(&Lorigin,  sizeof(float),  3, f);
 		fseek ( f, 0, SEEK_SET );
 		npeaksTotal=0;
-		fread(&npeaksTotal,  sizeof(int),  1, f);
-		fread(&Lorigin,  sizeof(float),  3, f);
+		chacon::read_exact(&npeaksTotal,  sizeof(int),  1, f, "SCollection::write_solutions");
+		chacon::read_exact(&Lorigin,  sizeof(float),  3, f, "SCollection::write_solutions");
 		fseek ( f, 0, SEEK_END );
 	}
  	else

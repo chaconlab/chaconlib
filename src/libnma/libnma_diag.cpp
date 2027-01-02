@@ -1961,12 +1961,12 @@ void diag_xspgvx(floating *hess_matrix,floating *mass_matrix,floating *eigval, f
 void dsdrv1_AP_BP_W_mon(double *B, double *A, double *d, double *z, int nrows, int nev, float ncvf)
 {
 
-	char *bmat = "I";
+	const char *bmat = "I";
 
 	//  WHICH   Character*2.  (INPUT)
 	//		  Specify which of the Ritz values of OP to compute.
 	//		  'LM' - compute the NEV largest (in magnitude) eigenvalues.
-	char *which = "LM";
+	const char *which = "LM";
 
 	//  IPARAM(3) = MXITER
 	//  On INPUT:  maximum number of Arnoldi update iterations allowed.
@@ -1993,7 +1993,7 @@ void dsdrv1_AP_BP_W_mon(double *B, double *A, double *d, double *z, int nrows, i
 	double *resid = NULL, *v = NULL, *workd = NULL, *workl = NULL, *x = NULL,
 			*y = NULL, *xy = NULL;
 
-	char *howny = "A";
+	const char *howny = "A";
 	int rvec = 1, *select = NULL, ldz = nrows;
 	double sigma = 0.0;
 
@@ -2192,11 +2192,11 @@ void dsdrv1_AP_BP_W_mon(double *B, double *A, double *d, double *z, int nrows, i
 void dsdrv1_A_B_W_mon(double *B, double *A, double *d, double *z, int nrows, int nev, float ncvf)
 {
 	int i,j, inc = 1, ido = 0, ldv = nrows, info = 0, nsteps = 0;
-	char *bmat = "I";
+	const char *bmat = "I";
 	//  WHICH   Character*2.  (INPUT)
 	//		  Specify which of the Ritz values of OP to compute.
 	//		  'LM' - compute the NEV largest (in magnitude) eigenvalues.
-	char *which = "LM";
+	const char *which = "LM";
 	//  IPARAM(3) = MXITER
 	//  On INPUT:  maximum number of Arnoldi update iterations allowed.
 	//  On OUTPUT: actual number of Arnoldi update iterations taken.
@@ -2218,7 +2218,7 @@ void dsdrv1_A_B_W_mon(double *B, double *A, double *d, double *z, int nrows, int
 	int iparam[11], ipntr[11], lworkl = (ncv * ncv + 8 * ncv);
 	double tol = 0.0, alpha = 1.0, beta = 0.0;
 	double *resid = NULL, *v = NULL, *workd = NULL, *workl = NULL, *x = NULL, *y = NULL, *xy = NULL;
-	char *howny = "A";
+	const char *howny = "A";
 	int rvec = 1, *select = NULL, ldz = nrows;
 	double sigma = 0.0;
 
@@ -3177,7 +3177,7 @@ int reduce_dspgst(double *ap, double *bp, int size)
 
 
 // Test to state that a matrix is positive definite (like the Kinetic Energy Matrix must be)
-int is_posdefinite(double *matrix, int size)
+int is_posdefinite(double */*matrix*/, int /*size*/)
 {
 	return 0;
 }

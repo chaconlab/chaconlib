@@ -280,7 +280,7 @@
 
     float ny2=0.5*ny1, nz2=0.5*nz1;
     int ii,jj,kidx,nup,nst;
-    float a0,a1,st;
+    float a0,a1 = 0.0,st;
 
 
     //Calculo de nup
@@ -354,7 +354,7 @@
     float nx2=0.5 * nx1;
     float nz2=0.5*nz1;
     int ii,jj,kidx,nup,nst;
-    float a0,a1,st;
+    float a0,a1 = 0.0,st;
 
 
     //Calculo de nup
@@ -428,7 +428,7 @@
 
     float nx2=0.5 * nx1, ny2=0.5*ny1;
     int ii,jj,kidx,nup,nst;
-    float a0,a1,st;
+    float a0,a1 = 0.0,st;
 
 
     //Calculo de nup
@@ -798,7 +798,7 @@
     int nx1=nx-1;
     int ny1=ny-1, ny2=ny/2;
     float *r1;
-    float aux;
+    float aux = 0.0;
 
     //buffer auxiliar
     r1=(float*)malloc(sizeof(float)*nx);
@@ -855,7 +855,7 @@
     int ny1=ny-1;
     int nz1=nz-1, nz2=nz/2;
     float *r1;
-    float aux;
+    float aux = 0.0;
 
     //buffer auxiliar
     r1=(float*)malloc(sizeof(float)*ny);
@@ -909,7 +909,7 @@
     int nx1=nx-1;
     int nz1=nz-1, nz2=nz/2;
     float *r1;
-    float aux;
+    float aux = 0.0;
 
     //buffer auxiliar
     r1=(float*)malloc(sizeof(float)*nx);
@@ -1208,7 +1208,7 @@ void rotate_interp(vlVolume *vol, vlVolume *vol2, float psi, float theta, float 
 				currPos+=B1;
 
 
-			if(currPos.x()<0 || currPos.x()>=vol2->dim().x() ||
+				if(currPos.x()<0 || currPos.x()>=vol2->dim().x() ||
 						currPos.y()<0 || currPos.y()>=vol2->dim().y() ||
 						currPos.z()<0 || currPos.z()>=vol2->dim().z())
 					value=0.0;
@@ -1217,7 +1217,7 @@ void rotate_interp(vlVolume *vol, vlVolume *vol2, float psi, float theta, float 
 
 
 
-					vol2->setVoxel(vlPoint3ui(i,j,k),value);
+				vol2->setVoxel(vlPoint3ui(i,j,k),value);
 
 
 			}

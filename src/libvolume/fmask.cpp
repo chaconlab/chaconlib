@@ -58,7 +58,7 @@
 
 bool inMask(vlVolume *mask,const vlPoint3i & position)
   {
-    float aux;
+    float aux = 0.0;
     vlPoint3ui position2;
 
 
@@ -298,7 +298,7 @@ void fill_mask(vlVolume *mask, int fill)
 
 
 	 //ORDENAR por volumen
-	 	int pos_maximo,olpm, olpt;
+	 	int pos_maximo,olpm = 0, olpt;
 	    int maximo, *olp, *olp2;
 	 	int tem;
 	 	int *list2;
@@ -556,7 +556,7 @@ void fill_mask(vlVolume *mask, int fill)
 
 	 /* adds new voxels which need to be visited to the linked list */
 	   LLIST *current;
-	   float value, value_mask=0;
+	   float value = 0.0, value_mask=0;
 	   vol->getVoxel(point,value);
 	   mask->getVoxel(point,value_mask);
 

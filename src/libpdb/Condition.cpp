@@ -108,7 +108,7 @@ bool Condition::isValidA(int pos)
   return in_interval(lowA, highA, pos);
 }
 
-void Condition::add(char *cad)
+void Condition::add(const char *cad)
 {
   atoms=(char**)realloc(atoms,sizeof(char*)*limit + sizeof(char*));
   atoms[limit]=(char*)malloc(sizeof(char)*6);

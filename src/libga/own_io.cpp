@@ -52,7 +52,7 @@ using namespace std;
  *        - output TITLE to standard output (normally screen) depending
  *          on the integer value of BUTTON (= 0 or  = 1)
  *======================================================================*/
-void message(char *title,int button)
+void message(const char *title,int button)
 {
 	if (button == 1)
 	{
@@ -84,7 +84,7 @@ void message(char *title,int button)
  *----------------------------------------------------------------------
  *REMARKS: - function closely related sister variants
  *======================================================================*/
-void show3(char *title,char *formatting,double** data,int size)
+void show3(const char *title,const char *formatting,double** data,int size)
 {
 	fprintf(stdout,"\n");
 	fprintf(stdout,"%s\n",title);
@@ -128,7 +128,7 @@ void show3(char *title,char *formatting,double** data,int size)
  *----------------------------------------------------------------------
  *REMARKS: - function closely related sister variants
  *======================================================================*/
-void show3(char *title,char *formatting,double* data1,double* data2,double* data3,int size)
+void show3(const char *title,const char *formatting,double* data1,double* data2,double* data3,int size)
 {
 	fprintf(stdout,"\n");
 	fprintf(stdout,"%s\n",title);
@@ -166,7 +166,7 @@ void show3(char *title,char *formatting,double* data1,double* data2,double* data
  *REMARKS: - function closely related sister variants
  *         - output for DOUBLE numerical data
  *======================================================================*/
-void show1(char *title,char *formatting,double* data,int size)
+void show1(const char *title,const char *formatting,double* data,int size)
 {
 	fprintf(stdout,"\n");
 	fprintf(stdout,"%s\n",title);
@@ -205,7 +205,7 @@ void show1(char *title,char *formatting,double* data,int size)
  *REMARKS: - function closely related sister variants
  *         - output for DOUBLE numerical data
  *======================================================================*/
-void show1(char *title,char *formatting,int* data,int size)
+void show1(const char *title,const char *formatting,int* data,int size)
 {
 	fprintf(stdout,"\n");
 	fprintf(stdout,"%s\n",title);
@@ -242,7 +242,7 @@ void show1(char *title,char *formatting,int* data,int size)
  *REMARKS: - function closely related sister variants
  *         - output for INT
  *======================================================================*/
-void show1(char *title,int data)
+void show1(const char *title,int data)
 {
 	fprintf(stdout,"%-s %i\n",title,data);
 	fflush(stdout);
@@ -266,7 +266,7 @@ void show1(char *title,int data)
  *REMARKS: - function closely related sister variants
  *         - output for DOUBLE
  *======================================================================*/
-void show1(char *title,double data)
+void show1(const char *title,double data)
 {
 	fprintf(stdout,"%-s %f\n",title,data);
 	fflush(stdout);

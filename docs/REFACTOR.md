@@ -139,6 +139,36 @@ itself only ever applies `CHACONLIB_DEFAULT_OPTIONS`.
 
 Only what this repository's own history shows.
 
+### Compiler warnings removed (2027-01-02)
+
+Every component builds without a warning under gcc 13 with `-O2 -Wall -Wextra` (the two left
+are in `libnma_def.cpp`, which was being changed in parallel). Most fixes leave the object code
+as it was, checked per object file (disassembly and read-only data compared, symbol names
+demangled and `const` ignored): unused parameters named in comments, misleading indentation,
+`const char *` for the string parameters that are only read (`Macromolecule(const Tname)`,
+`Condition::add`, `check_pointer`, libga's `message`/`show1`/`show3`, libnma's `show_matrix`,
+the LAPACK and ARPACK prototypes), explicit `(int)` on `char` subscripts, braces on ambiguous
+`else`, variables that were never read, zero initializers on variables gcc could not prove set.
+
+Changes to the code, all with the golden hashes of every consumer unchanged:
+
+- Reads of binary and fixed-format files go through `libtools/include/checked_io.h`:
+  a short `fread()` or a failed `fscanf()` stops with a message naming the reader, instead of
+  going on with uninitialised or stale values. The lists that end at the end of the file
+  (libnma's fixed-residue files) keep doing so; a MOL2 atom needs x, y, z and type only.
+- Defects fixed: `Macromolecule::get_ss()` deleted its `Conditions` twice; `FOPS::GaussFilter()`
+  called the destructor of a local iterator (run twice); `vlDCoef::writef/readf` returned no value
+  (`readf` also compared a count with `NULL` and leaked the file on errors); `sig_frame()` summed
+  onto an uninitialised `sigma`; contactPDB's average N and C local coordinates and
+  `getMapICOSA`'s map size started from garbage; `createMapNA` tested `*p_ntot` for the pointer;
+  `ResIni` fell through from the IUPAC names of CYM and CYX into the PDB ones (missing `break`);
+  `select_mode_WOR` bound its `else` to the wrong `if`; printf formats that printed pointers,
+  a `FILE *` or an `int` as `%f`, or took their arguments in the wrong order; `sscanf("%s")` into
+  a 10-byte buffer without a width; `sprintf` buffers that could overflow.
+- `sas.h` defined `static int ns` in every file that included it; it lives in `sas.cpp` now.
+
+Bugs found and kept, because the fix changes results (see "Bugs left in place").
+
 ### mmCIF and gzip input in libpdb (2027-01-02)
 
 `Macromolecule::readPDB()` also reads `.cif` and `.mmcif` files, and every PDB or mmCIF name
@@ -237,6 +267,14 @@ corrupt contacts file, is left unmade and recorded in Korp's `ISSUES.md` (compil
 `libvolume/fmod.cpp`'s `norm_threshold()` compares against `sum` where `sum0` was meant, and has
 no live caller in any repository (one commented-out call in IMODFIT's `voltool`), so the verdict
 in `DIVERGENCES.md` took IMODFIT's form without resolving it.
+
+Found while removing warnings (2027-01-02) and kept, because fixing them changes results; the
+code now says what it does. `libga/rcd_stuff.cpp`: a backbone clash loop has the condition
+`(j = 0)`, so it never runs (`j >= 0` was probably meant). `librasp2/ec.cpp`: `(rad[i][k],
+Frm[i].vdw[0])` is a comma expression, so the divisor is `Frm[i].vdw[0]` and `rad[i][k]` is
+dropped (a sum, and `Frm[l]`, were probably meant). `libkorp/korp_core.cpp`: the solvent
+accessible surface stored in a contact passes through a `char`, so the clamp at 255 never
+applied.
 
 ## How the refactor was verified
 

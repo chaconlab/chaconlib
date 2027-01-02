@@ -7,7 +7,7 @@
 
 #include <Nucleotide.h>
 
-Nucleotide::Nucleotide( Tname name, int in_nid, int in_npos, char i_letter ):Fragment( name, in_nid, in_npos, i_letter )
+Nucleotide::Nucleotide( const Tname name, int in_nid, int in_npos, char i_letter ):Fragment( name, in_nid, in_npos, i_letter )
 	  {
 	  };
 

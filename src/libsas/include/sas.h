@@ -1,9 +1,6 @@
 #ifndef SAS_H
 #define SAS_H
 
-///Number of spheres. Global for being used by all functions
-static int ns;
-
 /// ASA space
 namespace ASA
 {

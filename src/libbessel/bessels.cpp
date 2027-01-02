@@ -240,7 +240,7 @@ float Pmncos(int order,
 //Funcion sacada de Numerical Recipes pag. 254
 float plgndr(int l, int m,float x,float *coef)
 {
-  float fact,pll,pmm,pmmp1,somx2;
+  float fact,pll = 0.0,pmm,pmmp1,somx2;
   int i,ll;
   int posC=(l*l+l)/2+m;
 
@@ -288,7 +288,7 @@ float plgndr(int l, int m,float x,float *coef)
 //**************************************************************
 
 //Compute a sperical harmonic of order lm in the polar coordinates (beta,landa)
-void computeSH(int l, int m,float theta, float lambda, float sol[2],float *coef)
+void computeSH(int l, int m,float theta, float lambda, float sol[2],float */*coef*/)
 {
 
 

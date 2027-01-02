@@ -17,7 +17,7 @@ public:
 
 	///Constructor
 	  ///@param name: name of the object created
-	  Residue( Tname name, int in_nid=0, int in_npos=0, char i_letter=' ') ;
+	  Residue( const Tname name, int in_nid=0, int in_npos=0, char i_letter=' ') ;
 
 	  ///Copy Constructor
 	  ///@param old: Reference object to make the copy

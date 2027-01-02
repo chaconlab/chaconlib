@@ -28,26 +28,52 @@ also available for free.
 // Zhichao's routine
 char three21(std::string aa3)
 {
-	if(aa3=="ALA")return 'A';if(aa3=="CYS")return 'C';if(aa3=="ASP")return 'D';
-	if(aa3=="GLU")return 'E';if(aa3=="PHE")return 'F';if(aa3=="GLY")return 'G';
-	if(aa3=="HIS")return 'H';if(aa3=="ILE")return 'I';if(aa3=="LYS")return 'K';
-	if(aa3=="LEU")return 'L';if(aa3=="MET")return 'M';if(aa3=="ASN")return 'N';
-	if(aa3=="PRO")return 'P';if(aa3=="GLN")return 'Q';if(aa3=="ARG")return 'R';
-	if(aa3=="SER")return 'S';if(aa3=="THR")return 'T';if(aa3=="VAL")return 'V';
-	if(aa3=="TRP")return 'W';if(aa3=="TYR")return 'Y';
+	if(aa3=="ALA")return 'A';
+	if(aa3=="CYS")return 'C';
+	if(aa3=="ASP")return 'D';
+	if(aa3=="GLU")return 'E';
+	if(aa3=="PHE")return 'F';
+	if(aa3=="GLY")return 'G';
+	if(aa3=="HIS")return 'H';
+	if(aa3=="ILE")return 'I';
+	if(aa3=="LYS")return 'K';
+	if(aa3=="LEU")return 'L';
+	if(aa3=="MET")return 'M';
+	if(aa3=="ASN")return 'N';
+	if(aa3=="PRO")return 'P';
+	if(aa3=="GLN")return 'Q';
+	if(aa3=="ARG")return 'R';
+	if(aa3=="SER")return 'S';
+	if(aa3=="THR")return 'T';
+	if(aa3=="VAL")return 'V';
+	if(aa3=="TRP")return 'W';
+	if(aa3=="TYR")return 'Y';
 	return 'X';
 }
 
 // Mon's routine
-char *one23(char id)
+const char *one23(char id)
 {
-	if(id=='A') return "ALA"; if(id=='C') return "CYS"; if(id=='D') return "ASP";
-	if(id=='E') return "GLU"; if(id=='F') return "PHE"; if(id=='G') return "GLY";
-	if(id=='H') return "HIS"; if(id=='I') return "ILE"; if(id=='K') return "LYS";
-	if(id=='L') return "LEU"; if(id=='M') return "MET"; if(id=='N') return "ASN";
-	if(id=='P') return "PRO"; if(id=='Q') return "GLN"; if(id=='R') return "ARG";
-	if(id=='S') return "SER"; if(id=='T') return "THR"; if(id=='V') return "VAL";
-	if(id=='W') return "TRP"; if(id=='Y') return "TYR";
+	if(id=='A') return "ALA";
+	if(id=='C') return "CYS";
+	if(id=='D') return "ASP";
+	if(id=='E') return "GLU";
+	if(id=='F') return "PHE";
+	if(id=='G') return "GLY";
+	if(id=='H') return "HIS";
+	if(id=='I') return "ILE";
+	if(id=='K') return "LYS";
+	if(id=='L') return "LEU";
+	if(id=='M') return "MET";
+	if(id=='N') return "ASN";
+	if(id=='P') return "PRO";
+	if(id=='Q') return "GLN";
+	if(id=='R') return "ARG";
+	if(id=='S') return "SER";
+	if(id=='T') return "THR";
+	if(id=='V') return "VAL";
+	if(id=='W') return "TRP";
+	if(id=='Y') return "TYR";
 	return "XXX";
 }
 
@@ -123,7 +149,7 @@ void read_pdb(char *f,rmodel &mdl,string &mut)
 // Zhichao's routine
 void print_mdl(rmodel& mdl)
 {
-	int i,j,k,l,ati=1;
+	int i,j,k,ati=1;
 	for(i=0;i<(int)mdl.chains.size();i++)
 	{
 		for(j=0;j<(int)mdl.chains[i].residues.size();j++)
@@ -150,12 +176,11 @@ void print_mdl(rmodel& mdl)
 // Mon's destructor for "rmodel"
 void destroy_rmodel(rmodel &mdl)
 {
-	int i;
-	for(int c=0; c<mdl.chains.size(); c++) // screen chains
+	for(int c=0; c<(int)mdl.chains.size(); c++) // screen chains
 	{
-		for(int r=0; r<mdl.chains[c].residues.size(); r++) // screen residues
+		for(int r=0; r<(int)mdl.chains[c].residues.size(); r++) // screen residues
 		{
-			for(int a=0; a<mdl.chains[c].residues[r].atoms.size(); a++) // screen atoms
+			for(int a=0; a<(int)mdl.chains[c].residues[r].atoms.size(); a++) // screen atoms
 			{
 				mdl.chains[c].residues[r].atoms[a].xyz.clear(); // clear atom's data
 				mdl.chains[c].residues[r].atoms[a].resname.clear(); // clear atom's resname
@@ -172,7 +197,7 @@ void destroy_rmodel(rmodel &mdl)
 // Mon's routine
 void write_mdl(char *file,rmodel& mdl)
 {
-	int i,j,k,l,ati=1;
+	int i,j,k,ati=1;
 	FILE *f = fopen(file,"w");
 	for(i=0;i<(int)mdl.chains.size();i++)
 	{
@@ -201,7 +226,7 @@ void write_mdl(char *file,rmodel& mdl)
 // Mon's routine to append a segment [start,end] of some "rmodel" into a Multi-PDB file
 void append_mdl(char *file, rmodel &mdl, int index, int start, int end)
 {
-	int i,j,k,l,ati=1,resi;
+	int i,j,k,ati=1,resi;
 	FILE *f = fopen(file,"a"); // file is created if not existed yet
 
 	fprintf(f,"MODEL %d\n",index);
@@ -314,7 +339,7 @@ void macromolecule2rasp(Macromolecule *protein, rmodel &rasp_model, string &mut,
 	char *chainid;
 	Tcoor pos;
 	int resid;
-	char *resname;
+	const char *resname;
 
 	fprintf(stderr,"Interface between Macromolecule and RASP's rmodel.\n");
 
@@ -362,7 +387,7 @@ void macromolecule2rasp(Macromolecule *protein, rmodel &rasp_model, string &mut,
 			if(resid == start) // if it is the Nt anchor residue
 			{
 				// Insert dummy residues into loop region
-				for(int i=1; i < strlen(loop_seq)-1; i++) // screen non-anchor residues of the loop
+				for(int i=1; i < (int)strlen(loop_seq)-1; i++) // screen non-anchor residues of the loop
 				{
 					resname = one23( loop_seq[i] );
 					// fprintf(stderr,"1letter= %c  resname= %s\n", loop_seq[i], resname);
@@ -403,7 +428,7 @@ void macromolecule2rasp(Macromolecule *protein, rmodel &rasp_model, string &mut,
 // Update coordinates of atoms ("co") between "start" and "end" residues (RASP indexed).
 void co2rasp(double **co, rmodel &mdl, int start, int end)
 {
-	int i,j,k,l,resi=0,resj=0;
+	int i,j,k,resi=0,resj=0;
 	for(i = 0; i < (int) mdl.chains.size(); i++)
 	{
 		for(j = 0;j < (int) mdl.chains[i].residues.size(); j++) // screen residues

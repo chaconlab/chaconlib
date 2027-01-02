@@ -17,7 +17,7 @@
    /// @param name: Name of the Segment
    /// @param in_nid: Segment identifier
    /// @param t: Molecule datatype
-   Segment(Tname name, int in_nid=0);
+   Segment(const Tname name, int in_nid=0);
    /// Copy Constructor
    ///@param old: reference fragment to be copied
    ///@param with_elements: If true , it copies the array of elements in the buffer of the new object, otherwise the buffer is empty

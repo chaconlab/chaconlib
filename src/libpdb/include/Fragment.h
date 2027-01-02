@@ -33,7 +33,7 @@ typedef float( * COORDS ) [3];
     *@param i_letter: Associated letter in PDB File
     *@param t: Molecule datatype
     */
-   Fragment(Tname name,int i_nid=0,int i_npos=0,char i_letter=' ');
+   Fragment(const Tname name,int i_nid=0,int i_npos=0,char i_letter=' ');
    ///Copy Constructor
    ///@param old: Reference Fragment. The new object will be a exact copy of this object
    ///@param with_elements: If true , it copies the array of elements in the buffer of the new object, otherwise the buffer is empty

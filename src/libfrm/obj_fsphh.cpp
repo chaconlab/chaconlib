@@ -676,33 +676,33 @@ vlSpherical *pdb_atom_sampling(Macromolecule *pdb, int bw, int maxext,float cx,
      if((pos[0]-cx)<=0)
       betha=M_PI-betha;
 
-      punto.betha=polar_normal(betha);
-      punto.alpha=polar_normal(alpha);
-      punto.rho=rho;
+     punto.betha=polar_normal(betha);
+     punto.alpha=polar_normal(alpha);
+     punto.rho=rho;
 
-      //CALCULO DE LOS PUNTOS DEL OBJETO ESFERICO BAJO LA "INFLUENCIA" DEL ATOMO
-      numVecinos=entorno((at->getElement()->vdw)*1.2,punto,width,initlambda,bw, maxext,Entorno,&normDist);
+     //CALCULO DE LOS PUNTOS DEL OBJETO ESFERICO BAJO LA "INFLUENCIA" DEL ATOMO
+     numVecinos=entorno((at->getElement()->vdw)*1.2,punto,width,initlambda,bw, maxext,Entorno,&normDist);
 
 
 
-      //Modificacion de los puntos del objeto esferico cercanos al atomo
-      for(i=0;i<numVecinos;i++)
-      {
-        irho=Entorno[i].rho;
-        ialpha=Entorno[i].alpha;
-        ibetha=Entorno[i].betha;
-        if(irho<0 || irho>=maxext || ibetha<0.0 || ibetha>=2*bw ||  ialpha<0.0 || ialpha>=2*bw)
-        {
-          fprintf(stderr,"ibetha=%d Entorno[i].betha=%d ialpha=%d vecino=%d\n",ibetha,Entorno[i].betha, ialpha,i);
-          exit(1);
-        }
+     //Modificacion de los puntos del objeto esferico cercanos al atomo
+     for(i=0;i<numVecinos;i++)
+     {
+       irho=Entorno[i].rho;
+       ialpha=Entorno[i].alpha;
+       ibetha=Entorno[i].betha;
+       if(irho<0 || irho>=maxext || ibetha<0.0 || ibetha>=2*bw ||  ialpha<0.0 || ialpha>=2*bw)
+       {
+         fprintf(stderr,"ibetha=%d Entorno[i].betha=%d ialpha=%d vecino=%d\n",ibetha,Entorno[i].betha, ialpha,i);
+         exit(1);
+       }
 
-        sigma=(at->getElement()->vdw)/sqrt(1.0);
-        aux=sph->getP(irho,ialpha,ibetha);
-        aux+=(1.0 * exp(Entorno[i].dist*Entorno[i].dist/(-2*sigma*sigma)));
-        sph->setP(irho,ialpha,ibetha,aux);
+       sigma=(at->getElement()->vdw)/sqrt(1.0);
+       aux=sph->getP(irho,ialpha,ibetha);
+       aux+=(1.0 * exp(Entorno[i].dist*Entorno[i].dist/(-2*sigma*sigma)));
+       sph->setP(irho,ialpha,ibetha,aux);
 
-      }
+     }
     }
   }while(pdb->nextAtom()!=false);
 
@@ -760,37 +760,37 @@ vlSpherical *pdb_gauss_sampling(Macromolecule *pdb, int bw, int maxext,float cx,
      if((pos[0]-cx)<=0)
       betha=M_PI-betha;
 
-      punto.betha=polar_normal(betha);
-      punto.alpha=polar_normal(alpha);
-      punto.rho=rho;
+     punto.betha=polar_normal(betha);
+     punto.alpha=polar_normal(alpha);
+     punto.rho=rho;
 
-      //CALCULO DE LOS PUNTOS DEL OBJETO ESFERICO BAJO LA "INFLUENCIA" DEL ATOMO
-      numVecinos=entorno(radius,punto,width,initlambda,bw, maxext,Entorno,&normDist);
-      if(numVecinos>=500000)
-      {
-        fprintf(stderr,"\nError\n");
-        exit(1);
-      }
-
-
-      //Modificacion de los puntos del objeto esferico cercanos al atomo
-      for(i=0;i<numVecinos;i++)
-      {
-        irho=Entorno[i].rho;
-        ialpha=Entorno[i].alpha;
-        ibetha=Entorno[i].betha;
-        if(irho<0 || irho>=maxext || ibetha<0.0 || ibetha>=2*bw ||  ialpha<0.0 || ialpha>=2*bw)
-        {
-          fprintf(stderr,"ibetha=%d Entorno[i].betha=%d ialpha=%d vecino=%d\n",ibetha,Entorno[i].betha, ialpha,i);
-          exit(1);
-        }
+     //CALCULO DE LOS PUNTOS DEL OBJETO ESFERICO BAJO LA "INFLUENCIA" DEL ATOMO
+     numVecinos=entorno(radius,punto,width,initlambda,bw, maxext,Entorno,&normDist);
+     if(numVecinos>=500000)
+     {
+       fprintf(stderr,"\nError\n");
+       exit(1);
+     }
 
 
-        aux=sph->getP(irho,ialpha,ibetha);
-        aux+=(1.0 * exp(Entorno[i].dist*Entorno[i].dist/(-2*sigma*sigma)));
-        sph->setP(irho,ialpha,ibetha,aux);
+     //Modificacion de los puntos del objeto esferico cercanos al atomo
+     for(i=0;i<numVecinos;i++)
+     {
+       irho=Entorno[i].rho;
+       ialpha=Entorno[i].alpha;
+       ibetha=Entorno[i].betha;
+       if(irho<0 || irho>=maxext || ibetha<0.0 || ibetha>=2*bw ||  ialpha<0.0 || ialpha>=2*bw)
+       {
+         fprintf(stderr,"ibetha=%d Entorno[i].betha=%d ialpha=%d vecino=%d\n",ibetha,Entorno[i].betha, ialpha,i);
+         exit(1);
+       }
 
-      }
+
+       aux=sph->getP(irho,ialpha,ibetha);
+       aux+=(1.0 * exp(Entorno[i].dist*Entorno[i].dist/(-2*sigma*sigma)));
+       sph->setP(irho,ialpha,ibetha,aux);
+
+     }
     }
   }while(pdb->nextAtom()!=false);
 

@@ -115,13 +115,12 @@ void signDistanceGridMol(S_Grid g, float voxelSize,Macromolecule *mol, float PR)
 }
 
 
-void Macromolecule::lsms( float PR,  bool inner )
+void Macromolecule::lsms( float PR,  bool /*inner*/ )
 {
 	Macromolecule *pdb2;
 	Tcoor original_center;
 
 
-  int maxLength;
 
 
 	pdb2=new Macromolecule(this);
@@ -134,7 +133,6 @@ void Macromolecule::lsms( float PR,  bool inner )
   pdb2->moveAll( original_center );
 
 
-  maxLength=floor (pdb2->maxLength()+2*PR+3);
   S_Grid grid=  createGrid(512);
   signDistanceGridMol2(grid, pdb2, PR);
   shrink(grid,PR);

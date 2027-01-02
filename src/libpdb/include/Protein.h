@@ -20,7 +20,7 @@
    * @param name: Name of the Protein
    * @param i_nid: Protein identifier
    */
-   Protein(Tname name,int i_nid=0);
+   Protein(const Tname name,int i_nid=0);
    /**
       *  Copy Constructor
       *  @param old: Reference Protein to be copied

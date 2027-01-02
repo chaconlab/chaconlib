@@ -7,6 +7,7 @@
 
 #include "korpe.h"
 #include "korpm.h" // KORP mapping
+#include <libtools/include/checked_io.h>
 
 // Pablo's progress indicator bar
 void indicator(char *text, int index, int size_loop)
@@ -165,40 +166,40 @@ float dihedral3DunitN(float *ua, float *ub, float *uc)
 // Read header data into map file (common to Binned maps and GMM)
 void readMapHeader(FILE *f_map, int *dimensions, float *cutoff, char *frame_model, int *nonbonding, int *nonbonding2, float *bonding_factor, int *ngauss, bool *fullgauss, bool *use_ji, bool *each_bonding)
 {
-	fread(dimensions, sizeof(int), 1, f_map); // Number of dimensions (3-, 4-, or 6-D)
-	fread(cutoff, sizeof(float), 1, f_map); // Distance Cutoff used in map
-	fread(frame_model, sizeof(char), 1, f_map); // Frame model used to obtain contacts
-	fread(nonbonding, sizeof(int), 1, f_map); // Lower cutoff (nb < |i-j|)
-	fread(nonbonding2, sizeof(int), 1, f_map); // Upper cutoff (|i-j| < nb2)
-	fread(bonding_factor, sizeof(float), 1, f_map); // Bonding map factor
+	chacon::read_exact(dimensions, sizeof(int), 1, f_map, "readMapHeader"); // Number of dimensions (3-, 4-, or 6-D)
+	chacon::read_exact(cutoff, sizeof(float), 1, f_map, "readMapHeader"); // Distance Cutoff used in map
+	chacon::read_exact(frame_model, sizeof(char), 1, f_map, "readMapHeader"); // Frame model used to obtain contacts
+	chacon::read_exact(nonbonding, sizeof(int), 1, f_map, "readMapHeader"); // Lower cutoff (nb < |i-j|)
+	chacon::read_exact(nonbonding2, sizeof(int), 1, f_map, "readMapHeader"); // Upper cutoff (|i-j| < nb2)
+	chacon::read_exact(bonding_factor, sizeof(float), 1, f_map, "readMapHeader"); // Bonding map factor
 
 	// Mon: Add here --symNB and/or --useJI ????
-	fread(ngauss, sizeof(int), 1, f_map); // Number of GMM gaussians (<=0 for Binned maps)
+	chacon::read_exact(ngauss, sizeof(int), 1, f_map, "readMapHeader"); // Number of GMM gaussians (<=0 for Binned maps)
 
 	char dummychar;
-	fread(&dummychar, sizeof(char), 1, f_map); // Full (1) or Diagonal (0) gaussians
+	chacon::read_exact(&dummychar, sizeof(char), 1, f_map, "readMapHeader"); // Full (1) or Diagonal (0) gaussians
 	if(dummychar > 0)
 		*fullgauss = true; // Set either true or false for using Full (asymmetric) or Diagonal (spherical) Gaussian functions in the GMM
 	else
 		*fullgauss = false; // Set either true or false for using Full (asymmetric) or Diagonal (spherical) Gaussian functions in the GMM
 
-	fread(&dummychar, sizeof(char), 1, f_map); // Use ji (1) or Not-use ji (0) interactions (only for 3D)
+	chacon::read_exact(&dummychar, sizeof(char), 1, f_map, "readMapHeader"); // Use ji (1) or Not-use ji (0) interactions (only for 3D)
 	if(dummychar > 0)
 		*use_ji= true; // Set either true or false for using ji (1) or Not-using ji (0) interactions (only for 3D)
 	else
 		*use_ji = false; // Set either true or false for using ji (1) or Not-using ji (0) interactions (only for 3D)
 
-	fread(&dummychar, sizeof(char), 1, f_map); // "Each bonding", to separate bonding contacts (i+1, i+2, etc...)
+	chacon::read_exact(&dummychar, sizeof(char), 1, f_map, "readMapHeader"); // "Each bonding", to separate bonding contacts (i+1, i+2, etc...)
 	if(dummychar > 0)
 		*each_bonding = true; // Set either true or false for using ji (1) or Not-using ji (0) interactions (only for 3D)
 	else
 		*each_bonding = false; // Set either true or false for using ji (1) or Not-using ji (0) interactions (only for 3D)
 
-	fread(&dummychar, sizeof(char), 1, f_map); // Some extra unused char... for future use
+	chacon::read_exact(&dummychar, sizeof(char), 1, f_map, "readMapHeader"); // Some extra unused char... for future use
 
 	int dummyint;
-	fread(&dummyint, sizeof(int), 1, f_map); // Some extra unused integer... for future use
-	fread(&dummyint, sizeof(int), 1, f_map); // Some extra unused integer... for future use
+	chacon::read_exact(&dummyint, sizeof(int), 1, f_map, "readMapHeader"); // Some extra unused integer... for future use
+	chacon::read_exact(&dummyint, sizeof(int), 1, f_map, "readMapHeader"); // Some extra unused integer... for future use
 }
 
 // Initialize frames mapping for a given frame model
@@ -347,14 +348,14 @@ void initFrames(char frame_model, char ***p_mapping, int *model, int *dimensions
 mesh **readMeshes(FILE *f_map, int *nr, float **p_br, int **scell )
 {
 	// Getting "nr" from Map file
-	fread(nr, sizeof(int), 1, f_map); // 3rd data is an integer with the Number of radial bins expected in file
+	chacon::read_exact(nr, sizeof(int), 1, f_map, "readMeshes"); // 3rd data is an integer with the Number of radial bins expected in file
 	// Allocate memory for "br"
 	*p_br = (float *) malloc( sizeof(float) * ((*nr) + 1) );
 	// Getting "br" from Map file
-	fread(*p_br, sizeof(float), *nr+1, f_map); // 4th, "nr+1" data is an array of floats with the Boundaries of radial bins
+	chacon::read_exact(*p_br, sizeof(float), *nr+1, f_map, "readMeshes"); // 4th, "nr+1" data is an array of floats with the Boundaries of radial bins
 	// Computing Number of cells in each shell
 	*scell = (int *) malloc( sizeof(int) * (*nr) );
-	fread(*scell, sizeof(int), *nr, f_map); // 5th, "nr" data is an array of integers with the Number of cells within each shell
+	chacon::read_exact(*scell, sizeof(int), *nr, f_map, "readMeshes"); // 5th, "nr" data is an array of integers with the Number of cells within each shell
 
 	// Get meshes
 	mesh **meshes;
@@ -370,15 +371,15 @@ mesh **readMeshes(FILE *f_map, int *nr, float **p_br, int **scell )
 void readMeshOA(FILE *f_map, int *nr, float **p_br, int *nab, int *ng)
 {
 	// Getting "nr" from Map file
-	fread(nr, sizeof(int), 1, f_map); // integer with the Number of radial bins expected in file
+	chacon::read_exact(nr, sizeof(int), 1, f_map, "readMeshOA"); // integer with the Number of radial bins expected in file
 	// Allocate memory for "br"
 	*p_br = (float *) malloc( sizeof(float) * ((*nr) + 1) );
 	// Getting "br" from Map file
-	fread(*p_br, sizeof(float), *nr+1, f_map); // array of floats with the Boundaries of radial bins
+	chacon::read_exact(*p_br, sizeof(float), *nr+1, f_map, "readMeshOA"); // array of floats with the Boundaries of radial bins
 	// Getting "nab" from Map file
-	fread(nab, sizeof(int), 1, f_map); // integer with the Number of Alpha or Beta bins expected in file
+	chacon::read_exact(nab, sizeof(int), 1, f_map, "readMeshOA"); // integer with the Number of Alpha or Beta bins expected in file
 	// Getting "ng" from Map file
-	fread(ng, sizeof(int), 1, f_map); // integer with the Number of Gamma bins expected in file
+	chacon::read_exact(ng, sizeof(int), 1, f_map, "readMeshOA"); // integer with the Number of Gamma bins expected in file
 }
 
 // Get raw meshes from binary FILE (automatic memory allocation)
@@ -402,17 +403,17 @@ mesh **getMeshes(FILE *f_map, int nr)
 			exit(1);
 		}
 
-		fread(&meshes[i]->ncells, sizeof(int), 1, f_map);                   // 1 INT --> Number of cells (total)
-		fread(&meshes[i]->nring, sizeof(int), 1, f_map);                    // 2 INT --> Number of rings
+		chacon::read_exact(&meshes[i]->ncells, sizeof(int), 1, f_map, "getMeshes");                   // 1 INT --> Number of cells (total)
+		chacon::read_exact(&meshes[i]->nring, sizeof(int), 1, f_map, "getMeshes");                    // 2 INT --> Number of rings
 		meshes[i]->ncellsring = (int *) malloc( sizeof(int) * meshes[i]->nring); // Memory allocation
-		fread(meshes[i]->ncellsring, sizeof(int), meshes[i]->nring, f_map); // 3 Array of INTs --> Number of cells per ring
+		chacon::read_exact(meshes[i]->ncellsring, sizeof(int), meshes[i]->nring, f_map, "getMeshes"); // 3 Array of INTs --> Number of cells per ring
 		meshes[i]->icell = (int *) malloc( sizeof(int) * meshes[i]->nring); // Memory allocation
-		fread(meshes[i]->icell, sizeof(int), meshes[i]->nring, f_map);      // 4 Array of INTs --> Index of the first cell per ring
+		chacon::read_exact(meshes[i]->icell, sizeof(int), meshes[i]->nring, f_map, "getMeshes");      // 4 Array of INTs --> Index of the first cell per ring
 		meshes[i]->theta = (float *) malloc( sizeof(float) * meshes[i]->nring); // Memory allocation
-		fread(meshes[i]->theta, sizeof(float), meshes[i]->nring, f_map);    // 5 Array of FLOATs --> Theta angles per ring
+		chacon::read_exact(meshes[i]->theta, sizeof(float), meshes[i]->nring, f_map, "getMeshes");    // 5 Array of FLOATs --> Theta angles per ring
 		meshes[i]->dpsi = (float *) malloc( sizeof(float) * meshes[i]->nring); // Memory allocation
-		fread(meshes[i]->dpsi, sizeof(float), meshes[i]->nring, f_map);     // 6 Array of FLOATs -->  Psi increment per ring
-		fread(&meshes[i]->dchi, sizeof(float), 1, f_map);     				// 7 FLOAT -->  Chi increment per shell
+		chacon::read_exact(meshes[i]->dpsi, sizeof(float), meshes[i]->nring, f_map, "getMeshes");     // 6 Array of FLOATs -->  Psi increment per ring
+		chacon::read_exact(&meshes[i]->dchi, sizeof(float), 1, f_map, "getMeshes");     				// 7 FLOAT -->  Chi increment per shell
 	}
 
 	return meshes;
@@ -780,7 +781,7 @@ float **getMapICOSA(FILE *f_map, mesh **meshes, int nr, int *p_smap)
 	{
 		map[r] = (float *) malloc( sizeof(float) * meshes[r]->ncells); // allocate shell for A residue (ThetaA and PsiA dimensions)
 		smap += sizeof(float) * meshes[r]->ncells;
-		fread(map[r], sizeof(float), meshes[r]->ncells, f_map); // Read all orientation bins for A residue
+		chacon::read_exact(map[r], sizeof(float), meshes[r]->ncells, f_map, "getMapICOSA"); // Read all orientation bins for A residue
 	}
 
 	*p_smap = smap;
@@ -819,7 +820,7 @@ float ****getMap(FILE *f_map, mesh **meshes, int nr, int *p_smap)
 				smap += sizeof(float) * nc;
 				for(int c=0; c<nc; c++)
 				{
-					fread(&map[r][a][b][c], sizeof(float), 1, f_map); // Read all orientation bins for A residue
+					chacon::read_exact(&map[r][a][b][c], sizeof(float), 1, f_map, "getMap"); // Read all orientation bins for A residue
 				}
 			}
 		}
@@ -859,7 +860,7 @@ float ****getMap(FILE *f_map, int nr, int nab, int ng, int *p_smap)
 				smap += sizeof(float) * ng;
 				for(int g=0; g<ng; g++)
 				{
-					fread(&map[r][a][b][g], sizeof(float), 1, f_map); // Read all orientation bins
+					chacon::read_exact(&map[r][a][b][g], sizeof(float), 1, f_map, "getMap"); // Read all orientation bins
 				}
 			}
 		}

@@ -300,7 +300,7 @@ void Macromolecule::all_dihedrals( float * * dihedral )
 	pdbIter * iter1, * iter2;
 	Tcoor atN, atNn, atC, atCp, atCA, atCAn;
 	double phi, psi, omega;
-	int chino, i;
+	int chino;
 	double chis[4];
 	pdbIter * iter3;
 	//Iterador
@@ -316,7 +316,6 @@ void Macromolecule::all_dihedrals( float * * dihedral )
 
 
 	//Bucle para recorrer segmentos
-	i = 1;
 	for ( iter1->pos_segment = 0; !iter1->gend_segment(); iter1->next_segment() )
 	{
 
@@ -495,8 +494,8 @@ void Macromolecule::all_dihedrals( float * * dihedral )
 void Macromolecule::show_all_dihedrals( float * dang, char * filename )
 {
 
-	Residue * res;
-	int resn, resnp, nres;
+	Residue * res = NULL;
+	int resn, resnp;
 	Segment * seg;
 	pdbIter * iter1, * iter2;
 	int chino;
@@ -517,7 +516,6 @@ void Macromolecule::show_all_dihedrals( float * dang, char * filename )
 
 	//Iterador
 	iter1 = new pdbIter( this, false, false );
-	nres = ( int )iter1->num_fragment();
 
 
 	int dangi = 0;

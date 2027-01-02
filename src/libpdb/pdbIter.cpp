@@ -153,6 +153,7 @@ pdbIter::pdbIter(PDB_Container *c, bool include_smol,bool include_nacid, bool in
     		fprintf(stderr,"L_fragment NOT allocated by realloc (end_fragment) %d)\n",end_fragment);
     	L_fragment[end_fragment]=(Fragment*)c;
     	end_fragment++;
+    	// fall through - a segment also lists its atoms
     case pdb_residue:
     case pdb_nucleotide:
       end_atom=cont;

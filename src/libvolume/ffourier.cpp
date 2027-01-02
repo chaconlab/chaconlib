@@ -35,7 +35,7 @@ namespace FOPS
     vlPoint3f radio, sigma;
     float valuex,valuey,valuez;
     complex<float> value;
-    int dimfx,dimfy,dimfz;
+    int dimfy,dimfz;
 
     // Calculo de la posicion de  las frecuencias limite en cada una de las direcciones
     // en el espacio de Fourier
@@ -59,7 +59,6 @@ namespace FOPS
     // Creacion de un iterador para recorrer el espacioo de fourier
     vlVolIter<complex<float>, vlLayout::Linear> iterador(fourier);
 
-    dimfx=fourier->dim().x();
     dimfy=fourier->dim().y();
     dimfz=fourier->dim().z();
 
@@ -125,7 +124,7 @@ namespace FOPS
 
     float *vol;
     int dimx,dimy,dimz;
-    int dimfx,dimfy,dimfz;
+    int dimfy,dimfz;
     vlVolDataLayoutBase<float> *dataLayout;
 
     fftwf_complex *fout;
@@ -183,7 +182,6 @@ namespace FOPS
     // Creacion de un iterador para recorrer todo el espacioo de fourier
     vlVolIter<complex<float>, vlLayout::Linear> iterador(fourier);
 
-    dimfx=fourier->dim().x();
     dimfy=fourier->dim().y();
     dimfz=fourier->dim().z();
 
@@ -225,7 +223,7 @@ namespace FOPS
      fftwf_plan *pp = (fftwf_plan *) ppv;
      fftwf_plan *pp2 = (fftwf_plan *) ppv2;
 
-     int dimfx,dimfy,dimfz;
+     int dimfy,dimfz;
 
      fftwf_execute(*pp); // Perform FT with FFTW
      vlPoint3f sigma;
@@ -252,7 +250,6 @@ namespace FOPS
      // Creacion de un iterador para recorrer todo el espacio de fourier
      vlVolIter<complex<float>, vlLayout::Linear> iterador(fourier);
 
-     dimfx=fourier->dim().x();
      dimfy=fourier->dim().y();
      dimfz=fourier->dim().z();
 
@@ -278,8 +275,6 @@ namespace FOPS
      }while(iterador.next());
 
      fftwf_execute(*pp2); // back FFT transform
-
-     iterador.~vlVolIter<complex<float>, vlLayout::Linear>();
    }
 
   /*Filtrado en paso banda de un volumen tridimensional mediante un filtro gaussiano.
@@ -300,7 +295,7 @@ namespace FOPS
    vlVolIter<float, vlLayout::Linear> iter(vlm);
     float *vol;
     int dimx,dimy,dimz;
-    int dimfx,dimfy,dimfz;
+    int dimfy,dimfz;
     vlVolDataLayoutBase<float> *dataLayout;
 
     fftwf_complex *fout;
@@ -390,7 +385,6 @@ namespace FOPS
     // Creacion de un iterador para recorrer todo el espacioo de fourier
     vlVolIter<complex<float>, vlLayout::Linear> iterador(fourier);
 
-    dimfx=fourier->dim().x();
     dimfy=fourier->dim().y();
     dimfz=fourier->dim().z();
 
@@ -461,7 +455,7 @@ namespace FOPS
    vlVolIter<float, vlLayout::Linear> iter(vlm);
     float *vol;
     int dimx,dimy,dimz;
-    int dimfx,dimfy,dimfz;
+    int dimfy,dimfz;
     vlVolDataLayoutBase<float> *dataLayout;
 
     fftwf_complex *fout;
@@ -536,7 +530,6 @@ namespace FOPS
     // Creacion de un iterador para recorrer todo el espacioo de fourier
     vlVolIter<complex<float>, vlLayout::Linear> iterador(fourier);
 
-    dimfx=fourier->dim().x();
     dimfy=fourier->dim().y();
     dimfz=fourier->dim().z();
 
@@ -607,7 +600,7 @@ namespace FOPS
     vlVolIter<float, vlLayout::Linear> iter(vlm);
     float *vol;
     int dimx,dimy,dimz;
-    int dimfx,dimfy,dimfz;
+    int dimfy,dimfz;
     vlVolDataLayoutBase<float> *dataLayout;
 
     fftwf_complex *fout;
@@ -691,7 +684,6 @@ namespace FOPS
     // Creacion de un iterador para recorrer todo el espacioo de fourier
     vlVolIter<complex<float>, vlLayout::Linear> iterador(fourier);
 
-    dimfx=fourier->dim().x();
     dimfy=fourier->dim().y();
     dimfz=fourier->dim().z();
 
@@ -748,7 +740,7 @@ void laplacianFilter(vlVolume *vlm)
    vlVolIter<float, vlLayout::Linear> iter(vlm);
    float *vol;
    int dimx,dimy,dimz;
-   int dimfx,dimfy,dimfz;
+   int dimfy,dimfz;
    vlVolDataLayoutBase<float> *dataLayout;
 
    fftwf_complex *fout;
@@ -798,7 +790,6 @@ void laplacianFilter(vlVolume *vlm)
    // Creacion de un iterador para recorrer todo el espacio de fourier
    vlVolIter<complex<float>, vlLayout::Linear> iterador(fourier);
 
-   dimfx=fourier->dim().x();
    dimfy=fourier->dim().y();
    dimfz=fourier->dim().z();
 

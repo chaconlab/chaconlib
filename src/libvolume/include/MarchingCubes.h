@@ -119,7 +119,7 @@ public :
    * \param j ordinate of the cube
    * \param k height of the cube
    */
-  inline float get_data  ( const int i, const int j, const int k ) const { float aux; data->getVoxel(vlPoint3ui(i,j,k),aux);return(aux-_cutoff);};
+  inline float get_data  ( const int i, const int j, const int k ) const { float aux = 0.0; data->getVoxel(vlPoint3ui(i,j,k),aux);return(aux-_cutoff);};
   /**
    * sets a specific cube of the grid
    * \param val new value for the cube

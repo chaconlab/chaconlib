@@ -21,7 +21,7 @@
 // TOBI energy calculation "all in one" wrapper.
 //  *molR and *molL  --> Receptor and Ligand Macromolecules
 //  tobi             --> 1 or 2 for Tobi-1 (ADP-I) or Tobi-2 (ADP-II) energy models (2 by default)
-float tobi_energy(Macromolecule *molR, Macromolecule *molL, char tobi)
+float tobi_energy(Macromolecule *molR, Macromolecule *molL, char /*tobi*/)
 {
 	float energy;
 	int Rnumres, *Rnres, *Rpfirst, *Rcas, *Rtpatom, Lnumres, *Lnres, *Lpfirst, *Lcas, *Ltpatom;

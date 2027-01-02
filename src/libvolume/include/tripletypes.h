@@ -100,7 +100,7 @@ public:
   };
 
 	/// Default constructor
-	vlUnit(float x=1.0, float y=1.0, float z=1.0, UnitType type=NoUnitType)
+	vlUnit(float x=1.0, float y=1.0, float z=1.0, UnitType /*type*/=NoUnitType)
 		: vlTriple<float>(x, y, z) { };
 
 	/// Returns of the type of the unit

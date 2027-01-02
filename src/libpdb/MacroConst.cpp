@@ -16,7 +16,7 @@ Macromolecule::Macromolecule()
 
 }
 
-Macromolecule::Macromolecule( Tname name, int in_nid)
+Macromolecule::Macromolecule( const Tname name, int in_nid)
 {
   copy_tname(id, name);
 
@@ -139,11 +139,6 @@ Macromolecule::~Macromolecule()
     delete (Protein*)elements[i];
   }
   free( elements );
-
-
-
-
-  macromoleculeDimension.~Dimensions();
 }
 
 TElement Macromolecule::getClass()

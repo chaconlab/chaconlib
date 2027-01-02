@@ -120,7 +120,7 @@ extern int num_atom_type;
 * @param c: Covalence
 * @param e: Energy
 */
- Element(Tname n,Symbol s,const char s2[3], int g, int p, float num, float w, float a,float c, float v,float e)
+ Element(const Tname n,Symbol s,const char s2[3], int g, int p, float num, float w, float a,float c, float v,float e)
   {
     strcpy(name,n);
     symbol=s;
@@ -173,7 +173,7 @@ class Table_Elements{
    };
 
   ///Access to an element of the table by symbol
-   static Element* getElement (char sym[3] )
+   static Element* getElement (const char sym[3] )
    {
      int i;
      Element *e;
@@ -205,7 +205,7 @@ public:
   ///Simple Constructor
   Atom();
   /// Constructor that sets all the information about the atom
-  Atom(Element *e, Tcoor p,float ch,char name[5],int serial, float occ, float fact);
+  Atom(Element *e, Tcoor p,float ch,const char name[5],int serial, float occ, float fact);
   /// Constructor by template
   Atom(Atom_type atom_type, char name[5], float *p, int serial);
   /// Copy Constructor. Makes a exact copy of another atom

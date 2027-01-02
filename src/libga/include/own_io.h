@@ -17,35 +17,35 @@ void pointeralloc(double ***,int, int);
 void freepointer(double **,int);
 
 /*message output*/
-void show3(char *,
-		   char *,
+void show3(const char *,
+		   const char *,
 		   double **,
 		   int);
 
-void show3(char *,
-		   char *,
+void show3(const char *,
+		   const char *,
 		   double *,
 		   double *,
 		   double *,
 		   int);
 
-void show1(char *,
-		   char *,
+void show1(const char *,
+		   const char *,
 		   double *,
 		   int);
 
-void show1(char *,
-		   char *,
+void show1(const char *,
+		   const char *,
 		   int *,
 		   int);
 
-void show1(char *,
+void show1(const char *,
 		   int);
 
-void show1(char *,
+void show1(const char *,
 		   double);
 
-void message(char *,
+void message(const char *,
 		     int);
 
 //void indicator(char *text,

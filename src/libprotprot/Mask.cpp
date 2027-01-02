@@ -15,7 +15,7 @@ Mask::Mask(Macromolecule *ligand, float radiusMax_lig_amstrongs, int bw, EVolume
 	int dilate_pad;
 	vlPoint3f origin_mask1, origin_mask2;
 	int msk_dim_max;
-	int limitMax_mask; //Distancia maxima de la mascara
+	int limitMax_mask = 0; //Distancia maxima de la mascara
 	float center[3];
 
   //calculo de las dimensiones maxima y minima del ligando

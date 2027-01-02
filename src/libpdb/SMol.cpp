@@ -11,7 +11,7 @@
 ///Auxiliar function to find the position of an atom in a Smol
 int return_pos_aux_smol(SMol *smol,Atom *at);
 
-SMol::SMol(Tname name,int i_nid,int i_pos):Molecule(name,i_nid)
+SMol::SMol(const Tname name,int i_nid,int i_pos):Molecule(name,i_nid)
 {
 	copy_tname(id, name);
 	npos=i_pos;

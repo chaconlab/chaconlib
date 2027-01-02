@@ -394,7 +394,7 @@
     // Computes Sigma inside a frame (size = frame dimensions = padding)
     float sig_frame(vlVolume *vol, vlDim size)
     {
-  	  float average,sigma;
+  	  float average,sigma = 0.0;
   	  int i,j,z;
   	  int nvox;
   	  int stepx,stepy,stepz;

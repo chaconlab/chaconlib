@@ -27,7 +27,7 @@
 
 /*Template de asignacion de memoria para el Layout*/
 template <class DataType>
-vlVolData * vlVolume::getLayoutT(DataType & dummy, const vlDim & dim, const vlUnit & units)
+vlVolData * vlVolume::getLayoutT(DataType & /*dummy*/, const vlDim & dim, const vlUnit & units)
 {
    vlVolDataLayout<DataType,vlLayout::Linear>* layout = new vlVolDataLayout<DataType,vlLayout::Linear>(dim, units);
    return (layout);

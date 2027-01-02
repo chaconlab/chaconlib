@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string>
 #include <vector>
+#include <libtools/include/checked_io.h>
 
 #define RESIDUE_DIST 25 // Mon: RESIDUE_DIST= d^2  , where "d" is the inter-CA distance between consecutive aminoacids
 #define NUCLE_DIST 99999 // Mon: NUCLE_DIST= d^2  , where "d" is the inter-P distance between consecutive nucleotides
@@ -1904,7 +1905,7 @@ bool Macromolecule::readMol2(char *name)
 	int step=0;
 	int num_atoms,num_bonds,num_struct;
 	int contMol=1,cont_at=0,i,j;
-	SMol *smol;
+	SMol *smol = NULL;
 	bool issmol=false;
 	float pos[3],charge;
 	char type_aux[3],type_aux2[7]; //estaba diferente, asi type_aux2[6]
@@ -1962,13 +1963,13 @@ bool Macromolecule::readMol2(char *name)
 
 		case 1:
 
-			fscanf(f,"%s\n",aux1);
+			chacon::scan_exact(fscanf(f,"%s\n",aux1), 1, "Macromolecule::readMol2");
 
 
-			fgets( line, 82, f );
+			chacon::gets_exact( line, 82, f , "Macromolecule::readMol2");
 
 			sscanf(line,"%d %d %d",&num_atoms,&num_bonds,&num_struct);
-			fscanf(f,"%s\n%*s",aux2);
+			chacon::scan_exact(fscanf(f,"%s\n%*s",aux2), 1, "Macromolecule::readMol2");
 
 
 
@@ -1989,7 +1990,12 @@ bool Macromolecule::readMol2(char *name)
 				for(i=0;i<num_atoms;i++)
 				{
 					int k=0; //nuevo Erney
-					fscanf(f,"%*s %*s %f %f %f  %s %d %s %f\n",  &(pos[0]),&(pos[1]),&(pos[2]),aux1,&num_struct,aux2,&charge);
+					// x y z and atom_type are required; subst_id, subst_name and charge are optional in MOL2
+					if(fscanf(f,"%*s %*s %f %f %f  %s %d %s %f\n",  &(pos[0]),&(pos[1]),&(pos[2]),aux1,&num_struct,aux2,&charge) < 4)
+					{
+						fprintf(stderr,"Error: readMol2: atom %d of %s has no coordinates and type\n",i+1,name);
+						exit(1);
+					}
 					type_aux[0]=aux1[0];
 					if(!isalpha(aux1[1])) type_aux[1]=' ';
 					else if(islower(aux1[1]))
@@ -2027,7 +2033,7 @@ bool Macromolecule::readMol2(char *name)
 			{
 				for(i=0;i<num_bonds;i++)
 				{
-					fscanf(f,"%*d %d %d %s\n", &init,&final,aux1);
+					chacon::scan_exact(fscanf(f,"%*d %d %d %s\n", &init,&final,aux1), 3, "Macromolecule::readMol2");
 
 					if(strcmp(aux1,"1")==0)
 						link=1;

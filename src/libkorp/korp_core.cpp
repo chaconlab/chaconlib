@@ -313,10 +313,8 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, char *iaa
 	seq = (char *) malloc( sizeof(char) * num_res * maxint);
 
 	// Compute SAS for current residue
-	float *sas;
 	if(compute_sas)
 	{
-		sas = (float *) malloc(sizeof(float)*num_res);
 		pdbIter *iter_sas = new pdbIter( pdb );
 		ASA::SAS_t sast;
 		fprintf(stderr,"%s> Pre-computing stuff to obtain SAS\n",prog );
@@ -347,7 +345,7 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, char *iaa
 			res = ( Residue * ) iter_res->get_fragment();
 			iter_atom = new pdbIter( res ); // screens residue atoms
 
-			imap = mapping[ iaa[ res->fragid ] ];
+			imap = mapping[ (int)(iaa[ (int)(res->fragid) ]) ];
 
 			for(int t=0; t<imap[0]; t++)
 			{
@@ -424,7 +422,7 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, char *iaa
 
 						if(dab < dist2small) // To see poor PDBs (ITASSER benchmark set II has some 1.5 A CA-CA distance...not too bad)
 						{
-							fprintf(stderr,"contactPDB> Warning, very small inter-CA distance %f (< %.2f A) in PDB between residues %d and %d.\n",dab,a,b,dist2small);
+							fprintf(stderr,"contactPDB> Warning, very small inter-CA distance %f (< %.2f A) in PDB between residues %d and %d.\n",dab,dist2small,a,b);
 						}
 
 						frames2ic(fa,fb,&ta,&tb,&pa,&pb,&chi);
@@ -533,10 +531,8 @@ int contactPDB_OA(Macromolecule *pdb, contact **p_contacts, float cutoff, char *
 	seq = (char *) malloc( sizeof(char) * num_res * maxint);
 
 	// Compute SAS for current residue
-	float *sas;
 	if(compute_sas)
 	{
-		sas = (float *) malloc(sizeof(float)*num_res);
 		pdbIter *iter_sas = new pdbIter( pdb );
 		ASA::SAS_t sast;
 		fprintf(stderr,"%s> Pre-computing stuff to obtain SAS\n",prog );
@@ -569,7 +565,7 @@ int contactPDB_OA(Macromolecule *pdb, contact **p_contacts, float cutoff, char *
 			res = ( Residue * ) iter_res->get_fragment();
 			iter_atom = new pdbIter( res ); // screens residue atoms
 
-			imap = mapping[ iaa[ res->fragid ] ];
+			imap = mapping[ (int)(iaa[ (int)(res->fragid) ]) ];
 
 			for(int t=0; t<imap[0]; t++) // screen frame types according to mapping
 			{
@@ -657,7 +653,7 @@ int contactPDB_OA(Macromolecule *pdb, contact **p_contacts, float cutoff, char *
 
 						if(dab < dist2small) // To see poor PDBs (ITASSER benchmark set II has some 1.5 A CA-CA distance...not too bad)
 						{
-							fprintf(stderr,"contactPDB> Warning, very small inter-CA distance %f (< %.2f A) in PDB between residues %d and %d.\n",dab,a,b,dist2small);
+							fprintf(stderr,"contactPDB> Warning, very small inter-CA distance %f (< %.2f A) in PDB between residues %d and %d.\n",dab,dist2small,a,b);
 						}
 
 						// Computes the 3 internal coordinates for the Order_AVE like potentials between (i,ir) and (j,jr) interacting frames
@@ -732,7 +728,7 @@ int contactPDB_OA(Macromolecule *pdb, contact **p_contacts, float cutoff, char *
 //  ica         --> Index of CA atom (to define the orthogonal framework and obtain the pairwise distances) (1 by default)
 //  ic          --> Index of C atom (to define the orthogonal framework) (2 by default)
 int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_icont, int *nhelix, int *nsheet,
-		int *xi, char *iaa, char chain, char in, char ica, char ic)
+		int *xi, char *iaa, char chain, char /*in*/, char /*ica*/, char /*ic*/)
 {
 //	// Read pdb
 	int num_atoms = pdb->get_num_atoms();
@@ -746,7 +742,7 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 	// Computing molar fraction
 	if(xi != NULL && iaa != NULL) // Only for library generation
 		for(int i=0; i<num_res; i++)
-			xi[ iaa[ seq[i] ] ]++; // Counting current aminoacids by type for current PDB
+			xi[ (int)(iaa[ (int)(seq[i]) ]) ]++; // Counting current aminoacids by type for current PDB
 
 	// Get secondary structure
 	char *ss; // Secondary structure
@@ -808,7 +804,7 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 	// GENERATE A "ROI" MASK (Residues Of Interest), i.e. an array with the neighboring residue indices.
 	bool *mask;
 	int ires = 0; // Residue index
-	int *roi; // ROI mask
+	int *roi = NULL; // ROI mask
 	int iroi = 0; // Index for ROI
 	pdbIter *iter_ch, *iter_res, *iter_res2, *iter_atom2;
 	Residue *res2;
@@ -909,7 +905,7 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 //	pdbIter *iter_seg,*iter_res,*iter_atom;
 //	pdbIter *iter_seg;
 //	Tcoor N,CA,C,Navg,CAavg,Cavg,r12,r13,rab,rba,v1,v2,urab;
-	Tcoor N,C,Navg,Cavg,r12,r13,rab,rba,v1,v2,urab;
+	Tcoor N,C,Navg = {0},Cavg = {0},r12,r13,rab,rba,v1,v2,urab;
 
 	// COMPUTING RESIDUE FRAMES
 	iter_res = new pdbIter( pdb ); // iter to screen segments
@@ -1000,26 +996,15 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 
 	// COMPUTING CONTACT DATA
 	// Screen all inter-residue contacts
-	float dab,ta,tb,pa,pb,chi,vxa,vya,vza,vxb,vyb,vzb; // inter-residue variables
-	char surfa='-',surfb='-';
+	float dab,ta=0.0,tb=0.0,pa=0.0,pb=0.0,chi=0.0; // inter-residue variables (angles stay 0 with noang_switch)
 	int bond;
 	int ncont=0; // contact index for current protein
 	int ia,ib;
-	bool isintraA,isintraB;
 	for(int a = 0; a < iroi; a++)
 		for(int b = a+1; b < iroi; b++) // Non-redundant screening
 		{
 			ia = frames[a].i;
 			ib = frames[b].i;
-
-			if(ia > 0 && ib > 0) // If A residue belongs to the selected chain
-				isintraA = true;
-			else
-				isintraA = false;
-			if(ib > 0) // If B residue belongs to the selected chain
-				isintraB = true;
-			else
-				isintraB = false;
 
 			if(ia < 0)
 				ia = -ia;
@@ -1036,17 +1021,8 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 
 			if(dab < cutoff)
 			{
-				// Local coordinates "a"
 				diff3D(frames[b].p,frames[a].p,rab);
-				vxa = dot3D(rab,frames[a].vx);
-				vya = dot3D(rab,frames[a].vy);
-				vza = dot3D(rab,frames[a].vz);
-
-				// Local coordinates "b"
 				diff3D(frames[a].p,frames[b].p,rba);
-				vxb = dot3D(rba,frames[b].vx);
-				vyb = dot3D(rba,frames[b].vy);
-				vzb = dot3D(rba,frames[b].vz);
 
 				if(!noang_switch)
 				{
@@ -1083,19 +1059,6 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 								seq[ia],seq[ib],ia+1,ib+1,rab[0],rab[1],rab[2],dab,ta,tb,pa,pb,chi);
 				}
 
-				if(!nosas_switch)
-				{
-					if(sas[a] > buried_thr)
-						surfa = 'Y'; // Yes, it is on the surface
-					else
-						surfa = 'N'; // No, it is buried
-
-					if(sas[b] > buried_thr)
-						surfb = 'Y'; // Yes, it is on the surface
-					else
-						surfb = 'N'; // No, it is buried
-				}
-
 				bond = (int)fabsf(ia - ib);
 				if( bond > bonding_thr)
 					bond = 0;
@@ -1103,7 +1066,7 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 				// When contact memory is over this allocates a new contacts block
 				if(icont % contblock == 0)
 				{
-					printf("\r%s> Contacts added so far: %6d k (%.0f MB)\n", prog, icont/1000, (float)sizeof(contact)*icont/powf(2,20));
+					printf("\r%s> Contacts added so far: %6ld k (%.0f MB)\n", prog, icont/1000, (float)sizeof(contact)*icont/powf(2,20));
 					fflush(stdout);
 					if( !(*p_contacts = contacts = (contact *) realloc(contacts, sizeof(contact) * (icont+contblock))) )  // Reallocating to store new contacts
 					{
@@ -1176,8 +1139,8 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, long *p_i
 //  compute_sas --> Set true to compute Solvent Accessible Surface (false by default)
 //  use_intra   --> Set false to disable intra-chain contacts (true by default)
 //  use_inter   --> Set false to disable inter-chain contacts (true by default)
-int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cutoff, int *nhelix, int *nsheet, char *iaa, char **mapping, int ninter,
-		int *xi, char chain, bool compute_ss, bool compute_sas, bool use_intra, bool use_inter)
+int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cutoff, int *nhelix, int *nsheet, char *iaa, char **mapping, int /*ninter*/,
+		int *xi, char chain, bool compute_ss, bool /*compute_sas*/, bool use_intra, bool use_inter)
 {
 	float cutoff2, adc_cutoff2, dummy;
 	int num_atoms = pdb->get_num_atoms();
@@ -1245,7 +1208,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 		exit(1);
 	}
 
-	fprintf(stderr,"num_res= %d  maxint= %d  frame= %d bytes\n",num_res,maxint,sizeof(frame));
+	fprintf(stderr,"num_res= %d  maxint= %d  frame= %zu bytes\n",num_res,maxint,sizeof(frame));
 
 	if( chain != '*' ) // When some chain has been selected
 	{
@@ -1269,7 +1232,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 					res = ( Residue * ) iter_res->get_fragment();
 					iter_atom = new pdbIter( res ); // screens residue atoms
 
-					imap = mapping[ iaa[ seq[ires] ] ]; // get the mapping index for current residue
+					imap = mapping[ (int)(iaa[ (int)(seq[ires]) ]) ]; // get the mapping index for current residue
 
 					int ires2 = 0; // Residue index
 					int iatom2 = 0; // Atom index
@@ -1311,7 +1274,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 							res2 = ( Residue * ) iter_res2->get_fragment();
 							iter_atom2 = new pdbIter( res2 ); // screens residue atoms
 
-							jmap = mapping[ iaa[ seq[ires2] ] ]; // get the mapping index for current residue
+							jmap = mapping[ (int)(iaa[ (int)(seq[ires2]) ]) ]; // get the mapping index for current residue
 
 							// Checking whether there exists interaction using ADC (Atom Distance Criteria)
 							// All atoms from i-th residue are checked against all atoms of j-th residue
@@ -1357,7 +1320,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 																		mask[ iatom + iter_atom->pos_atom ] = ifroi; // mark as interacting frame using its index
 
 																		// Accumulating the number of contacts per interaction frame type
-																		xi[ imap[1 + 4*i] ]++; // +0 is the mapping index of the corresponding interaction frame type
+																		xi[ (int)(imap[1 + 4*i]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 																		// Get the required N,CA,C positions to generate current frame.
 																		iter_atom->pos_atom = imap[1+4*i+1]; // N's position
@@ -1377,7 +1340,7 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 																		mask[ iatom2 + iter_atom2->pos_atom ] = ifroi; // mark as interacting frame using its index
 
 																		// Accumulating the number of contacts per interaction frame type
-																		xi[ jmap[1 + 4*j] ]++; // +0 is the mapping index of the corresponding interaction frame type
+																		xi[ (int)(jmap[1 + 4*j]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 																		// Get the required N,CA,C positions to generate current frame.
 																		iter_atom2->pos_atom = jmap[1+4*j+1]; // N's position
@@ -1492,12 +1455,12 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 			res = ( Residue * ) iter_res->get_fragment();
 			iter_atom = new pdbIter( res ); // screens residue atoms
 
-			imap = mapping[ iaa[ seq[iter_res->pos_fragment] ] ]; // Mapping index for current residue
+			imap = mapping[ (int)(iaa[ (int)(seq[iter_res->pos_fragment]) ]) ]; // Mapping index for current residue
 
 			for(int t=0; t<imap[0]; t++) // screen interaction frames for current i-th residue
 			{
 				// Accumulating the number of contacts per interaction frame type
-				xi[ imap[1 + 4*t] ]++; // +0 is the mapping index of the corresponding interaction frame type
+				xi[ (int)(imap[1 + 4*t]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 				// Get the required N,CA,C positions to generate current frame.
 				iter_atom->pos_atom = imap[1+4*t+1]; // N's position
@@ -1546,11 +1509,10 @@ int contactPDB_ADC(Macromolecule *pdb, FILE *f_cont, float cutoff, float adc_cut
 //  sas         --> Solvent Accessible Surface array (=NULL to disable SAS)
 //  use_intra   --> Set false to disable intra-chain contacts (true by default)
 //  use_inter   --> Set false to disable inter-chain contacts (true by default)
-int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, char **mapping, int ninter,
+int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, char **mapping, int /*ninter*/,
 		int *xi, char chain, char *ss, float *sas, bool use_intra, bool use_inter)
 {
 	float cutoff2, dummy;
-	int num_atoms = pdb->get_num_atoms();
 	int num_res = pdb->get_num_fragments();
 
 	cutoff2 = cutoff*cutoff; // To test distances efficiently
@@ -1572,7 +1534,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 	Residue *res2;
 	Chain *ch, *ch2;
 	Tcoor N, CA, N2, CA2;
-	pdbIter *iter_prev,*iter_prev2; // Previous residues iterators
+	pdbIter *iter_prev = NULL,*iter_prev2; // Previous residues iterators
 
 	// The residues sequence must be specified by unique identifier (as defined in ResIni.h)
 	char *seq;
@@ -1611,7 +1573,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 					res = ( Residue * ) iter_res->get_fragment();
 					iter_atom = new pdbIter( res ); // screens residue atoms
 
-					imap = mapping[ iaa[ seq[ires] ] ]; // get the mapping index for current residue
+					imap = mapping[ (int)(iaa[ (int)(seq[ires]) ]) ]; // get the mapping index for current residue
 
 					int ires2 = 0; // Residue index
 					int iatom2 = 0; // Atom index
@@ -1661,7 +1623,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 								iter_res2->pos_fragment++; // restore current residue index
 							}
 
-							jmap = mapping[ iaa[ seq[ires2] ] ]; // get the mapping index for current j-th residue
+							jmap = mapping[ (int)(iaa[ (int)(seq[ires2]) ]) ]; // get the mapping index for current j-th residue
 
 							// Checking frame interactions between interacting residues
 							for(int i=0; i<imap[0]; i++) // Screen interactions array for current i-th residue
@@ -1691,7 +1653,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 											if( (dummy += powf(CA[2]-CA2[2],2)) < cutoff2 )
 											{
 												// Accumulating the number of contacts per interaction frame type
-												xi[ imap[1 + 4*i] ]++; // +0 is the mapping index of the corresponding interaction frame type
+												xi[ (int)(imap[1 + 4*i]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 												// Get the required N,CA (ir,i) positions for i-th frame
 												if(imap[1+4*i+1] >= 0)
@@ -1706,7 +1668,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 												}
 
 												// Accumulating the number of contacts per interaction frame type
-												xi[ jmap[1 + 4*j] ]++; // +0 is the mapping index of the corresponding interaction frame type
+												xi[ (int)(jmap[1 + 4*j]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 												// Get the required N,CA (jr,j) positions for j-th frame
 												if(jmap[1+4*j+1] >= 0)
@@ -1748,16 +1710,10 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 												if(sas != NULL)
 												{
 													mysas = (char) roundf(sas[ires]);
-													if(mysas < 256)
-														mycontact.sasA = mysas;     // Solvent Accessible Surface of A
-													else
-														mycontact.sasA = 255; // Set the maximum for a "char"
+													mycontact.sasA = mysas; // Solvent Accessible Surface of A (a char: the old "< 256" clamp never applied, see docs/REFACTOR.md)
 
 													mysas = (char) roundf(sas[ires2]);
-													if(mysas < 256)
-														mycontact.sasB = mysas;     // Solvent Accessible Surface of B
-													else
-														mycontact.sasB = 255; // Set the maximum for a "char"
+													mycontact.sasB = mysas; // Solvent Accessible Surface of B (a char: the old "< 256" clamp never applied, see docs/REFACTOR.md)
 												}
 												else
 												{
@@ -1856,7 +1812,7 @@ int contactPDB_OA(Macromolecule *pdb, FILE *f_cont, float cutoff, char *iaa, cha
 //  sas         --> Solvent Accessible Surface array (=NULL to disable SAS)
 //  use_intra   --> Set false to disable intra-chain contacts (true by default)
 //  use_inter   --> Set false to disable inter-chain contacts (true by default)
-int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int *nhelix, int *nsheet, char *iaa, char **mapping, int ninter,
+int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int */*nhelix*/, int */*nsheet*/, char *iaa, char **mapping, int /*ninter*/,
 		int *xi, char chain, char *ss, float *sas, bool use_intra, bool use_inter)
 {
 	float cutoff2, dummy;
@@ -1933,7 +1889,7 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int *nhelix, int 
 					res = ( Residue * ) iter_res->get_fragment();
 					iter_atom = new pdbIter( res ); // screens residue atoms
 
-					imap = mapping[ iaa[ seq[ires] ] ]; // get the mapping index for current residue
+					imap = mapping[ (int)(iaa[ (int)(seq[ires]) ]) ]; // get the mapping index for current residue
 
 					int ires2 = 0; // Residue index
 					int iatom2 = 0; // Atom index
@@ -1979,7 +1935,7 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int *nhelix, int 
 							res2 = ( Residue * ) iter_res2->get_fragment();
 							iter_atom2 = new pdbIter( res2 ); // screens residue atoms
 
-							jmap = mapping[ iaa[ seq[ires2] ] ]; // get the mapping index for current j-th residue
+							jmap = mapping[ (int)(iaa[ (int)(seq[ires2]) ]) ]; // get the mapping index for current j-th residue
 
 							// Checking frame interactions between interacting residues
 							for(int i=0; i<imap[0]; i++) // Screen interactions array for current i-th residue
@@ -2006,7 +1962,7 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int *nhelix, int 
 													ifa = mask[ iatom+iter_atom->pos_atom ] = ifroi; // mark as interacting frame using its index
 
 													// Accumulating the number of contacts per interaction frame type
-													xi[ imap[1 + 4*i] ]++; // +0 is the mapping index of the corresponding interaction frame type
+													xi[ (int)(imap[1 + 4*i]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 													// Get the required N,CA,C positions to generate current frame.
 													iter_atom->pos_atom = imap[1+4*i+1]; // N's position
@@ -2026,7 +1982,7 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int *nhelix, int 
 													ifb = mask[ iatom2+iter_atom2->pos_atom ] = ifroi; // mark as interacting frame using its index
 
 													// Accumulating the number of contacts per interaction frame type
-													xi[ jmap[1 + 4*j] ]++; // +0 is the mapping index of the corresponding interaction frame type
+													xi[ (int)(jmap[1 + 4*j]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 													// Get the required N,CA,C positions to generate current frame.
 													iter_atom2->pos_atom = jmap[1+4*j+1]; // N's position
@@ -2159,12 +2115,12 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int *nhelix, int 
 			res = ( Residue * ) iter_res->get_fragment();
 			iter_atom = new pdbIter( res ); // screens residue atoms
 
-			imap = mapping[ iaa[ seq[iter_res->pos_fragment] ] ];
+			imap = mapping[ (int)(iaa[ (int)(seq[iter_res->pos_fragment]) ]) ];
 
 			for(int t=0; t<imap[0]; t++) // screen interaction frames for current i-th residue
 			{
 				// Accumulating the number of contacts per interaction frame type
-				xi[ imap[1 + 4*t] ]++; // +0 is the mapping index of the corresponding interaction frame type
+				xi[ (int)(imap[1 + 4*t]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 				// Get the required N,CA,C positions to generate current frame.
 				iter_atom->pos_atom = imap[1+4*t+1]; // N's position
@@ -2210,8 +2166,8 @@ int contactPDB(Macromolecule *pdb, FILE *f_cont, float cutoff, int *nhelix, int 
 //  chain       --> Chain selection ('*' all by default)
 //  compute_ss  --> Set true to compute Secondary Structure (false by default)
 //  compute_sas --> Set true to compute Solvent Accessible Surface (false by default)
-int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res, float *thelix, float *tsheet, char *iaa, char **mapping, int ninter,
-		int *xi, char chain, bool compute_ss, bool compute_sas)
+int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res, float *thelix, float *tsheet, char *iaa, char **mapping, int /*ninter*/,
+		int *xi, char chain, bool compute_ss, bool /*compute_sas*/)
 {
 	float cutoff2, dummy;
 	int num_atoms = pdb->get_num_atoms();
@@ -2305,7 +2261,7 @@ int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res
 					res = ( Residue * ) iter_res->get_fragment();
 					iter_atom = new pdbIter( res ); // screens residue atoms
 
-					imap = mapping[ iaa[ seq[ires] ] ]; // get the mapping index for current residue
+					imap = mapping[ (int)(iaa[ (int)(seq[ires]) ]) ]; // get the mapping index for current residue
 
 					int ires2 = 0; // Residue index
 					int iatom2 = 0; // Atom index
@@ -2331,7 +2287,7 @@ int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res
 							res2 = ( Residue * ) iter_res2->get_fragment();
 							iter_atom2 = new pdbIter( res2 ); // screens residue atoms
 
-							jmap = mapping[ iaa[ seq[ires2] ] ]; // get the mapping index for current residue
+							jmap = mapping[ (int)(iaa[ (int)(seq[ires2]) ]) ]; // get the mapping index for current residue
 
 							for(int i=0; i<imap[0]; i++) // Screen interactions array for current i-th residue
 							{
@@ -2355,7 +2311,7 @@ int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res
 													mask[ iatom + iter_atom->pos_atom ] = true; // mark as interacting atom
 
 													// Accumulating the number of contacts per interaction frame type
-													xi[ imap[1 + 4*i] ]++; // +0 is the mapping index of the corresponding interaction frame type
+													xi[ (int)(imap[1 + 4*i]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 													froit[ifroi] = i; // store the type of interaction frame
 													froi[ifroi] = ires; // Always Intra-chain (>0)
@@ -2369,7 +2325,7 @@ int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res
 													mask[ iatom2 + iter_atom2->pos_atom ] = true; // mark as interacting atom
 
 													// Accumulating the number of contacts per interaction frame type
-													xi[ jmap[1 + 4*j] ]++; // +0 is the mapping index of the corresponding interaction frame type
+													xi[ (int)(jmap[1 + 4*j]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 													froit[ifroi] = j; // store the type of interaction frame
 													if(begin == 0)
@@ -2423,12 +2379,12 @@ int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res
 		ifroi = 0;
 		for(int i=0; i<num_res; i++) // screen residues
 		{
-			imap = mapping[ iaa[ seq[i] ] ];
+			imap = mapping[ (int)(iaa[ (int)(seq[i]) ]) ];
 
 			for(int t=0; t<imap[0]; t++) // screen interaction frames for current i-th residue
 			{
 				// Accumulating the number of contacts per interaction frame type
-				xi[ imap[1 + 4*t] ]++; // +0 is the mapping index of the corresponding interaction frame type
+				xi[ (int)(imap[1 + 4*t]) ]++; // +0 is the mapping index of the corresponding interaction frame type
 
 				froi[ifroi] = i; // Always Intra-chain (>0)
 				froit[ifroi] = t; // store the type of interaction frame
@@ -2461,11 +2417,11 @@ int contactPDB_old(Macromolecule *pdb, FILE *f_cont, float cutoff, int *tnum_res
 		iter_res->pos_fragment = ires;
 		res = ( Residue * ) iter_res->get_fragment(); // current ROI residue
 		iter_atom = new pdbIter( res ); // screens residue atoms
-		iter_atom->pos_atom = mapping[seq[ires]] [1+4*froit[i]+1]; // N's position
+		iter_atom->pos_atom = mapping[(int)(seq[ires])] [1+4*froit[i]+1]; // N's position
 		(iter_atom->get_atom())->getPosition(N);
-		iter_atom->pos_atom = mapping[seq[ires]] [1+4*froit[i]+2]; // CA's position
+		iter_atom->pos_atom = mapping[(int)(seq[ires])] [1+4*froit[i]+2]; // CA's position
 		(iter_atom->get_atom())->getPosition(CA);
-		iter_atom->pos_atom = mapping[seq[ires]] [1+4*froit[i]+3]; // C's position
+		iter_atom->pos_atom = mapping[(int)(seq[ires])] [1+4*froit[i]+3]; // C's position
 		(iter_atom->get_atom())->getPosition(C);
 		delete iter_atom; // not needed anymore..
 
@@ -2910,7 +2866,7 @@ mesh *meshSphere(int ncells)
 //        nr     --> Number of Radial bins
 //        p_ntot --> If not NULL, returns the total number of contacts
 // OUTPUT:
-void createMapNA(int ***omap, int ****imap, mesh **mesh, float *br, int nr, int *p_ntot)
+void createMapNA(int ***omap, int ****imap, mesh **mesh, float */*br*/, int nr, int *p_ntot)
 {
 	int ntot = 0; // Total observations
 	int **map;
@@ -2938,12 +2894,12 @@ void createMapNA(int ***omap, int ****imap, mesh **mesh, float *br, int nr, int 
 		}
 	}
 
-	if(*p_ntot != NULL)
+	if(p_ntot != NULL)
 		*p_ntot = ntot;
 
 	*omap = map;
 }
-void createMapNA(float ***omap, int ****imap, mesh **mesh, float *br, int nr, int *p_ntot)
+void createMapNA(float ***omap, int ****imap, mesh **mesh, float */*br*/, int nr, int *p_ntot)
 {
 	int ntot = 0; // Total observations
 	float **map;
@@ -3027,12 +2983,8 @@ float **createMapICOSA(int ****imap, mesh **mesh, float *br, int nr, int nc, int
 		//    Pobs = N(X,Y,Voxel) / N(X,Y,All)
 		//    Pexp = V(X,Y,Voxel) / V(X,Y,[r_min,r_cutoff])   (Ideal gas stuff...)
 		float factor;
-		float vcell; // Cell volume
-		float vlast; // Last shell volume between r_cutoff-d and r_cutoff
-		vlast = (sphereVol(br[nr]) - sphereVol(br[nr-1])) / mesh[nr-1]->ncells;
 		for(int r=0; r<nr; r++) // screen shells (radial bins)
 		{
-			vcell = ( sphereVol(br[r+1])-sphereVol(br[r]) ) / mesh[r]->ncells; // (all cells are equal area, thus equal volume too...)
 			factor = powf( ( (br[r+1] + br[r])/2 ) / ( (br[nr] + br[nr-1])/2 ), 1.57 ) * (float) nlast ;
 			for(int a=0; a<mesh[r]->ncells; a++) // screen orientation bins for A residue
 			{
@@ -3473,7 +3425,7 @@ void createMapOrderAVE_old(float ****imap, float ****tmap, int nr, int nab, int 
 //        tzero  --> Constant value for the "total" zeros (residue type non-specific)
 //        sigma  --> Sippl's sigma value for Low-counts correction (>0 enabled)
 //        w -------> Experimental weight factor
-void createMapOrderAVE(float ****imap, float ****tmap, int nr, int nab, int nc, bool normdist, float izero, float tzero, float sigma, float w)
+void createMapOrderAVE(float ****imap, float ****tmap, int nr, int nab, int nc, bool normdist, float izero, float /*tzero*/, float sigma, float w)
 {
 	// THIS IS BAD:
 	// Compute Pobs/Pref:  See eq.7 and 8 in Order_AVE paper.
@@ -3802,7 +3754,7 @@ void createMapDFIRE(float **imap, float **tmap, mesh **mesh, int nr, float *br, 
 //        mesh   --> Input Meshes structure (array of radial meshes)
 //        nr     --> Number of Radial bins
 //        br     --> Boundary radius array
-void createMapMyICOSA(float **imap, float **tmap, mesh **mesh, int nr, float *br)
+void createMapMyICOSA(float **imap, float **/*tmap*/, mesh **mesh, int nr, float *br)
 {
 	// Compute Pobs/Pref:  See eq.2 and 7 in the paper.
 	//    Pobs = N(X,Y,Voxel)               [from eq.2]
@@ -3873,7 +3825,7 @@ float korp3D(contact *contacts, int icont, float *******maps, mesh **meshes, cha
 //		if( (contacts[c].sd > nb || contacts[c].sd == 0) &&
 // 			((contacts[c].sd < nb2 && contacts[c].sd != 0) || nb2 < 0 ) &&
 //			contacts[c].d > br[0]  ) // ICOSA-like
-		s = smapping[contacts[c].sd]; // 0= Non-bonding, >0= Bonding: 1= i+x, 2= i+x+1, 3= i+x+2, etc...
+		s = smapping[(int)(contacts[c].sd)]; // 0= Non-bonding, >0= Bonding: 1= i+x, 2= i+x+1, 3= i+x+2, etc...
 		if( s >= 0 && contacts[c].d > br[0]  ) // ICOSA-like
 		{
 			f = fmapping[s]; // Custom weighting factors for Bonding and Non-bonding contacts
@@ -3885,8 +3837,8 @@ float korp3D(contact *contacts, int icont, float *******maps, mesh **meshes, cha
 			y = contacts[c].froitB;
 
 
-			i = mapping[ iaa[contacts[c].seqA] ] [1+4*contacts[c].froitA]; // i-th interaction frame map
-			j = mapping[ iaa[contacts[c].seqB] ] [1+4*contacts[c].froitB]; // j-th interaction frame map
+			i = mapping[ (int)(iaa[(int)(contacts[c].seqA)]) ] [1+4*contacts[c].froitA]; // i-th interaction frame map
+			j = mapping[ (int)(iaa[(int)(contacts[c].seqB)]) ] [1+4*contacts[c].froitB]; // j-th interaction frame map
 
 			contact2bins(&contacts[c],meshes,br,&ir,&ita,&itb,&ipa,&ipb,&ic); // Return the 6D bin indices from one contact
 
@@ -3931,7 +3883,7 @@ float korp4D(contact *contacts, int icont, float *********maps, int nab, int ng,
 
 	for(long c=0; c<icont; c++) // screen all contacts
 	{
-		s = smapping[contacts[c].sd]; // 0= Non-bonding, >0= Bonding: 1= i+x, 2= i+x+1, 3= i+x+2, etc...
+		s = smapping[(int)(contacts[c].sd)]; // 0= Non-bonding, >0= Bonding: 1= i+x, 2= i+x+1, 3= i+x+2, etc...
 		if( s >= 0 && contacts[c].d > br[0]  ) // ICOSA-like
 		{
 			f = fmapping[s]; // Custom weighting factors for Bonding and Non-bonding contacts
@@ -3939,8 +3891,8 @@ float korp4D(contact *contacts, int icont, float *********maps, int nab, int ng,
 			x = contacts[c].froitA;
 			y = contacts[c].froitB;
 
-			i = mapping[ iaa[contacts[c].seqA] ] [1+4*x]; // i-th interaction frame map
-			j = mapping[ iaa[contacts[c].seqB] ] [1+4*y]; // j-th interaction frame map
+			i = mapping[ (int)(iaa[(int)(contacts[c].seqA)]) ] [1+4*x]; // i-th interaction frame map
+			j = mapping[ (int)(iaa[(int)(contacts[c].seqB)]) ] [1+4*y]; // j-th interaction frame map
 
 			contact2bins_OA(&contacts[c],br,nab,ng,&ir,&ita,&itb,&ic); // Return the 4D bin indices from one contact
 
@@ -3960,15 +3912,15 @@ double korp6D(contact *contacts, int icont, float *********maps, mesh **meshes, 
 
 	for(long c=0; c<icont; c++) // screen all contacts
 	{
-		s = smapping[contacts[c].sd]; // 0= Non-bonding, >0= Bonding: 1= i+x, 2= i+x+1, 3= i+x+2, etc...
+		s = smapping[(int)(contacts[c].sd)]; // 0= Non-bonding, >0= Bonding: 1= i+x, 2= i+x+1, 3= i+x+2, etc...
 		if( s >= 0 && contacts[c].d > br[0]  ) // ICOSA-like
 		{
 
 			x = contacts[c].froitA;
 			y = contacts[c].froitB;
 
-			i = mapping[ iaa[contacts[c].seqA] ] [1+4*contacts[c].froitA]; // i-th interaction frame map
-			j = mapping[ iaa[contacts[c].seqB] ] [1+4*contacts[c].froitB]; // j-th interaction frame map
+			i = mapping[ (int)(iaa[(int)(contacts[c].seqA)]) ] [1+4*contacts[c].froitA]; // i-th interaction frame map
+			j = mapping[ (int)(iaa[(int)(contacts[c].seqB)]) ] [1+4*contacts[c].froitB]; // j-th interaction frame map
 
 			contact2bins(&contacts[c],meshes,br,&ir,&ita,&itb,&ipa,&ipb,&ic); // Return the 6D bin indices from one contact
 
@@ -3991,7 +3943,7 @@ bool check_sss(contact *mycontact, char *selected_sss)
 
 //
 
-	for(int i=0; i<strlen(selected_sss); i++)
+	for(int i=0; i<(int)strlen(selected_sss); i++)
 		if(mycontact->ssA == selected_sss[i] || mycontact->ssB == selected_sss[i])
 			return true;
 

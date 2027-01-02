@@ -56,7 +56,7 @@ double pd2_bump(float *coord, char *type, int *res, int natoms)
 	//      Oi  B1        O2  B3
 	//      |   |         |   |
 	// Ni   Ci  A1   N2   C2  A3
-	//  \  / \ /  \ / \  / \ /  \
+	/*  \  / \ /  \ / \  / \ /  \ */
 	//   Ai   N1   C1  A2   N3   C3
 	//   |         |   |         |
 	//   Bi        O1  B2        O3
@@ -162,7 +162,7 @@ double pd2_bumpNCAC(float *coord, char *type, int *res, int natoms)
 	// -----------------------------------------------------------------------------
 	//
 	// Ni   Ci  A1   N2   C2  A3
-	//  \  / \ /  \ / \  / \ /  \
+	/*  \  / \ /  \ / \  / \ /  \ */
 	//   Ai   N1   C1  A2   N3   C3
 	//
 	// *Note: A=CA
@@ -262,7 +262,7 @@ double pd2_intrabump(double **co, double **pco, int nloop, int cg, int *residuem
 	//      Oi  B1        O2  B3
 	//      |   |         |   |
 	// Ni   Ci  A1   N2   C2  A3
-	//  \  / \ /  \ / \  / \ /  \
+	/*  \  / \ /  \ / \  / \ /  \ */
 	//   Ai   N1   C1  A2   N3   C3
 	//   |         |   |         |
 	//   Bi        O1  B2        O3
@@ -629,7 +629,7 @@ double pd2_extrabump(float *coord, char *type, int *res, int npocket, double **c
 	//      Oi  B1        O2  B3
 	//      |   |         |   |
 	// Ni   Ci  A1   N2   C2  A3
-	//  \  / \ /  \ / \  / \ /  \
+	/*  \  / \ /  \ / \  / \ /  \ */
 	//   Ai   N1   C1  A2   N3   C3
 	//   |         |   |         |
 	//   Bi        O1  B2        O3
@@ -651,7 +651,7 @@ double pd2_extrabump(float *coord, char *type, int *res, int npocket, double **c
 	//      O3  B2        O1  Bi
 	//      |   |         |   |
 	// N3   C3  A2   N1   C1  Ai
-	//  \  / \ /  \ / \  / \ /  \
+	/*  \  / \ /  \ / \  / \ /  \ */
 	//   A3   N2   C2  A1   Ni   Ci
 	//   |         |   |         |
 	//   B3        O2  B1        Oi
@@ -669,7 +669,7 @@ double pd2_extrabump(float *coord, char *type, int *res, int npocket, double **c
 	//  Oi vs. O atoms from residues j <= i-1
 	//  Oi vs. CB atoms from residues j <= i-1
 	//
-	int typei,typej,resi,resj;
+	int typei,typej = 0,resi,resj;
 	double *coordj;
 	float coordix,coordiy,coordiz;
 	double disa2;
@@ -906,7 +906,7 @@ double pd2_extrabump(float *coord, char *type, int *res, int npocket, double **c
 // p_type --> Pointer to the "type array" (*p_type == NULL for automatic memory allocation)
 void pd2_type(Macromolecule *mol, char **p_type)
 {
-	char *type;
+	char *type = NULL;
 	int natoms;
 	natoms = mol->get_num_atoms();
 	if(*p_type == NULL) // Allocate memory (if necessary)
@@ -938,7 +938,7 @@ void pd2_type(Macromolecule *mol, char **p_type)
 // p_res --> Pointer to the "residue index array" (*p_res == NULL for automatic memory allocation)
 void pd2_res(Macromolecule *mol, int **p_res)
 {
-	int *res;
+	int *res = NULL;
 	int natoms;
 	natoms = mol->get_num_atoms();
 	if(*p_res == NULL) // Allocate memory (if necessary)
