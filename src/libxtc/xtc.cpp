@@ -1,11 +1,13 @@
 // Multi-model PDB files <-> GROMACS .xtc trajectories. See include/xtc.h
 #include <libxtc/include/xtc.h>
 #include <xdrfile.h>
+extern "C" int xdrfile_flush(XDRFILE *f); // xdrfile_slack.c
 
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <vector>
 
 namespace
@@ -689,6 +691,122 @@ bool unpack(const std::string &xtc, const std::string &top, const std::string &p
 		return false;
 	}
 	return true;
+}
+
+static bool ends(const std::string &s, const char *end)
+{
+	size_t n = strlen(end);
+	return s.size() > n && s.compare(s.size()-n, n, end) == 0;
+}
+
+bool is_xtc(const std::string &name)
+{
+	return ends(name, ".xtc");
+}
+
+std::string xtc_name(const std::string &name)
+{
+	if(is_xtc(name))
+		return name;
+	return (ends(name, ".pdb") ? name.substr(0, name.size()-4) : name) + ".xtc";
+}
+
+std::string top_name(const std::string &xtc)
+{
+	return (is_xtc(xtc) ? xtc.substr(0, xtc.size()-4) : xtc) + "_top.pdb";
+}
+
+bool same_file(const std::string &a, const std::string &b)
+{
+	struct stat s, t;
+	return a == b || (stat(a.c_str(), &s) == 0 && stat(b.c_str(), &t) == 0 && s.st_dev == t.st_dev && s.st_ino == t.st_ino);
+}
+
+Writer::Writer() : file(NULL), size(0), count(0), warned(false) {}
+
+Writer::~Writer()
+{
+	close();
+}
+
+bool Writer::fail(const std::string &why)
+{
+	if(message.empty())
+		message = why;
+	return false;
+}
+
+bool Writer::open(const std::string &xtc)
+{
+	close();
+	name = xtc;
+	message.clear();
+	size = 0;
+	count = 0;
+	warned = false;
+	file = new Trajectory(xtc, "w");
+	if(((Trajectory *) file)->f == NULL)
+	{
+		close();
+		return fail("unable to write " + xtc);
+	}
+	return true;
+}
+
+bool Writer::check_topology(const std::vector<double> &x)
+{
+	const std::string top = top_name(name);
+	std::string why;
+	std::vector<float> y;
+	Models in(top);
+	if(!in.in.is_open() || in.next(why) != 1 || !model_coords(in, y, why))
+		return fail("unable to write " + top);
+	bool same = (x.size() == y.size());
+	for(size_t i=0; i<x.size() && same; i++)
+		same = fabs(x[i] - 10.0*y[i]) < 0.002 + 1e-6*fabs(x[i]);
+	return same || fail("the atoms of " + top + " are not those of the trajectory");
+}
+
+bool Writer::add(int step, const std::vector<double> &x)
+{
+	if(file == NULL || !message.empty())
+		return fail("the file is not open");
+	if(x.empty())
+		return fail("no atoms");
+	if(count == 0)
+		size = x.size();
+	else if(x.size() != size)
+		return fail("frame " + str(count+1) + " has " + str(x.size()/3) + " atoms and the first one " + str(size/3));
+	nm.resize(size);
+	for(size_t i=0; i<size; i++)
+	{
+		double k = rint(x[i]*1000.0); // as "%.3f" in a PDB
+		if(!(fabs(k) < 1e8))
+			return fail("coordinate out of range in frame " + str(count+1));
+		if(fabs(k) > 4e6 && !warned)
+		{
+			warned = true;
+			fprintf(stderr, "%s: Warning: beyond 4000 A the single precision of the .xtc loses the third decimal\n", name.c_str());
+		}
+		nm[i] = (float)(k/10000.0);
+	}
+	Trajectory *t = (Trajectory *) file;
+	if(!t->write(step, nm, PDB_PRECISION) || xdrfile_flush(t->f) != 0)
+		return fail("unable to write frame " + str(count+1) + " in " + name);
+	count++;
+	return true;
+}
+
+bool Writer::close()
+{
+	if(file != NULL)
+	{
+		if(!((Trajectory *) file)->close())
+			fail("unable to write " + name);
+		delete (Trajectory *) file;
+		file = NULL;
+	}
+	return message.empty();
 }
 
 } // namespace xtc

@@ -99,6 +99,8 @@ hashes, IMODFIT 10, NMA 4, rcd 406, ADP_EM 522, Korp 12, korpm 26, clust 6.
 | `src/libtools` | `chacon::tools` | I/O, memory helpers, timers, Mersenne Twister | all |
 | `third_party/gemmi` | `chacon::gemmi` | gemmi 0.7.5: PDB, mmCIF and gzip reading and writing (upstream's `gemmi_cpp`) | through `chacon::structio` |
 | `src/libstructio` | `chacon::structio` | mmCIF and gzip input of libpdb, on gemmi; the only code that includes gemmi | every libpdb |
+| `third_party/xdrfile` | `chacon::xdrfile` | xdrfile 1.1.4: XDR and coordinate compression of GROMACS | through `chacon::xtc` |
+| `src/libxtc` | `chacon::xtc` | multi-model PDB files to GROMACS `.xtc` and back: `pack()`, `unpack()` | `xtctool` |
 | `src/libpdb` | `chacon::pdb`, `chacon::pdb_volume` | PDB and mmCIF parser and macromolecule model: `readPDB()` reads `.pdb`, `.ent`, `.pqr`, `.cif`, `.mmcif` (each also as `.gz`), `.mol2` and `.sdf` | all |
 | `src/libvolume` | `chacon::volume` | density maps (needs FFTW3F) | FRODOCK, IMOD, IMODFIT, rcd, ADP_EM |
 | `src/libenergy` | `chacon::energy` | KORP and other energy models | korpm, rcd, IMOD |
@@ -132,6 +134,7 @@ only; each repository compiles them with its own flags:
 | `apps/pdb2vol/pdb2vol.cpp` | `pdb2vol` | FRODOCK, IMODFIT, ADP_EM |
 | `apps/rmsd/rmsd.cpp` | `rmsd` | korpm, IMOD, IMODFIT, ADP_EM |
 | `apps/voltool/voltool.cpp` | `voltool` | IMODFIT, ADP_EM |
+| `apps/xtctool/xtctool.cpp` | `xtctool` | IMOD |
 
 FRODOCK keeps its own `pdb.cpp` and `rmsd.cpp`, which are different versions.
 
@@ -183,7 +186,7 @@ How each third-party library arrives:
 
 | Library | How | Where the version is fixed |
 |---|---|---|
-| TCLAP 1.2.5, gemmi 0.7.5 | copied into `third_party/<name>/`: an exact subset of the upstream release tarball | `tools/vendor.py` (version and SHA256 of the tarball) |
+| TCLAP 1.2.5, gemmi 0.7.5, xdrfile 1.1.4 | copied into `third_party/<name>/`: an exact subset of the upstream release tarball | `tools/vendor.py` (version and SHA256 of the tarball) |
 | FFTW3, LAPACK/BLAS, ARPACK, NLopt | installed package (`apt`, conda-forge, MKL), found by CMake | the environment you build in |
 
 `cmake/Dependencies.cmake` turns the copies into targets. Do not edit files under `third_party/`

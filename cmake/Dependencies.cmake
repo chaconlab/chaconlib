@@ -76,3 +76,26 @@ if(ZLIB_FOUND OR _gemmi_zlib)
 else()
   message(STATUS "chaconlib: no zlib and no C compiler, chacon::gemmi not defined")
 endif()
+
+# xdrfile 1.1.4: the XDR layer and the coordinate compression of GROMACS .xtc files,
+# BSD-2-Clause, C. Compiled through src/libxtc/xdrfile_slack.c, which only enlarges its
+# buffers. Used only by chacon::xtc (src/libxtc). Not defined without a C compiler.
+include(CheckLanguage)
+check_language(C)
+if(CMAKE_C_COMPILER)
+  enable_language(C)
+  set(_xdrfile "${CHACONLIB_THIRD_PARTY}/xdrfile")
+  add_library(chacon_xdrfile STATIC EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/../src/libxtc/xdrfile_slack.c")
+  add_library(chacon::xdrfile ALIAS chacon_xdrfile)
+  target_include_directories(chacon_xdrfile SYSTEM PUBLIC "${_xdrfile}/include")
+  target_compile_definitions(chacon_xdrfile PRIVATE HAVE_STDINT_H=1)
+  target_link_libraries(chacon_xdrfile PRIVATE m)
+  # Its search for close atoms relies on integers that wrap around
+  target_compile_options(chacon_xdrfile PRIVATE -fwrapv)
+  set_property(TARGET chacon_xdrfile PROPERTY POSITION_INDEPENDENT_CODE ON)
+  if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    target_compile_options(chacon_xdrfile PRIVATE -O2)
+  endif()
+else()
+  message(STATUS "chaconlib: no C compiler, chacon::xdrfile and chacon::xtc not defined")
+endif()

@@ -28,6 +28,7 @@
 #include <libtools/include/checked_io.h>
 #include <libvolume/include/floatops.h> // ADP's floating point operations library (MUST BE ON TOP !!! ???)
 #include <libpdb/include/Macromolecule.h> // ADP's floating point operations library (MUST BE ON TOP !!! ???)
+#include <libxtc/include/trajectory.h> // Multi-PDB and .xtc trajectories
 #include <libnma/include/libnma_time.h> // Real-timer (Santi's)
 #include <libnma/include/libnma_misc.h> // Mon's NMA related library
 #include <libnma/include/libnma_io.h> // Mon's NMA Input-Output library
@@ -169,6 +170,8 @@ bool pdb_switch=false; // Reference input method (PDB or VOLUME)
 bool bench_switch=false; // To allow RMSDs calculation when reference PDB available! (for benchmark use)
 bool nomodel = false; // Allows 3BB2R PDB input (initial model)
 bool movie_switch = false; // Save the trajectory movie
+bool xtc_switch = false; // Save the trajectory movie as .xtc
+xtc::MolTrajectory movie_file; // Trajectory movie (Multi-PDB or .xtc)
 bool pdblog_switch = false; // Enables PDB output each time it is requested
 bool corr_nozero = false; // false = Frame / true = Target mask (!=0)
 bool corrmap_switch = false; // Weighted Cross-Correlation Map Switch
@@ -1772,14 +1775,14 @@ int main(int argc, char **argv)
 	int movie_index = 1; // Movie index to be fully compatible with Multi-PDB format (and Chimera's MD movie module)
 	if(movie_switch) // Deleting old movie
 	{
-		FILE *f_temp;
 		sprintf(text,"%s_movie.pdb",name);
-		f_temp = fopen(text,"w");
-		fclose(f_temp);
+		movie_file.set(prog_name, text, xtc_switch, {file_initial, file_ref_pdb});
+		sprintf(text,"%s",movie_file.name()); // ended in .xtc with --xtc
+		movie_file.create();
 		if(fullatom_switch)
-			mol0->writeMPDB(text,movie_index);
+			movie_file.write(mol0,movie_index);
 		else
-			molt->writeMPDB(text,movie_index);
+			movie_file.write(molt,movie_index);
 		if( verbose > 1 )
 			printf("%s> Added First model to %s (iter=%d)\n",prog_name,text,0);
 		if( verbose > 0 )
@@ -3217,7 +3220,7 @@ int main(int argc, char **argv)
 
 			if(movie_switch)
 			{
-				sprintf(text,"%s_movie.pdb",name);
+				sprintf(text,"%s",movie_file.name());
 				if(fullatom_switch)
 				{
 					// Full-Atom movie...
@@ -3282,7 +3285,7 @@ int main(int argc, char **argv)
 					}
 					// Saving aligned Full-Atom model into Multi-PDB
 					movie_index++; // movie frame index to conform Multi-PDB format an Chimera's stuff
-					molx->writeMPDB(text,movie_index);
+					movie_file.write(molx,movie_index);
 
 					if(chimera_switch) // Specific output for UCSF-Chimera plugin
 					{
@@ -3297,7 +3300,7 @@ int main(int argc, char **argv)
 				else
 				{
 					movie_index++; // movie frame index to conform Multi-PDB format an Chimera's stuff
-					molt->writeMPDB(text,movie_index);
+					movie_file.write(molt,movie_index);
 
 					if(chimera_switch) // Specific output for UCSF-Chimera plugin
 					{
@@ -3500,10 +3503,10 @@ int main(int argc, char **argv)
 
 		if(movie_switch)
 		{
-			sprintf(text,"%s_movie.pdb",name);
+			sprintf(text,"%s",movie_file.name());
 			// Saving aligned Full-Atom model into Multi-PDB
 			movie_index++; // movie frame index to conform Multi-PDB format an Chimera's stuff
-			molx->writeMPDB(text,movie_index);
+			movie_file.write(molx,movie_index);
 			if( verbose > -1 )
 				printf("%s> Movie made:            %35s\n",prog_name,text);
 		}
@@ -3515,12 +3518,14 @@ int main(int argc, char **argv)
 	// Saving last frame into the movie
 	if(movie_switch && !fullatom_switch)
 	{
-		sprintf(text,"%s_movie.pdb",name);
+		sprintf(text,"%s",movie_file.name());
 		movie_index++; // movie frame index to conform Multi-PDB format an Chimera's stuff
-		molt->writeMPDB(text,movie_index); // Saving aligned 3BB2R model into Multi-PDB
+		movie_file.write(molt,movie_index); // Saving aligned 3BB2R model into Multi-PDB
 		if( verbose > -1 )
 			printf("%s> Movie file:            %35s\n",prog_name,text);
 	}
+
+	movie_file.close(); // the movie is complete
 
 	if(savemodel_switch)
 	{
@@ -3816,6 +3821,8 @@ void parseOptions(int argc, char** argv)
 		cmd.add( Nevs );
 		SwitchArg Movie("t", "otraj","Outputs a Multi-PDB trajectory movie (basename_movie.pdb)", false);
 		cmd.add( Movie );
+		SwitchArg Xtc("","xtc", "Saves the trajectory as a GROMACS .xtc file plus a one-model PDB with the atom names (<name>_top.pdb) instead of a Multi-PDB (default=disabled). Enables -t.", false);
+		cmd.add( Xtc );
 		SwitchArg Chi("x","chi", "Considers first CHI dihedral angle. (default=disabled)", true);
 		cmd.add( Chi );
 		ValueArg<int> Model("m","model", "Coarse-Grained model: 0=CA, 1=3BB2R, 2=Full-Atom, 3=NCAC(experimental) (default=2)",false,2,"int");
@@ -4075,7 +4082,8 @@ void parseOptions(int argc, char** argv)
 		if(parse_verb)
 			printf("Parser input: Mersenne Twister's SEED: --seed = %u\n",seed);
 
-		if(Movie.isSet())
+		xtc_switch = Xtc.isSet();
+		if(Movie.isSet() || xtc_switch)
 		{
 			movie_switch = true;
 			if(parse_verb)
@@ -4293,6 +4301,8 @@ void parseOptionsMorph(int argc, char** argv)
 		cmd.add( NoModel );
 		SwitchArg NoMovie("", "notraj","Disables Multi-PDB trajectory movie output (default=disabled).", false);
 		cmd.add( NoMovie );
+		SwitchArg Xtc("","xtc", "Saves the trajectory as a GROMACS .xtc file plus a one-model PDB with the atom names (<name>_top.pdb) instead of a Multi-PDB (default=disabled).", false);
+		cmd.add( Xtc );
 
 		SwitchArg Rmsds("","morermsds", "Enables C-alpha RMSD computation (default=disabled).", true);
 		cmd.add( Rmsds );
@@ -4656,6 +4666,7 @@ void parseOptionsMorph(int argc, char** argv)
 			printf("Parser input: Mersenne Twister's SEED: --seed = %u\n",seed);
 
 
+		xtc_switch = Xtc.isSet();
 		if(NoMovie.isSet())
 		{
 			movie_switch = false;
@@ -4968,6 +4979,8 @@ void parseOptionsFit(int argc, char** argv)
 		cmd.add( Nevs );
 		SwitchArg Movie("t", "otraj","Outputs a Multi-PDB trajectory movie (basename_movie.pdb)", false);
 		cmd.add( Movie );
+		SwitchArg Xtc("","xtc", "Saves the trajectory as a GROMACS .xtc file plus a one-model PDB with the atom names (<name>_top.pdb) instead of a Multi-PDB (default=disabled). Enables -t.", false);
+		cmd.add( Xtc );
 		SwitchArg Chi("x","chi", "Considers first CHI dihedral angle. (default=disabled)", true);
 		cmd.add( Chi );
 		ValueArg<int> Model("m","model", "Coarse-Grained model: \n"
@@ -5236,7 +5249,8 @@ void parseOptionsFit(int argc, char** argv)
 		if(parse_verb)
 			printf("Parser input: Mersenne Twister's SEED: --seed = %u\n",seed);
 
-		if(Movie.isSet())
+		xtc_switch = Xtc.isSet();
+		if(Movie.isSet() || xtc_switch)
 		{
 			movie_switch = true;
 			if(parse_verb)

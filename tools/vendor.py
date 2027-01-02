@@ -5,6 +5,7 @@ a re-run reproduces it byte for byte and an update is a normal diff.
 
     python3 tools/vendor.py tclap            # re-create third_party/tclap at the pinned version
     python3 tools/vendor.py gemmi            # same for gemmi
+    python3 tools/vendor.py xdrfile          # same for xdrfile
     python3 tools/vendor.py gemmi 0.7.6 <sha256>   # move gemmi to another release
 
 After moving to another release, write its version and hash in VENDORED below (the script
@@ -42,6 +43,13 @@ VENDORED = {
         # and zlib (gz.cpp, when the system has no zlib); the rest serves its tools and tests.
         'keep': ['include', 'src', 'third_party/sajson.h', 'third_party/stb_sprintf.h',
                  'third_party/zlib', 'LICENSE.txt', 'README.md'],
+    },
+    'xdrfile': {
+        'version': '1.1.4',
+        'sha256': 'e3c587c5ff24441a092fe2f3bc1dc03667bf126558f437161e779bfbcce48022',
+        'url': 'https://ftp.gromacs.org/pub/contrib/xdrfile-{v}.tar.gz',
+        # The XDR layer with the coordinate compression; the .xtc frames are in src/libxtc.
+        'keep': ['include/xdrfile.h', 'src/xdrfile.c', 'COPYING', 'AUTHORS', 'README'],
     },
 }
 

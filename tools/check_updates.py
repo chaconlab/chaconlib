@@ -20,6 +20,7 @@ from vendor import VENDORED  # noqa: E402
 UPSTREAM = {
     'tclap': ('https://git.code.sf.net/p/tclap/code', r'v?(\d+\.\d+\.\d+)'),
     'gemmi': ('https://github.com/project-gemmi/gemmi.git', r'v(\d+\.\d+\.\d+)'),
+    'xdrfile': None,  # no repository; 1.1.4 (2014) is the last release GROMACS published
 }
 
 
@@ -38,6 +39,9 @@ def main():
     status = 0
     for name, spec in VENDORED.items():
         pinned = spec['version']
+        if name in UPSTREAM and UPSTREAM[name] is None:
+            print(f'{name} {pinned}: last release, nothing to check')
+            continue
         try:
             repo, pattern = UPSTREAM[name]
             new = latest(repo, pattern)
