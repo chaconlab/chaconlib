@@ -5,6 +5,7 @@
 
 pdbIter::pdbIter()
 {
+  special_iter=false;
   end_macro=0,
   end_chain=0,
   end_molecule=0,
@@ -30,6 +31,7 @@ pdbIter::pdbIter()
 
 pdbIter::pdbIter(pdbIter *i2)
 {
+  special_iter=false; // the lists (and any virtual segment) still belong to i2
 
   L_macro=i2->L_macro;
   L_molecule=i2->L_molecule;
@@ -207,6 +209,7 @@ pdbIter::pdbIter(PDB_Container *c, bool include_smol,bool include_nacid, bool in
 			{
 				son= new pdbIter((PDB_Container*)c->getCurrent(),include_smol,include_nacid, include_protein,in_special_iter);
 				add(son);
+				son->special_iter=false; // its virtual segments are now in this iterator's list
 				delete son;
 			}
 	 }
@@ -228,10 +231,12 @@ void pdbIter::clean_virtual()
 				delete s;
 			}
 		}
+	special_iter=false; // done: the destructor must not delete them again
 }
 
 pdbIter::~pdbIter()
 {
+  clean_virtual(); // the virtual segments made for small molecules (special_iter only)
 
 
   free(L_macro);

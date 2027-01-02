@@ -703,7 +703,7 @@ void moveCuadrants(vlVolume **volume)
 
 
 
-	vol->~vlVolume();
+	delete vol;
 	*volume=volAux;
 }
 
@@ -766,7 +766,7 @@ void moveCuadrants(vlVolume **volume)
 
 	}while(iter.next());
 
-	vol->~vlVolume();
+	delete vol;
 	*volume=volAux;
 }
 }

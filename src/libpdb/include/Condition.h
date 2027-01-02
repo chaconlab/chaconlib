@@ -100,6 +100,9 @@ class Condition{
     ///Returns pointer to the ith Condition in the collection
     ///@param i: Position of the returned Condition
     Condition *getCondition(int i);
+    ///Empties the collection without deleting its Condition objects, for a
+    ///Condition that another Conditions also holds and will delete
+    void clear();
  };
 
 

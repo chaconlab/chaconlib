@@ -50,7 +50,7 @@ int main(int argc, char *argv[])
 	parseOptions(argc,argv);
 	init_aminoacids(Rosseta,pdb);
 
-    vlVolume *vol,*vol2 = NULL;
+    vlVolume *vol = NULL,*vol2 = NULL;
 	Macromolecule *in_pdb;
 	float r_half,sigm;
 
@@ -84,8 +84,8 @@ int main(int argc, char *argv[])
     case 0:
     	// Gaussian Expansion
     	printf("pdb2map> Gaussian expansion\n");
-    	vol2=in_pdb->pdb2map_real(resolution,grid_size);
-    	vol2 = FOPS::crop( vol2, 1E-12 );
+    	vol=in_pdb->pdb2map_real(resolution,grid_size);
+    	vol2 = FOPS::crop( vol, 1E-12 ); // a cropped copy: vol is freed at the end
     	printf("pdb2map> Electronic density: %f\n",FOPS::calc_total(vol2));
     	printf("pdb2map> Volume size: %d %d %d\n",vol2->dim().x(),vol2->dim().y(),vol2->dim().z());
 
@@ -126,7 +126,8 @@ int main(int argc, char *argv[])
      FOPS::compute_kernel_Gaussian(&kernel,&dim_vox,vol->units().x(),resolution, sigma_factor);
 
      vol2 = FOPS::convoluteK(vol,kernel,dim_vox);
-     FOPS::crop( vol2, 1E-12);
+     free(kernel);
+     delete FOPS::crop( vol2, 1E-12); // the cropped copy was never used: vol2 is written uncropped
      // Saving files
      printf("pdb2map> Electronic Density: %f\n",FOPS::calc_total(vol2));
      printf("pdb2map> Volume size: %d %d %d\n", vol2->dim().x(),vol2->dim().y(),vol2->dim().z());
@@ -148,6 +149,11 @@ int main(int argc, char *argv[])
    }
    printf("pdb2map> Conversion realized successfully.\n");
    printf("pdb2map> \n");
+
+   delete vol;
+   delete vol2;
+   free(bfs);
+   delete in_pdb;
 
    	return EXIT_SUCCESS;
 

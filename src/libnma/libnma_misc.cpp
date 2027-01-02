@@ -1065,6 +1065,7 @@ int seg_props(Macromolecule *mol, tri *props, bool *fix, int model, int type, bo
 	*p_addrot = addrot;
 	*p_effseg = effseg;
 
+	delete iter_seg;
 	return mobile;
 }
 
@@ -1811,7 +1812,9 @@ void changemodelIC(Macromolecule *moli, tri *propsi, tri *propsf, floating *evec
 
 			res_index++;
 		}
+		delete iter_frag;
 	} // end derivatives
+	delete iter_seg;
 }
 
 // Change fix-arrays (internal coordinates) from a "i" model into a "f" model.
@@ -2005,7 +2008,9 @@ void changefixIC(Macromolecule *moli, tri *propsi, tri *propsf, bool *fixi, bool
 			}
 			res_index++;
 		}
+		delete iter_frag;
 	} // end derivatives
+	delete iter_seg;
 
 	if(debug)
 		printf("Msg(changefixIC):  i --> %d DoFs   f --> %d DoFs\n",j,jjf);

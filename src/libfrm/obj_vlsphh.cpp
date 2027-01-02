@@ -280,6 +280,7 @@ vlSpherical::vlSpherical(int bw2,int r)
   size=2*bw;
   gr=r;
   is_complex=false;
+  idata=NULL; // set by preComputation(); non-NULL means the FST tables must be released
 
   m=(Sphfloat**) malloc(r*sizeof(Sphfloat*));
 
@@ -293,6 +294,8 @@ vlSpherical::vlSpherical(int bw2,int r)
 
 vlSpherical::~vlSpherical()
 {
+  if(idata != NULL) // preComputation() was called and free_preComputation() was not
+    free_preComputation();
   for(int i=0;i<gr;i++)
     free(m[i]);
 
@@ -349,6 +352,7 @@ void vlSpherical::free_preComputation()
   free(weights);
   fftwf_destroy_plan(dctPlan);
   fftwf_destroy_plan(fftPlan);
+  idata=NULL; // nothing left for the destructor
 }
 
 
@@ -382,6 +386,8 @@ void vlSpherical::clear()
 
 void vlSpherical::preComputation(bool isComplex)
 {
+	if(idata != NULL) // computing again: release the previous tables first
+		free_preComputation();
 	is_complex=isComplex;
 
 	if(!is_complex)
@@ -400,7 +406,7 @@ void vlSpherical::preComputation(bool isComplex)
   	for(int i=0;i<gr;i++)
   	{
   		idata[i]=(Sphfloat*) malloc(sizeof(Sphfloat) * (size*size));
-			memset(idata[0],0,size*size*sizeof(Sphfloat));
+			memset(idata[i],0,size*size*sizeof(Sphfloat)); // was idata[0]: rows 1..gr-1 stayed uninitialised
 		}
 	}
 

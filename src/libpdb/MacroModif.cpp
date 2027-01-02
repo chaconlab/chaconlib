@@ -183,7 +183,7 @@ void Macromolecule::format_residues(int DETAIL)
                 break;
              }
           } // iter 3
-          iter3->~pdbIter();
+          delete iter3;
           iter3 = new pdbIter( res );
 
           if (!atdetected) {
@@ -195,10 +195,10 @@ void Macromolecule::format_residues(int DETAIL)
        } // j-rosetta
 
     }
-    iter2->~pdbIter();
+    delete iter2;
 
   }
-iter1->~pdbIter();
+delete iter1;
 
 }
 
@@ -709,7 +709,7 @@ int  Macromolecule::reducedmodel_3BBR2( bool nomass, bool nocharge)
 		  atom->setPosition(pos);
 		  atom->setPdbocc(masstotal);
 		  atom->setPdbfact(chargetotal);
-		  iter3->~pdbIter();
+		  delete iter3;
 
 		  // MON: this is not needed!
 		  for ( j = 0 ; j < atoms_R; j++)

@@ -322,6 +322,8 @@ int contactPDB(Macromolecule *pdb, contact **p_contacts, float cutoff, char *iaa
 		fprintf(stderr,"%s> Computing SAS...",prog );
 		ASA::localSAS(iter_sas,num_atoms,sast);
 		fprintf(stderr," done!\n" );
+		ASA::eraseSAS(&sast); // the SAS values are already in the atoms
+		delete iter_sas;
 	}
 
 	// Some variables...
@@ -540,6 +542,8 @@ int contactPDB_OA(Macromolecule *pdb, contact **p_contacts, float cutoff, char *
 		fprintf(stderr,"%s> Computing SAS...",prog );
 		ASA::localSAS(iter_sas,num_atoms,sast);
 		fprintf(stderr," done!\n" );
+		ASA::eraseSAS(&sast); // the SAS values are already in the atoms
+		delete iter_sas;
 	}
 
 	// Some variables...

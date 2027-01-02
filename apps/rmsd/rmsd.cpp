@@ -593,8 +593,8 @@ int main(int argc, char *argv[])
 							iter2->next_fragment();
 						}
 					}
-					iter1->~pdbIter();
-					iter2->~pdbIter();
+					delete iter1;
+					delete iter2;
 					fclose(f_out);
 				}
 			}

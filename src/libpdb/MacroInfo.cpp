@@ -377,14 +377,14 @@ void Macromolecule::exchange_Pdbfact(double *table, bool fragment)
 				if(!fragment) // Mon added (8/4/2010)
 					i++; // Mon added (26/3/2010)
 			}
-			iter3->~pdbIter();
+			delete iter3;
 			// Mon modified (26/3/2010)
 			if(fragment) // Mon added (8/4/2010)
 				i++;
 		}
-		iter2->~pdbIter();
+		delete iter2;
 	}
-	iter1->~pdbIter();
+	delete iter1;
 
 
 
@@ -697,6 +697,29 @@ Macromolecule * Macromolecule::select( Conditions * cond, bool positive, bool in
 	}
 	return m;
 
+}
+
+// Children first: every container below c is emptied and deleted, and c is left
+// with no elements (atoms are only unlinked, never deleted).
+static void delete_containers_keep_atoms(PDB_Container *c)
+{
+	for(int i = 0; i < c->getLimit(); i++)
+	{
+		PDB_Contained *e = c->getE(i);
+		if(e->getClass() == pdb_atom)
+			continue;
+		delete_containers_keep_atoms((PDB_Container *) e);
+		delete e; // already empty: its destructor has nothing left to delete
+	}
+	c->removeAll();
+}
+
+void delete_selection(Macromolecule *sel)
+{
+	if(sel == NULL)
+		return;
+	delete_containers_keep_atoms(sel);
+	delete sel;
 }
 
 Macromolecule * Macromolecule::select_cpy( Conditions * cond, bool positive )
@@ -3652,6 +3675,7 @@ int Macromolecule::ppimatrices(float **cxyz, int **tpatom, int **spatom,  int **
 	*nres = Nres;
 	if(natoms_out)
 		*natoms_out = cont; // atoms actually written (atoms of unknown residues are skipped)
+	delete iter1;
 	return numres;
 }
 
@@ -4087,6 +4111,7 @@ int** Macromolecule::getInterface( Macromolecule * mol2, float distance, int *nu
 
 		}
 	delete iterS1;
+	delete iterS2;
 
 
 
@@ -4845,6 +4870,7 @@ double Macromolecule::dist_profile( Macromolecule *mol2, double **profile, bool 
 			res_index++; // next residue in Mol 1
 		}
 		delete(iter2);
+		delete(iter_res);
 		if(res_index != nres)
 		{
 			printf("Sorry, number of aligned atoms mismatch. Aligned CA/P atoms (%d) and Residues (%d) should be equal.\n",res_index,nres);
@@ -4853,6 +4879,7 @@ double Macromolecule::dist_profile( Macromolecule *mol2, double **profile, bool 
 	}
 	else
 	{
+		delete iter_res; // the fragment iterator made above is only used with masks
 		iter_res = new pdbIter( this );
 		iter2_res = new pdbIter( mol2 );
 		for( iter_res->pos_fragment=0, iter2_res->pos_fragment=0;

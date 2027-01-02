@@ -430,8 +430,9 @@ korp *readKORP(char *file, float bonding_factor)
 	FILE *f_map; // Binary potential map file (it includes Mesh info too)
 	korp *map; // KORP's map data structure
 
-	// Allocate one instance of the KORP's map data structure
-	map = (korp *) malloc( sizeof(korp) * 1);
+	// Allocate one instance of the KORP's map data structure. Zeroed, so that the
+	// arrays one kind of map does not use (meshes and scell in 4D) are NULL for freeKORP().
+	map = (korp *) calloc(1, sizeof(korp));
 
 	// Opening Map file (if necessary)
 	if(debug)
@@ -647,8 +648,99 @@ korp *readKORP(char *file, float bonding_factor)
 	char *msg   = (char *)"energy> Reading potential map";
 	indicator(msg,nmaps,nmaps);
 	printf("%s> Map reading stuff finished!\n",prog);
+	fclose(f_map); // it was left open
 
 	return map;
+}
+
+// Inverse of readKORP(): frees every array it allocated, then the structure.
+// mapping, aas and fras point to static tables (initFrames()) and are not freed.
+// NULL is a no-op.
+void freeKORP(korp *map)
+{
+	if(map == NULL)
+		return;
+	for(int s=0; s<map->nslices; s++)
+	{
+		if(map->dimensions == 3)
+		{
+			float *******m3 = map->maps3D;
+			for(int x=0; x<map->nft; x++)
+			{
+				for(int y=0; y<map->nft; y++)
+				{
+					for(int i=0; i<map->nintfra; i++)
+					{
+						for(int j=0; j<map->nintfra; j++)
+							if(m3[s][x][y][i][j] != NULL) // frames a residue lacks stay NULL
+							{
+								for(int r=0; r<map->nr; r++)
+									free(m3[s][x][y][i][j][r]);
+								free(m3[s][x][y][i][j]);
+							}
+						free(m3[s][x][y][i]);
+					}
+					free(m3[s][x][y]);
+				}
+				free(m3[s][x]);
+			}
+			free(m3[s]);
+		}
+		else // 4D (Order_AVE, nr x ncells x ncells x nchis) or 6D (per-shell meshes)
+		{
+			float *********m = map->maps;
+			for(int x=0; x<map->nft; x++)
+			{
+				for(int y=0; y<map->nft; y++)
+				{
+					for(int i=0; i<map->nintfra; i++)
+					{
+						for(int j=0; j<map->nintfra; j++)
+							if(m[s][x][y][i][j] != NULL)
+							{
+								float ****e = m[s][x][y][i][j];
+								for(int r=0; r<map->nr; r++)
+								{
+									int n = (map->dimensions == 4) ? map->ncells : map->meshes[r]->ncells;
+									for(int a=0; a<n; a++)
+									{
+										for(int b=0; b<n; b++)
+											free(e[r][a][b]);
+										free(e[r][a]);
+									}
+									free(e[r]);
+								}
+								free(e);
+							}
+						free(m[s][x][y][i]);
+					}
+					free(m[s][x][y]);
+				}
+				free(m[s][x]);
+			}
+			free(m[s]);
+		}
+	}
+	free(map->maps3D);
+	free(map->maps);
+	if(map->meshes != NULL)
+	{
+		for(int r=0; r<map->nr; r++)
+		{
+			free(map->meshes[r]->ncellsring);
+			free(map->meshes[r]->icell);
+			free(map->meshes[r]->theta);
+			free(map->meshes[r]->dpsi);
+			free(map->meshes[r]);
+		}
+		free(map->meshes);
+	}
+	free(map->br);
+	free(map->scell);
+	free(map->iaa);
+	free(map->fmapping);
+	free(map->smapping);
+	free(map);
 }
 
 

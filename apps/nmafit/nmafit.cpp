@@ -396,6 +396,7 @@ int main(int argc, char **argv)
 	twid *ipas;
 	int nipa;
 	float *kernel=NULL; // Filtration
+	float *kernel_threads=NULL; // the kernel convoluteK_nopad_par_init() handed to the threads
 	int dim_vox=0; // Filtration
 	float score_lastsaved=0;
 	float rmsd;
@@ -554,14 +555,16 @@ int main(int argc, char **argv)
 			cg_3BBR2(molt, unitmass_switch, unitnelec_switch, !pdb_switch);
 		}
 		else
+		{
+			delete molt; // the copy is not needed without the 3BB2R model
 			molt = moltini;
+		}
 		break;
 	}
 	case 2: // HA
 	{
 		printf( "%s> Coarse-Graining model: HA \n",prog_name);
-		molt = new Macromolecule(moltini);
-		molt = moltini;
+		molt = moltini; // (a copy used to be made and dropped here)
 		mass_FA(molt, unitmass_switch, unitnelec_switch, !pdb_switch); // sets masses
 		break;
 	}
@@ -753,6 +756,7 @@ int main(int argc, char **argv)
 		}
 
 		// SETTING REFERENCE COARSE-GRAINED MODEL
+		delete molr; // the empty "Target" placeholder; the reference model replaces it
 		switch(model)
 		{
 		case 0: // CA-IC model: CA + (NH and CO)-terminal model
@@ -814,7 +818,10 @@ int main(int argc, char **argv)
 					cg_3BBR2(molr, unitmass_switch, unitmass_switch);
 				}
 				else
+				{
+					delete molr; // the copy is not needed without the 3BB2R model
 					molr = molrini;
+				}
 			}
 			break;
 		}
@@ -907,7 +914,7 @@ int main(int argc, char **argv)
 			// INITIAL VOLUME PADDING
 			if(pad1.x()!=0 || pad1.y()!=0 || pad1.z()!=0) // if we need padding !!!
 			{
-				volT = FOPS::padVolume( volT , pad1 ); // vol. must be padded to kernel filtration
+				volT = FOPS::padVolume( volT , pad1, true ); // true: deletes the unpadded map. vol. must be padded to kernel filtration
 				if( verbose > 1 )
 					cout << prog_name << "> Padded Initial (and temporal) Volume: " << volT->dim() << endl;
 			}
@@ -983,7 +990,7 @@ int main(int argc, char **argv)
 			// INITIAL VOLUME PADDING
 			if(pad1.x()!=0 || pad1.y()!=0 || pad1.z()!=0) // if we need padding !!!
 			{
-				volT = FOPS::padVolume( volT , pad1 ); // vol. must be padded to kernel filtration
+				volT = FOPS::padVolume( volT , pad1, true ); // true: deletes the unpadded map. vol. must be padded to kernel filtration
 				if( verbose > 1 )
 					cout << prog_name << "> Padded Initial (and temporal) Volume: " << volT->dim() << endl;
 			}
@@ -1029,7 +1036,7 @@ int main(int argc, char **argv)
 			// INITIAL VOLUME PADDING
 			if(pad2.x()!=0 || pad2.y()!=0 || pad2.z()!=0) // if we need padding !!!
 			{
-				volT = FOPS::padVolume( volT , pad2 ); // vol. must be padded to kernel filtration
+				volT = FOPS::padVolume( volT , pad2, true ); // true: deletes the unpadded map. vol. must be padded to kernel filtration
 				if( verbose > 1 )
 					cout << prog_name << "> Padded Initial (and temporal) Volume: " << volT->dim() << endl;
 			}
@@ -1102,7 +1109,7 @@ int main(int argc, char **argv)
 			// INITIAL VOLUME PADDING
 			if(pad2.x()!=0 || pad2.y()!=0 || pad2.z()!=0) // if we need padding !!!
 			{
-				volT = FOPS::padVolume( volT , pad2 ); // vol. must be padded to kernel filtration
+				volT = FOPS::padVolume( volT , pad2, true ); // true: deletes the unpadded map. vol. must be padded to kernel filtration
 				if( verbose > 1 )
 					cout << prog_name << "> Padded Initial (and temporal) Volume: " << volT->dim() << endl;
 			}
@@ -1113,6 +1120,7 @@ int main(int argc, char **argv)
 			{
 				fprintf(stderr,"%s> Initializing convoluteK_nopad_par_init... nthreads= %d\n",prog_name,nthreads);
 				FOPS::convoluteK_nopad_par_init(nthreads, &threads_data, &threads, kernel, dim_vox);
+				kernel_threads = kernel; // the threads keep this pointer: freed at the end
 
 			}
 #endif
@@ -1138,6 +1146,7 @@ int main(int argc, char **argv)
 			ht_timer.stopTimer();
 			t_test2 = (float) ht_timer.getElapsedTime();
 			delete(vol_dummy); // it will be allocated below (with the definitive size!)
+			delete(volT); // fillVolumeNE_3BB2R allocates memory... (as in the Fourier test)
 			printf("%s> Kernel Filtration timing x%d: %fs  x1): %fs\n",prog_name,repeat_times,t_test2,t_test2/repeat_times);
 
 
@@ -1168,6 +1177,8 @@ int main(int argc, char **argv)
 		case 2: // REMOVE THIS LATER...
 			volR = FOPS::resize(volR,pmin2,pmax2,true);
 			// Computing KERNEL (FILTERING)
+			if(kernel != kernel_threads) // the one from the timing test, if nothing else uses it
+				free(kernel);
 			FOPS::compute_kernel_Gaussian(&kernel,&dim_vox,volR->units().x(),resolution, sigma_kernel); // "3" sigma_factor
 			if( verbose > 1 )
 				printf("%s> Kernel size: dim_vox= %d\n",prog_name,dim_vox);
@@ -1602,8 +1613,8 @@ int main(int argc, char **argv)
 					dangi+=7;
 					Nres++;
 				}
-				iter1->~pdbIter();
-				iter2->~pdbIter();
+				delete iter1;
+				delete iter2;
 				fclose(f_out);
 
 
@@ -1841,6 +1852,9 @@ int main(int argc, char **argv)
 	}
 	else // C5- or HA- models
 		forward = new Macromolecule(molt); // forward movement PDB
+	// The trial model swaps places with "molt" (and "forward2" with "molt2") after every
+	// accepted move, so remember which object is the copy made here: it owns its atoms.
+	Macromolecule *trial_copy = (model == 0) ? forward2 : forward;
 
 #ifdef GAUSS
 	// GAUSSIAN MIXTURE MODEL RELATED STUFF... (Future work)
@@ -3492,8 +3506,8 @@ int main(int argc, char **argv)
 				}
 
 			}
-			iter1->~pdbIter();
-			iter2->~pdbIter();
+			delete iter1;
+			delete iter2;
 
 
 			fclose(f_out);
@@ -3658,6 +3672,75 @@ int main(int argc, char **argv)
 	printf("%s>\n%s> Success! Time elapsed %s\n",prog_name,prog_name,time_main.print_time());
 	printf("%s> Bye!\n",prog_name);
 
+	// Release the matrices and buffers of the last iteration
+	free(hess_tr);
+	free(mass_tr);
+	free(hess_matrix);
+	free(eigval);
+	free(hess_matrix2);
+	free(eigval2);
+	free(relev);
+	free(uu);
+	free(UU);
+	free(prof_wrmsd);
+	free(prof_wrmsd2);
+	free(scores);
+	free(coord);
+	free(coordNCAC);
+	free(selected);
+	if(!pdb_switch) // PDB-VOL: target map, current/trial maps, projection buffer and kernel
+	{
+		delete volR;
+		delete volT;
+		delete volF;
+		delete vol_dummy;
+		if(kernel_threads != kernel)
+			free(kernel_threads);
+		free(kernel);
+	}
+	delete molt_CA0; // select_cpy copy
+
+	// Moving and trial models. "molt"/"forward" (and "molt2"/"forward2") swap after accepted
+	// moves, so the trial copy (trial_copy, owns its atoms) may now sit in either pointer.
+	// Containers that only reference atoms go first, while those atoms still exist.
+	if(model == 0)
+	{
+		delete_selection(molt);    // CA trees: reference the atoms of their N,CA,C models
+		delete_selection(forward);
+		Macromolecule *ncac_sel = (molt2 == trial_copy) ? forward2 : molt2;
+		delete_selection(ncac_sel); // N,CA,C selection of moltini
+		delete trial_copy;
+	}
+	else
+	{
+		Macromolecule *orig = (molt == trial_copy) ? forward : molt;
+		delete trial_copy;
+		if(model == 3)
+			delete_selection(orig); // N,CA,C selection of moltini
+		else if(orig != moltini) // 3BB2R copy
+			delete orig;
+	}
+	delete moltini;
+
+	// Reference model (PDB-PDB morphing and benchmark fitting)
+	if(pdb_switch || bench_switch)
+	{
+		delete_selection(molr_CA);
+		if(model == 0)
+		{
+			delete_selection(molr); // CA selection or CA tree over molr2
+			delete_selection(molr2);
+		}
+		else if(model == 3 || (model == 1 && aln_switch))
+			delete_selection(molr);
+		else if(molr != molrini) // 3BB2R copy
+			delete molr;
+	}
+	else
+		delete molr; // the empty "Target" placeholder
+	delete molrini;
+	delete calpha2; // the Conditions own their Condition objects
+	delete ncac2;
 }
 
 void parseOptions(int argc, char** argv)

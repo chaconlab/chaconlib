@@ -1253,7 +1253,7 @@ vlVolume * Macromolecule::createVDW(float voxel_size, int opt, ConventionNames /
   position= new vlPoint3f();
   vlVolume *vol_aux=createVolumeCentered(voxel_size,center_hyd);
   vlVolume *vol=FOPS::padVolume( vol_aux, vlDim(max_dist_voxels,max_dist_voxels,max_dist_voxels));
-  vol_aux->~vlVolume();
+  delete vol_aux;
   vol->clear(0);
   vol->getPosition(&origin);
 
@@ -1437,6 +1437,7 @@ vlVolume * Macromolecule::createVDW(float voxel_size, int opt, ConventionNames /
  delete mol[0];
  delete mol[1];
  if (!primera_vez) fprintf(stderr,"\n");
+ delete position;
  return vol;
 }
 
@@ -1472,7 +1473,7 @@ vlVolume * Macromolecule::createVDW(int start, int end, float voxel_size, int op
 	position= new vlPoint3f();
 	vlVolume *vol_aux=createVolumeCentered(voxel_size,center_hyd);
 	vlVolume *vol=FOPS::padVolume( vol_aux, vlDim(max_dist_voxels,max_dist_voxels,max_dist_voxels));
-	vol_aux->~vlVolume();
+	delete vol_aux;
 	vol->clear(0.0);
 	vol->getPosition(&origin);
 
@@ -1620,6 +1621,7 @@ vlVolume * Macromolecule::createVDW(int start, int end, float voxel_size, int op
 	delete(iter);
 	if (!primera_vez)
 		fprintf(stderr,"\n");
+	delete position;
 	return vol;
 }
 
@@ -1905,6 +1907,7 @@ vlVolume *Macromolecule::createELE(float voxel_size, float /*threshold*/,int typ
  	  	}while (nextAtom());
 
 
+  delete position;
   return vol;
 
 }
@@ -2072,6 +2075,8 @@ vlVolume *Macromolecule::createELE(int start, int end, float voxel_size, float /
 		}//if hyd
 	}
 
+	delete iter;
+	delete position;
 	return vol;
 
 }
@@ -2181,6 +2186,7 @@ vlVolume *Macromolecule::createELE_file(float voxel_size, int type, int withH)
  	  	}while (nextAtom());
 
 
+  delete position;
   return vol;
 
 }
@@ -2290,6 +2296,7 @@ vlVolume * Macromolecule::project_radiusVDW(float unit, int withH,bool /*center_
 	  }
 	  end = nextAtom();
   }
+  delete position;
   return vlm;
 }
 
@@ -2637,6 +2644,7 @@ vlVolume * Macromolecule::project_radiusVDW_loop(float unit, int withH,bool /*ce
     end = nextAtom();
   }
 
+  delete position;
   return vlm;
 }
 
@@ -2732,6 +2740,7 @@ vlVolume * Macromolecule::pdb2map_real( float res, float unit )
     end = nextAtom();
   }
 
+  delete position;
   return vlm;
 }
 
@@ -2826,6 +2835,7 @@ vlVolume * Macromolecule::pdb2map_real_3BB2R( float res, float unit )
     end = nextAtom();
   }
 
+  delete position;
   return vlm;
 }
 

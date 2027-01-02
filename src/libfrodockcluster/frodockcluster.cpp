@@ -134,8 +134,8 @@ static float max_correlation( float *buffer, int npeaksTotal, int in_num, int nu
 
 // Per-cluster squared distance cut-offs, one per cluster slot. Every slot gets
 // in_limit squared; past rampi the cut-off climbs linearly from in_limit to
-// rampd, so clusters formed later accept more distant peaks. The arithmetic and
-// the malloc the caller never frees are kept exactly as they were.
+// rampd, so clusters formed later accept more distant peaks. The arithmetic is
+// kept exactly as it was; calcule_cluster frees the array.
 static float *build_ramp_limit( int in_numc, int rampi, float rampd, float in_limit )
 {
   float *ramp_limit=(float*)malloc(sizeof(float)*in_numc);
@@ -355,6 +355,7 @@ int calcule_cluster(float *buffer, int npeaksTotal,
 		  gather_peaks(buffer, ind_buffer, npeaksTotal, options.num_elem, *output_buffer2);
 	  }
 
+	  free(ramp_limit);
 	  free(clusters);
 	  free(ind_buffer);
 	  free(in_cluster);

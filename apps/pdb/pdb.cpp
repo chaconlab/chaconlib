@@ -275,9 +275,9 @@ int main(int argc, char *argv[])
 				dangi+=7;
 				Nres++;
 			}
-			iter2->~pdbIter();
+			delete iter2;
 		}
-		iter1->~pdbIter();
+		delete iter1;
 
 		fclose(f_out);
 		type_out=3;

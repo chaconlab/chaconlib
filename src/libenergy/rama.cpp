@@ -60,6 +60,38 @@ float *****read_dunbrack(char *file, int *p_size, float *p_step)
 	return pdfs;
 }
 
+// Inverse of read_dunbrack(): the same loops, innermost arrays first.
+void free_dunbrack(float *****pdfs, int size)
+{
+	if(pdfs == NULL)
+		return;
+	for( int c=0; c<NAAS; c++)
+	{
+		for( int lr=0; lr<2; lr++)
+		{
+			for( int s=0; s<NAAS+1; s++)
+			{
+				for( int i=0; i<size; i++)
+					free(pdfs[c][lr][s][i]);
+				free(pdfs[c][lr][s]);
+			}
+			free(pdfs[c][lr]);
+		}
+		free(pdfs[c]);
+	}
+	free(pdfs);
+}
+
+// Frees a size x size matrix (row pointers, then the array of rows).
+void MatrixFree(float **M, int size)
+{
+	if(M == NULL)
+		return;
+	for(int i=0; i<size; i++)
+		free(M[i]);
+	free(M);
+}
+
 
 //  Reads all Dunbrack's H3 PDFs from file
 float ***read_h3(char *file, int *p_size, float *p_step)
@@ -573,10 +605,32 @@ float *****gen_allrama(float *****pdfs, int rama_model, int size)
 		}
 	}
 
-	if(rama_model == 1 || rama_model == 2) // Total probability map required
-		free(refmap);
+	// The reference map was only needed to build the maps above. It used to be
+	// freed with free(refmap) alone, which lost its rows, and for models 5 and 6
+	// not at all.
+	MatrixFree(refmap, size);
 
 	return allmaps;
+}
+
+// Inverse of gen_allrama(). Model 0 stores pdfs[c][1][21] in every slot, so its
+// maps belong to the PDFs and are not freed here.
+void free_allrama(float *****allmaps, int rama_model, int size)
+{
+	if(allmaps == NULL)
+		return;
+	for(int c = 0; c < NAAS; c++)
+	{
+		for(int l = 0; l < 20; l++)
+		{
+			if(rama_model != 0)
+				for(int r = 0; r < 20; r++)
+					MatrixFree(allmaps[c][l][r], size);
+			free(allmaps[c][l]);
+		}
+		free(allmaps[c]);
+	}
+	free(allmaps);
 }
 
 

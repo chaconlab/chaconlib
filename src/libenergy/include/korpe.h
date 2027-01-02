@@ -169,6 +169,9 @@ mesh **getMeshes(FILE *f_map, int nr);
 //  OUTPUT: KORP map pointer (memory automatically allocated within this function)
 korp *readKORP(char *file, float bonding_factor = -1.0);
 
+// Frees a map returned by readKORP() (NULL is a no-op).
+void freeKORP(korp *map);
+
 
 // 7D Integer/Float Map initialization: xy-frame-type + 20x20 (2D) + r(1D) + thetaA,psiA(2D)
 void initMap3D(int *******p_map, int side);

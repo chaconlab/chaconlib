@@ -1535,6 +1535,7 @@ void updateClusterMinDistMatrix(Macromolecule *mol,int **clusters, int nclusters
 		cadj[i + (j-1)*j/2] = minDist;
 		// Indexing with diagonal --> hess_matrix[a+b*(b+1)/2]
 	}
+	delete iter;
 }
 
 // Shows an Adjacency Matrix (boolean)

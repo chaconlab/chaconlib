@@ -21,6 +21,10 @@ float ***read_h3(char *file, int *h3size, float *h3step); // Read a Dunbrack map
 
 // Dunbrack stuff
 float *****read_dunbrack(char *file, int *p_size, float *p_step); // Read a Dunbrack map (generated with our "rang" program)
+// Frees what read_dunbrack() allocated (size is the *p_size it returned). NULL is a no-op.
+void free_dunbrack(float *****pdfs, int size);
+// Frees a size x size matrix such as MatrixInit(), MatrixDivision() or map_gen() return. NULL is a no-op.
+void MatrixFree(float **M, int size);
 // Returns the sequence indices array from the 1-letter code sequence (seq) for our Rama potential (automatic memory allocation)
 //  seq --> Sequence in 1-letter code
 //  nresl --> Number of residues
@@ -75,6 +79,11 @@ float rama_energy2(double *dihedral_angle, int nres, float ***maps, int size);
 //  rama_model --> Ramachandran energy model
 //  size       --> Sampling of Dunbrack's PDFs (Optiona, 72 by default)
 float *****gen_allrama(float *****pdfs, int rama_model, int size = 72);
+
+// Frees what gen_allrama() allocated, with the rama_model and size given to it. With
+// rama_model 0 the maps are pdfs[c][1][21] themselves (owned by the pdfs, see
+// free_dunbrack()): only the pointer arrays are freed then. NULL is a no-op.
+void free_allrama(float *****allmaps, int rama_model, int size = 72);
 
 // Set the cis-Pro identifier (p) into a "nres" residues sequence "seq" from its dihedral angles "dihedrals"
 int setCisPro(float *dihedrals, char *seq, int nres);

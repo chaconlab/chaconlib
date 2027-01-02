@@ -910,6 +910,8 @@ void replace_pos(Macromolecule *mol, Macromolecule *mol_ref)
 		(iter_ref->get_atom())->getPosition(pos_ref); // get reference position
 		(iter->get_atom())->setPosition(pos_ref); // set position
 	}
+	delete iter;
+	delete iter_ref;
 }
 
 // Projects a Macromolecule (mol) into a volume (pvol) without unnecessary memory allocations.

@@ -342,7 +342,7 @@ void Macromolecule::all_dihedrals( float * * dihedral )
 			// C
 			iter3->next_atom();
 			( iter3->get_atom() )->getPosition( atC );
-			iter3->~pdbIter();
+			delete iter3;
 			// end get atoms
 
 			// compute chis
@@ -402,7 +402,7 @@ void Macromolecule::all_dihedrals( float * * dihedral )
 				// C
 				iter3->next_atom();
 				( iter3->get_atom() )->getPosition( atC );
-				iter3->~pdbIter();
+				delete iter3;
 				// end get atoms
 
 				// compute chis
@@ -448,7 +448,7 @@ void Macromolecule::all_dihedrals( float * * dihedral )
 					// C
 					iter3->next_atom();
 					( iter3->get_atom() )->getPosition( atC );
-					iter3->~pdbIter();
+					delete iter3;
 					// end get atoms
 
 					dang[dangi + 0] = phi;
@@ -474,7 +474,7 @@ void Macromolecule::all_dihedrals( float * * dihedral )
 					dang[dangi + 3 + chino] = chis[chino];
 				dangi += 7;
 
-				iter2->~pdbIter();
+				delete iter2;
 
 			}
 		} // end not t_smol
@@ -482,7 +482,7 @@ void Macromolecule::all_dihedrals( float * * dihedral )
 
 
 
-	iter1->~pdbIter();
+	delete iter1;
 
 	* dihedral = dang;
 
@@ -539,7 +539,7 @@ void Macromolecule::show_all_dihedrals( float * dang, char * filename )
 			iter3->pos_atom = 3;
 			// C prev
 			( iter3->get_atom() )->getPosition(atCp);
-			iter3->~pdbIter();
+			delete iter3;
 		}
 
 
@@ -623,7 +623,7 @@ void Macromolecule::show_all_dihedrals( float * dang, char * filename )
 			resnp = resn;
 
 		}
-		iter2->~pdbIter();
+		delete iter2;
 
 		//
 		// get last residue
@@ -656,7 +656,7 @@ void Macromolecule::show_all_dihedrals( float * dang, char * filename )
 		dangi += 7;
 
 	}
-	iter1->~pdbIter();
+	delete iter1;
 
 
 	fout.close();
@@ -695,13 +695,13 @@ void Macromolecule::CalculateFirstNCACofSegments( vector < vector<float> > & NCA
 			NCACsPDB.push_back( a );
 		}
 
-		iter3->~pdbIter();
-		iter2->~pdbIter();
+		delete iter3;
+		delete iter2;
 
 
 	}
 
-	iter1->~pdbIter();
+	delete iter1;
 
 }
 
@@ -769,9 +769,9 @@ void Macromolecule::show_all_dihedrals_mon( float * dang, char * filename )
 
 			dangi += 7;
 		}
-		iter2->~pdbIter();
+		delete iter2;
 	}
-	iter1->~pdbIter();
+	delete iter1;
 
 
 	fout.close();

@@ -120,7 +120,7 @@ int main(int argc, char *argv[])
 		az=euler[2]*3.1415927/180.0;
 
 		// resize square for rotate
-		vol=FOPS::padVolume(vl,vlDim((vl->dim().x()/2),(vl->dim().y()/2),vl->dim().z()/2));
+		vol=FOPS::padVolume(vl,vlDim((vl->dim().x()/2),(vl->dim().y()/2),vl->dim().z()/2),true); // true: deletes vl
 		vol->getPosition(&pos);
 		vol_dump = new vlVolume(vol);
 		vol_dump->setPosition(pos);
@@ -134,6 +134,7 @@ int main(int argc, char *argv[])
 			az=0.0000009;
 
 		FOPS::rotate_interp(vol, vol_dump, ax,ay,az, 0);
+		delete vol; // the padded input
 
 		vl=vol_dump;
 		vl=FOPS::crop( vl, 1E-15 ,true);
@@ -179,7 +180,11 @@ int main(int argc, char *argv[])
 
 		vl->setPosition(pos);
 		vl->clear(0);
-		vl=FOPS::resize(vol,vlDim(vl->dim().x(),vl->dim().y(),vl->dim().z()));
+		vol_dump = vl; // the unfiltered map, replaced by the filtered one below
+		vl=FOPS::resize(vol,vlDim(vol_dump->dim().x(),vol_dump->dim().y(),vol_dump->dim().z()));
+		delete vol_dump;
+		delete vol; // the padded, filtered map
+		free(kernel);
 		vl->getPosition(&pos);
 		FOPS::threshold( vl, 1E-15 );
 
@@ -216,9 +221,9 @@ int main(int argc, char *argv[])
 
 
 		// pading pdb-map
-		map2 = FOPS::padVolume( map2 , vlDim( border, border, border) );
+		map2 = FOPS::padVolume( map2 , vlDim( border, border, border), true ); // true: deletes the unpadded map
 		// also padding the original (initial) map (in order both maps share the same indexing)
-		vl = FOPS::padVolume( vl , vlDim( border, border, border));
+		vl = FOPS::padVolume( vl , vlDim( border, border, border), true );
 		vl->getPosition(&pos);
 
 		// PDB MAP FILTRATION
@@ -266,8 +271,12 @@ int main(int argc, char *argv[])
 				}
 
 		map2->setPosition(pos);
-
+		delete vl; // its densities are now in map2
 		vl=map2;
+		delete dummy;
+		destroyGrid(grid);
+		free(kernel);
+		delete mol;
 
 
 		FOPS::threshold( vl, 1E-15 );
@@ -325,6 +334,7 @@ int main(int argc, char *argv[])
 		mc->clean_temps();
 		mc->writeVMD(output_map);
 		mc->clean_all();
+		delete mc;
 		fprintf( stdout, "%s> Write %s \n", prog, output_map);
 
 	}
@@ -336,6 +346,7 @@ int main(int argc, char *argv[])
 		mc->clean_temps();
 		mc->writeVRML(output_map);
 		mc->clean_all();
+		delete mc;
 		fprintf( stdout, "%s> Write %s \n", prog, output_map);
 
 	}
@@ -351,6 +362,9 @@ int main(int argc, char *argv[])
 
 	}
 
+
+	delete vl;
+	return 0;
 }
 
 void parseOptions(int argc, char** argv)

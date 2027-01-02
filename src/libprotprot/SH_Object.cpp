@@ -359,6 +359,7 @@ float contidx2=0;
     	contidx2+=mass[l];
     }
   free(num_voxels);
+  free(mass);
 
 
 }

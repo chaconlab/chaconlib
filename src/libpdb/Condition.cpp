@@ -148,6 +148,12 @@ Conditions::~Conditions()
   	delete list[i]; // Condition objects are created with new (runs ~Condition)
   free(list);
 }
+void Conditions::clear()
+{
+  free(list);
+  list=NULL;
+  limit=0;
+}
 void Conditions::add(Condition *c)
 {
  list=(Condition**)realloc(list,sizeof(Condition*)*limit + sizeof(Condition*));

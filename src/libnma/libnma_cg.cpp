@@ -793,13 +793,16 @@ void cg_3BBR2( Macromolecule *mol, bool equalmass, bool equalnelec, bool setnele
 				atom->setPdbocc(masstotal);
 				if(setnelec)
 					atom->setPdbfact(nelectotal);
-				iter3->~pdbIter();
 				if (AA[resn].nheavyatoms!=atom_res+atoms_R)
 					printf(" Warning res %s have %d atoms instead of %d\n",res->getName(), atom_res+atoms_R, AA[resn].nheavyatoms);
 				for ( j = 0 ; j < atoms_R; j++)
+				{
+					delete res->getE(5); // the side-chain atoms merged into the 5th pseudo-atom
 					res->remove(5);
+				}
 				break;
 			}
+			delete iter3; // every residue type (GLY, ALA and PRO used to keep it)
 		}
 		delete iter2;
 	}

@@ -189,6 +189,30 @@ Changes to the code, all with the golden hashes of every consumer unchanged:
 
 Bugs found and kept, because the fix changes results (see "Bugs left in place").
 
+### Memory leaks removed (2027-01-02)
+
+Every consumer's golden suite was run under AddressSanitizer with leak detection (gcc 13,
+`-fsanitize=address`), and every allocation the reports traced into these sources is now freed;
+the golden outputs are unchanged. The ownership rules the fixes follow:
+
+- `select()`, `cg_CA()` and `select_cg_CA()` return trees that share their atoms with the source.
+  `delete_selection()` (new, `Macromolecule.h`) deletes such a tree and keeps the atoms; it must
+  run before the source is deleted. `select_cpy()` and `new Macromolecule(Macromolecule *)` own
+  their atoms and are freed with `delete`.
+- `delete` on a `Conditions` also deletes its `Condition` objects (`Conditions::clear()`).
+- `padVolume`, `crop`, `resize`, `interpolate_map` and `convoluteK_nopad` take a `self` flag:
+  with `true` the input map is deleted.
+- A `pdbIter` built with `special_iter` owns the virtual segments it makes for small molecules:
+  its destructor calls `clean_virtual()`.
+- `cg_3BBR2()` deletes the side-chain atoms it merges into the fifth pseudo-atom (every caller
+  passes a tree that owns its atoms).
+
+One real bug turned up on the way and was fixed: `vlSphericalHarmonics::preComputation()`
+(libfrm) cleared `idata[0]` on every pass of the loop instead of `idata[i]`, and recomputing the
+tables leaked the previous ones. The Gaussian kernel `nmafit`'s convolution threads hold is kept
+until exit, because `--filter 2` recomputes the kernel while the threads still point at the old
+one.
+
 ### mmCIF and gzip input in libpdb (2027-01-02)
 
 `Macromolecule::readPDB()` also reads `.cif` and `.mmcif` files, and every PDB or mmCIF name

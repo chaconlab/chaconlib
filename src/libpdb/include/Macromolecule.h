@@ -875,4 +875,12 @@ public:
 #endif
 
 };
+
+/**
+ * Deletes a Macromolecule returned by select(). Its molecules, chains, segments
+ * and residues were created by select(), but its atoms still belong to the
+ * system it was selected from, so a plain delete would free them twice. This
+ * frees the containers and leaves the atoms alone. NULL is a no-op.
+ */
+void delete_selection(Macromolecule *sel);
 #endif

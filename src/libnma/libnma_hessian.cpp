@@ -2039,6 +2039,8 @@ void hessianMFAx(Macromolecule *mol, twid *decint,int nipa,int size,float *coord
 	free( undh );
 	free( dhup );
 	free( dhright );
+	free( cc );
+	delete iter;
 }
 
 //// Fast Hessian Matrix computation // (Multi-Chain & CA-model)
@@ -3669,6 +3671,7 @@ void hessianMCAxHD(Macromolecule *mol,twid *decint,int nipa,long int size,float 
 	free( erx );
 	free( T );
 	free( undh );
+	free( sipas ); // sort_ipas() output: pointers into "decint", which the caller owns
 
 	if(file != NULL) // the Hessian will be dumped into a HD disk file
 		fclose(f_file); // closing file
@@ -4257,6 +4260,12 @@ void hessianMCAxHD_par(Macromolecule *mol,twid *decint,int nipa,long int size,fl
 		free( erx[i] ); // erx[6][size]
 	free( erx );
 	free( undh );
+	free( sipas ); // sort_ipas() output (pointers into "decint")
+	for(int n=0; n<maxbox; n++)
+		free( asipas[n] ); // per-box references into "sipas"
+	free( asipas );
+	free( nasipas );
+	free( isready );
 
 	if(file != NULL) // the Hessian will be dumped into a HD disk file
 		fclose(f_file); // closing file

@@ -16,6 +16,7 @@
  ***************************************************************************/
 
 
+#include <vector>
 #include <string.h>
 #include "floatops.h"
 #include <libtools/include/checked_io.h>
@@ -1347,7 +1348,8 @@ vlVolume* readCCP4(char *filename,bool flag)
 
 	vol->setPosition(position);
 
-	rowdata= new float[extent[0]];
+	std::vector<float> rowbuf(extent[0]); // one row of the file, released on every return
+	rowdata= rowbuf.data();
 	fseek(f,dataOffset, SEEK_SET);
 
 	for (coord[2] = 0; coord[2] < extent[2]; coord[2]++) {
@@ -1594,7 +1596,8 @@ vlVolume* readMRC2014(char *filename,bool flag)
 	vol->setPosition(position);
 
 
-	rowdata= new float[extent[0]];
+	std::vector<float> rowbuf(extent[0]); // one row of the file, released on every return
+	rowdata= rowbuf.data();
 	fseek(f,dataOffset, SEEK_SET);
 
 	for (coord[2] = 0; coord[2] < extent[2]; coord[2]++) {
