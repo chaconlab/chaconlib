@@ -35,7 +35,7 @@ What makes this work:
 | Repo | Role | Contents |
 |---|---|---|
 | `chaconlib` | software factory: every library any family uses | cross-family: `chacon::cli` (`src/cli` on top of upstream TCLAP, in `third_party/tclap`; replaces every `cmdl/` and `tclap/` copy), `chacon::tools`, `chacon::pdb`, `chacon::volume`, `chacon::energy`; NMA family: `chacon::nma`, `chacon::nmafit`; FRODOCK family: `chacon::frm`, `chacon::frodock`, `chacon::frodockcluster`, `chacon::protprot`, `chacon::sas`, `chacon::bessel`; ADP: `chacon::adp`; rcd: `chacon::ga`, `chacon::rasp`, `chacon::rasp2`; sources of the programs several repos build (`apps/`): `nmafit`, `pdb`, `rmsd`, `pdb2vol`, `voltool` |
-| `IMOD` | NMA in internal coordinates (core) | `imode`, `imc`, `imove`, `imodview`, `defprot`, `ilmode`, `inma`, `confsearch` (`isearch`), and iMORPH (`imorph`, from chaconlib's `apps/nmafit`) |
+| `IMOD` | NMA in internal coordinates (core) | `imode`, `imc`, `imove`, `imodview`, `defprot`, `ilmode`, `inma`, and iMORPH (`imorph`, from chaconlib's `apps/nmafit`) |
 | `IMODFIT` | IMOD plus volume fitting | builds `imodfit` from chaconlib's `apps/nmafit/nmafit.cpp` with `-DFITTING`; `pdb2vol` and `voltool` (`apps/`); `montool` |
 | `NMA` | NMA in Cartesian coordinates, kept apart from IMOD | `nmacm`, `nmatool`, `pcatool`, `nmadl`, `nmadl0`, `diag` |
 | `FRODOCK` | docking core | `frodock`, `frodockgrid`, `frodockcluster`, `frodockcheck`, `frodockview`, `frodockonstraint`, `frodrugview` |
@@ -93,7 +93,7 @@ Evaluated by content (headers, CLI description, includes, references from other 
 |---|---|---|---|
 | `nmadl0` | `NMA` | older variant of `nmadl`: same `nma.h` + `lib_pio` layout, Numerical Recipes `nrutil`, no chaconlab library deps | high |
 | `diag` | `NMA` | "Generalized Eigenproblem tool", header "part of the ADP package" like `nmadl`; uses `libnma` diag/io. Includes use the pre-`include/` paths (`libnma/libnma_diag.h`), so it does not build against the current `libnma` as is | high (destination), build unverified |
-| `confsearch` | `IMOD` | `isearch`, "Internal coordinates Conformational Search tool"; header copied from iMOVE; uses `libnma` (6 headers) and `libenergy` | high |
+| `confsearch` | `IMOD` | `isearch`, "Internal coordinates Conformational Search tool"; header copied from iMOVE; uses `libnma` (6 headers) and `libenergy` . Removed from IMOD on 2027-01-02 | high |
 | `montool` | `IMODFIT` | takes a PDB model and a map target; uses `libnma` (Cartesian+dihedral) and `libvolume`; a `libnmadock` include is commented out | medium |
 | `rasp` (program) | `rcd`; `librasp`, `librasp2` go to chaconlib ("when in doubt" rule for the program) | RASP side-chain repacking (third-party, Miao Zhichao, IBP CAS 2011; `librasp*` wrapped by Mon 2014/2018). Referenced from `rcd/src/libga/include/rcd_stuff.h` and `rcd/src/rcd/rcd.cpp`; `korpe.cpp` has the `librasp2` include commented out | medium |
 | `rang` | `rcd` | "Random Angles generation": writes the Dunbrack phi/psi PDFs that `libenergy/rama.cpp` reads (comment at line 10). Kept in rcd under the "when in doubt, keep it in its repo" rule | medium |
@@ -205,7 +205,7 @@ uninitialised; the `voltool` move adds `apps/voltool`; and a commit of 2026-12-2
 | rcd | `main` | 406, plus 72 with the KORP potential | `rasp`, `rang` optional (`RCD_BUILD_EXTRA_TOOLS`) |
 | korpm | `main` | 28 hashes, 13 cases | `korpe` and its data moved to Korp (2026-12-22); the maps are git-LFS objects |
 | FRODOCK | `main` (`cleanup` was force-pushed onto it 2026-12-31) | 246 compared of 301 recorded | `frodockgrid` and `frodockonstraints` link `-static` only when `libc.a` is present (since 2026-12-31); install `glibc-static` (RHEL-family) to keep the old static link |
-| IMOD | `main` (ilmode merged in) | 103 outputs (`imod` 19, `imodVW` 56, `imorphCA` 4, `imorphHA` 4, `ilmode` 20) | `inma`, `isearch` build |
+| IMOD | `main` (ilmode merged in) | 103 outputs (`imod` 19, `imodVW` 56, `imorphCA` 4, `imorphHA` 4, `ilmode` 20) | `inma` builds |
 | IMODFIT | `main` | 10 hashes (imodfit from `apps/nmafit`) | `voltool` from `apps/voltool`, identical to the previous binary; `montool` builds |
 | NMA | `main` (private repo, remote since 2026-12-31) | 4 hashes (`nmacm`) | `nmatool`, `pcatool` (moved from IMOD 2026-12-28), `diag`, `nmadl`, `nmadl0` build |
 | Korp | `main` | 12 hashes (`korpe`, moved from korpm unchanged) | `korp` builds, matches an sbg-source build up to a pre-existing crash (ISSUES.md) |
